@@ -27,10 +27,11 @@ window.__ModuleLoader__.load({
     const BASE = '/api/dsh-pstack'
 
     const ROLES = [
-      { key: 'code', label: '写代码', hint: '改代码与结构', shape: 'single' },
-      { key: 'judgment', label: '判断评审', hint: '评审与文档', shape: 'single' },
-      { key: 'verification', label: '验证复核', hint: '复核他人代码', shape: 'single' },
-      { key: 'requirements', label: '需求评审', hint: '拆解需求并评审', shape: 'single' },
+      { key: 'feature-refactoring', label: '写代码与重构', hint: '改代码与结构', shape: 'single' },
+      { key: 'bug-fix', label: '修缺陷', hint: '定位并修一个 bug', shape: 'single' },
+      { key: 'perf-issue', label: '性能问题', hint: '先测量再优化', shape: 'single' },
+      { key: 'hillclimb', label: '持续逼近', hint: '一步步爬到目标', shape: 'single' },
+      { key: 'judgment-and-prose', label: '判断与文字', hint: '评审与文档', shape: 'single' },
       { key: 'arena-runners', label: '竞速候选', hint: '同题多解', shape: 'list' },
       { key: 'arena-cross-judge', label: '跨裁判池', hint: '换厂商打分', shape: 'list' },
       { key: 'swarm-workers', label: '扇出工人', hint: '批量分片', shape: 'list' },

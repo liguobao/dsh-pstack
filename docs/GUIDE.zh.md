@@ -41,14 +41,15 @@ plugin_manager install_bundle target=/本仓库/路径
 
 五个角色，每个都是 **厂商 → 模型 → 推理等级**：
 
-八个角色：四个单路由，四个可挂多条路由：
+九个角色，与上游同名。五个单路由，四个可挂多条路由：
 
 | 角色 | 形状 | 它决定什么 |
 |---|---|---|
-| code | single | 写代码、改结构 |
-| judgment | single | 评审、写文档、做取舍 |
-| verification | single | 复核别人的产物；必须与作者不同 |
-| requirements | single | 在代码存在之前拆解需求 |
+| feature-refactoring | single | 写代码与重构（上游名 feature, refactoring） |
+| bug-fix | single | 定位并修一个缺陷 |
+| perf-issue | single | 先测量，再优化 |
+| hillclimb | single | 一步步把指标推向目标 |
+| judgment-and-prose | single | 评审、做取舍、写字 |
 | arena-runners | list | 同题多解，用来对比 |
 | arena-cross-judge | list | 换厂商给这些答案打分 |
 | swarm-workers | list | 一次变更的大量分片；工人池可挂多条路由 |

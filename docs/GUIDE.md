@@ -39,28 +39,18 @@ The plugin page carries a card with every value the provider injects into the mo
 
 ### Roles
 
-Eight roles. Four hold one route; four hold a list:
+Nine roles, as upstream names them. Five hold one route; four hold a list:
 
 | Role | Shape | What it decides |
 |---|---|---|
-| code | single | Writes and restructures code |
-| judgment | single | Reviews, writes docs, makes the call |
-| verification | single | Checks someone else's work; must differ from the author |
-| requirements | single | Takes a requirement apart before code exists |
+| feature-refactoring | single | Writes and restructures code (upstream: feature, refactoring) |
+| bug-fix | single | Finds and fixes one defect |
+| perf-issue | single | Measures before optimizing |
+| hillclimb | single | Walks a metric toward a target, one step at a time |
+| judgment-and-prose | single | Reviews, decides, writes the words |
 | arena-runners | list | Same task, several independent answers to compare |
 | arena-cross-judge | list | Scores those answers from other vendors |
-| swarm-workers | list | Bulk slices of one change |
-| interrogate-reviewers | list | Adversarial reviewers, each asked to break it |
-
-| Role | Shape | What it decides |
-|---|---|---|
-| code | single | Writes and restructures code |
-| judgment | single | Reviews, writes docs, makes the call |
-| verification | single | Checks someone else's work; must differ from the author |
-| requirements | single | Takes a requirement apart before code exists |
-| arena-runners | list | Same task, several independent answers to compare |
-| arena-cross-judge | list | Scores those answers from other vendors |
-| swarm-workers | list | Bulk slices of one change; one route per worker pool |
+| swarm-workers | list | Bulk slices; one route per worker pool |
 | interrogate-reviewers | list | Adversarial reviewers, each asked to break it |
 
 The model list is asked of the host's `llm` service, not read from a settings file, so it is what this machine can actually call. The effort list comes from each model's own adapter: `mimo-v2.6-flash` offers `off, high`; `deepseek-v4-pro` offers `off, low, high, max`. Leave a role on `跟随会话` and it follows the session's model.

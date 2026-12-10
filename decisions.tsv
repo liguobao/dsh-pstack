@@ -69,3 +69,4 @@ ts	phase	decision	why	evidence	result
 2026-12-11T04:40:00+08:00	bugfix	the card referenced a variable a refactor had removed, and no check could see it	three render-path regressions shipped green; scripts/check-client.mjs now renders loading, ready and four mark states	scripts/check-client.mjs	PASS
 2026-12-11T05:00:00+08:00	decision	retired the fanout role, which nothing read	two roles meant the same thing and the swarm skill only reads [swarm-workers]	assets/skills/swarm/SKILL.md:22	PASS
 2026-12-11T05:00:00+08:00	decision	retired the fanout role because nothing read it	two roles meant the same thing, and the swarm skill only reads [swarm-workers]	assets/skills/swarm/SKILL.md:22	PASS
+2026-12-11T05:20:00+08:00	decision	aligned the roles with upstream: nine names, five single and four list	four single roles were invented, unreferenced by any skill, and three upstream roles were missing	index.js:ROLES	PASS

@@ -38,16 +38,32 @@ const DETECTED = detectModels()
 const LOCAL_CLIS = detectLocalClis()
 
 /** A route list role holds several routes; a single role holds exactly one. */
+/**
+ * The nine roles upstream names, with the same split between one route and a
+ * list. Upstream spells two of them with a comma and a conjunction; these keys
+ * are kebab-case so a key never looks like a route list, and each description
+ * carries the upstream name.
+ */
 const ROLES = [
-  { key: 'code', label: '写代码与改结构', shape: 'single' },
-  { key: 'judgment', label: '判断、评审与文档', shape: 'single' },
-  { key: 'verification', label: '验证与复核，必须与作者不同', shape: 'single' },
-  { key: 'requirements', label: '需求评审（拆解需求并评审）', shape: 'single' },
-  { key: 'arena-runners', label: '竞速候选（同题多解）', shape: 'list' },
-  { key: 'arena-cross-judge', label: '跨裁判池（换厂商打分）', shape: 'list' },
-  { key: 'swarm-workers', label: '扇出工人（批量分片）', shape: 'list' },
-  { key: 'interrogate-reviewers', label: '对抗评审（多方挑错）', shape: 'list' },
+  { key: 'feature-refactoring', label: '写代码与重构', shape: 'single', upstream: 'feature, refactoring' },
+  { key: 'bug-fix', label: '修缺陷', shape: 'single', upstream: 'bug-fix' },
+  { key: 'perf-issue', label: '性能问题', shape: 'single', upstream: 'perf-issue' },
+  { key: 'hillclimb', label: '持续逼近（爬坡）', shape: 'single', upstream: 'hillclimb' },
+  { key: 'judgment-and-prose', label: '判断与文字', shape: 'single', upstream: 'judgment and prose' },
+  { key: 'arena-runners', label: '竞速候选（同题多解）', shape: 'list', upstream: 'arena runners' },
+  { key: 'arena-cross-judge', label: '跨裁判池（换厂商打分）', shape: 'list', upstream: 'arena cross-judge pool' },
+  { key: 'swarm-workers', label: '扇出工人（批量分片）', shape: 'list', upstream: 'swarm workers' },
+  { key: 'interrogate-reviewers', label: '对抗评审（多方挑错）', shape: 'list', upstream: 'interrogate reviewers' },
 ]
+
+/** Keys a profile written before this rename may still carry, and where they land. */
+const LEGACY_ROLES = {
+  code: 'feature-refactoring',
+  judgment: 'judgment-and-prose',
+  verification: 'interrogate-reviewers',
+  requirements: 'judgment-and-prose',
+  fanout: 'swarm-workers',
+}
 
 const DEFAULTS = {
   aliases: '',
@@ -153,7 +169,10 @@ export const Config = schema === undefined
             schema.string().default('inherit')
               .description(`${label}。${shape === 'list' ? '可逗号分隔多条路由。' : '只允许一条路由。'}可选：inherit 或 provider/model。`),
           ]),
-          ['fanout', schema.string().default('inherit').description('已废弃：旧版的任务分配角色，值会迁移到「扇出工人」。')],
+          ...Object.keys(LEGACY_ROLES).map((key) => [
+            key,
+            schema.string().default('inherit').description(`已废弃：旧键，值会迁移到「${LEGACY_ROLES[key]}」。`),
+          ]),
         ),
       )
       .description(
@@ -213,11 +232,13 @@ function normalizeConfig(config) {
       ROLES.map(({ key }) => {
         const value = merged.models?.[key]
         const resolved = typeof value === 'string' && value !== '' ? value : 'inherit'
-        // A profile written before fanout was retired still names it; its value
-        // moves to the worker role rather than being silently dropped.
-        const legacy = merged.models?.fanout
-        if (key === 'swarm-workers' && resolved === 'inherit' && typeof legacy === 'string' && legacy !== '' && legacy !== 'inherit') {
-          return [key, legacy]
+        if (resolved !== 'inherit') return [key, resolved]
+        // A profile written under the old key names may still hold a real choice;
+        // it fills the new role rather than being dropped on the floor.
+        for (const [oldKey, target] of Object.entries(LEGACY_ROLES)) {
+          if (target !== key) continue
+          const legacy = merged.models?.[oldKey]
+          if (typeof legacy === 'string' && legacy !== '' && legacy !== 'inherit') return [key, legacy]
         }
         return [key, resolved]
       }),
