@@ -1,6 +1,6 @@
 {
   "name": "dsh-pstack",
-  "version": "0.19.3",
+  "version": "0.19.4",
   "description": "pstack for DeepSeek Harness: five roles, 22 playbooks, 24 principles and 59 skills, as an installable bundle with a settings card.",
   "type": "module",
   "license": "MIT",
@@ -15,7 +15,8 @@
     "./client": {
       "import": "./client.js",
       "default": "./client.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "index.js",

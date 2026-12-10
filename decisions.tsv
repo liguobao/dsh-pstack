@@ -54,3 +54,4 @@ ts	phase	decision	why	evidence	result
 2026-12-10T22:40:00+08:00	settings	grouped the model picker by provider and listed local ACP CLIs	56 flat routes were unusable, and the machine has codex/cursor/kimi configured	scripts/sync-models.mjs	PASS
 2026-12-10T23:30:00+08:00	settings	redesigned the card: provider+model pair, scanned and self-added CLIs	54 flat options and a hardcoded CLI list were both unusable	scripts/sync-models.mjs	PASS
 2026-12-10T23:55:00+08:00	packaging	publishable manifest and a README that only installs and uses	a plugin author said it did not look like a real package and the README was too long	scripts/build-registry.mjs	PASS
+2026-12-11T00:20:00+08:00	packaging	client half vanished because package.json was not exported	ERR_PACKAGE_PATH_NOT_EXPORTED when the host resolved dsh-pstack/package.json	package.json:exports	PASS
