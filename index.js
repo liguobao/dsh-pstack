@@ -106,11 +106,7 @@ export const Config = schema === undefined
         Object.fromEntries(
           ROLES.map(([role, label]) => [
             role,
-            (DETECTED.routes.length === 0
-              ? schema.string()
-              : schema.union([...DETECTED.routes.map((route) => schema.const(route)), schema.const('inherit')])
-            )
-              .default('inherit')
+            schema.string().default('inherit')
               .description(`${label}。可选：${['inherit', ...DETECTED.routes].join(' / ')}`),
           ]),
         ),
@@ -258,6 +254,34 @@ function createProvider(settings) {
 const ROUTE = '/dsh-pstack'
 
 /**
+ * Every model route this host can actually call, asked of the `llm` service.
+ * The settings files only record what was picked; the provider adapters are the
+ * authority on what exists.
+ * @param ctx - Cordis context.
+ * @returns {Promise<string[]>} `provider/model` routes, or the file-detected ones.
+ */
+async function liveRoutes(ctx) {
+  const llm = ctx.get('llm')
+  if (llm === undefined) return DETECTED.routes
+  try {
+    const providers = llm.listProviders()
+    const routes = []
+    for (const provider of providers) {
+      const id = typeof provider === 'string' ? provider : provider.id
+      try {
+        const models = await llm.listModels(id)
+        for (const model of models) routes.push(`${id}/${model.id}`)
+      } catch {
+        routes.push(`${id}/*`)
+      }
+    }
+    return routes.length === 0 ? DETECTED.routes : routes
+  } catch {
+    return DETECTED.routes
+  }
+}
+
+/**
  * Serves the configuration card's data and accepts its writes.
  *
  * The browser half cannot read this machine, and a client plugin has no host
@@ -287,7 +311,7 @@ function registerConfigRoute(ctx) {
 
     if (req.method === 'GET') {
       const settings = normalizeConfig(ctx.fiber?.entry?.config)
-      send(200, { ok: true, routes: DETECTED.routes, keys: DETECTED.keys, config: settings })
+      send(200, { ok: true, routes: await liveRoutes(ctx), keys: DETECTED.keys, config: settings })
       return
     }
 
@@ -312,7 +336,7 @@ function registerConfigRoute(ctx) {
       return
     }
 
-    const allowed = new Set(['inherit', ...DETECTED.routes])
+    const allowed = new Set(['inherit', ...(await liveRoutes(ctx))])
     const models = {}
     for (const [role] of ROLES) {
       const value = body?.models?.[role]
