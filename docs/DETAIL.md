@@ -1,3 +1,20 @@
+<!-- models:start -->
+
+**Model routes detected on this machine**
+
+- `deepseek-official/deepseek-flash`
+- `deepseek-official/deepseek-v4-pro`
+
+**Credential names configured**（names only, values are never read）
+
+- `DEEPSEEK_API_KEY`
+- `XIAOMI_API_KEY`
+- `OPENAI_API_KEY`
+
+Run `node scripts/sync-models.mjs` after changing a provider or a key.
+
+<!-- models:end -->
+
 # What this plugin does
 
 Adds pstack to DeepSeek Harness: 60 registered skills, 22 playbooks, 24 citable principles, and 10 chapters of guide. It changes how the agent works, not what it knows.

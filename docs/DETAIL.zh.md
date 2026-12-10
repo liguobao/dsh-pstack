@@ -1,3 +1,20 @@
+<!-- models:start -->
+
+**这台机器上检测到的模型路由**
+
+- `deepseek-official/deepseek-flash`
+- `deepseek-official/deepseek-v4-pro`
+
+**已配置的凭据名**（只列名字，不读值）
+
+- `DEEPSEEK_API_KEY`
+- `XIAOMI_API_KEY`
+- `OPENAI_API_KEY`
+
+改完 provider 或密钥后运行 `node scripts/sync-models.mjs` 刷新这一段。
+
+<!-- models:end -->
+
 # 这个插件做什么
 
 把 pstack 装进 DeepSeek Harness：60 个注册技能、22 份 playbook、24 条可按名字引用的原则、10 章指南。它改的是工作方式，不是知识。
