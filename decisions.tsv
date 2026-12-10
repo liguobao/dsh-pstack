@@ -52,3 +52,4 @@ ts	phase	decision	why	evidence	result
 2026-12-10T21:20:00+08:00	mode	added the poteto agent preset and per-role model dropdowns read from the host	the user wants a mode in the selector and settings that show installed models and keys without commands	index.js ROLES + lib/detect-models.mjs	PASS
 2026-12-10T22:10:00+08:00	ui	wrote the detected routes and key names into the plugin detail page	this build renders no settings form for a host row, so the detail page is the visible surface	docs/DETAIL.zh.md:1	PASS
 2026-12-10T22:40:00+08:00	settings	grouped the model picker by provider and listed local ACP CLIs	56 flat routes were unusable, and the machine has codex/cursor/kimi configured	scripts/sync-models.mjs	PASS
+2026-12-10T23:30:00+08:00	settings	redesigned the card: provider+model pair, scanned and self-added CLIs	54 flat options and a hardcoded CLI list were both unusable	scripts/sync-models.mjs	PASS
