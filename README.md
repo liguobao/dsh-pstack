@@ -58,6 +58,12 @@ A role can be assigned to a local command-line agent instead of a model route �
 
 A CLI that is not on this machine does not exist as far as this card is concerned: it never appears. Installing it, or adding its absolute path, is what brings it into being. Sources are labelled `ACP` (configured by `ds-harness-remote`), `扫描` (found on `PATH` or inside an app bundle), or `自加` (you added it).
 
+### When collaboration is allowed
+
+Multi-model collaboration is off until you ask for it. Default `gated`: the roles, the review panel and the verification CLI only apply after `/pstack` is declared in that session; before that, one model does the work. Set `always` to allow it from the first turn.
+
+While a turn is running, a 16px 土豆姐 chip appears below the composer (`conversation.composer.dock`), served from `/dsh-pstack/avatar.png`. DSH's own status dot is shell chrome with no seat to occupy, so the chip rides beside it rather than pretending to replace it.
+
 ### Verification CLI
 
 Independent review by a different vendor, for the step where a model grading its own work proves nothing.
