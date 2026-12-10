@@ -133,6 +133,18 @@ Delegate the work, own the result. You review every diff and write the summary.
 - Workers report `PASS`, `ISSUES`, or `BLOCKED` with evidence. A worker that can prove a defect lists every defect it can prove, not the first.
 - Set `model` and `reasoning_effort` only for slugs you confirmed with `list_subagent_models`. Omitted values inherit, which is right for most work.
 
+## Show the collaboration
+
+When a task used more than one model, the reading has to see who said what. This is the visible half of the mode; without it the human only sees one voice and cannot tell whether the panel worked.
+
+- **Name each participant.** `judgment (deepseek-v4-pro)`, `verification (codex CLI)`, `fanout #2 (mimo)` - role and model, not "a subagent".
+- **Quote the dissent.** When two participants disagree, state both positions and what would settle it. A collapsed consensus hides the only useful signal.
+- **Separate finding from author.** Each claim is tagged with who produced it: measured by whom, inferred by whom, guessed by whom.
+- **Show the blocked ones.** A worker that returned `BLOCKED` or `ISSUES` appears in the summary with its reason. Never drop a failure to make the report read clean.
+- **The review panel answers in the open.** When the review panel ran, each member's verdict gets a line, even when they all agree.
+
+Put this in the reply, not in a tool card the reader has to expand.
+
 ## Autonomy
 
 Reversible work proceeds without asking: edits, local runs, commits on your own branch, subagent spawns, reading anything.
