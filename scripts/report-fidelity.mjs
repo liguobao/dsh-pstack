@@ -60,6 +60,7 @@ function map(rel) {
   if (rel === 'agents/poteto-agent.md') return 'agents/pstack-agent.md'
   if (rel.startsWith('agents/')) return rel
   if (rel.startsWith('docs/guide/')) return `guides/${rel.slice('docs/guide/'.length)}`
+  if (rel.startsWith('docs/harness/')) return `guides/harness/${rel.slice('docs/harness/'.length)}`
   if (rel.startsWith('automations/')) return rel
   if (rel === 'README.md') return '../README.md'
   if (rel === 'LICENSE') return '../LICENSES/pstack-MIT.txt'
@@ -78,6 +79,7 @@ function walk(dir, out = []) {
 const upstreamFiles = walk(join(ROOT, 'skills'))
   .concat(existsSync(join(ROOT, 'agents')) ? walk(join(ROOT, 'agents')) : [])
   .concat(existsSync(join(ROOT, 'docs/guide')) ? walk(join(ROOT, 'docs/guide')) : [])
+  .concat(existsSync(join(ROOT, 'docs/harness')) ? walk(join(ROOT, 'docs/harness')) : [])
   .concat(existsSync(join(ROOT, 'automations')) ? walk(join(ROOT, 'automations')) : [])
   .map((path) => relative(ROOT, path))
   .sort()

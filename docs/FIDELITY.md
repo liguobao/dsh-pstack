@@ -7,9 +7,9 @@ The repository is the standard. This is the claim, file by file, so a reviewer c
 
 ## Counts
 
-- **changed**: 50
+- **changed**: 39
 - **extra**: 6
-- **identical**: 586
+- **identical**: 598
 
 ## Files
 
@@ -29,23 +29,24 @@ The repository is the standard. This is the claim, file by file, so a reviewer c
 | `automations/benny/templates/configuration.example.yaml` | `automations/benny/templates/configuration.example.yaml` | identical |
 | `automations/benny/templates/reproduce-automation-prompt.md` | `automations/benny/templates/reproduce-automation-prompt.md` | identical |
 | `automations/benny/templates/triage-automation-prompt.md` | `automations/benny/templates/triage-automation-prompt.md` | identical |
-| `docs/guide/01-setup.md` | `guides/01-setup.md` | changed |
-| `docs/guide/02-poteto-mode.md` | `guides/02-poteto-mode.md` | changed |
-| `docs/guide/03-understand.md` | `guides/03-understand.md` | changed |
-| `docs/guide/04-design.md` | `guides/04-design.md` | changed |
-| `docs/guide/05-build-and-clean.md` | `guides/05-build-and-clean.md` | changed |
-| `docs/guide/06-verify-and-ship.md` | `guides/06-verify-and-ship.md` | changed |
-| `docs/guide/07-overnight.md` | `guides/07-overnight.md` | changed |
-| `docs/guide/08-principles.md` | `guides/08-principles.md` | changed |
-| `docs/guide/09-make-it-yours.md` | `guides/09-make-it-yours.md` | changed |
-| `docs/guide/10-recipes-and-pitfalls.md` | `guides/10-recipes-and-pitfalls.md` | changed |
-| `docs/guide/README.md` | `guides/README.md` | changed |
+| `docs/guide/01-setup.md` | `guides/01-setup.md` | identical |
+| `docs/guide/02-poteto-mode.md` | `guides/02-poteto-mode.md` | identical |
+| `docs/guide/03-understand.md` | `guides/03-understand.md` | identical |
+| `docs/guide/04-design.md` | `guides/04-design.md` | identical |
+| `docs/guide/05-build-and-clean.md` | `guides/05-build-and-clean.md` | identical |
+| `docs/guide/06-verify-and-ship.md` | `guides/06-verify-and-ship.md` | identical |
+| `docs/guide/07-overnight.md` | `guides/07-overnight.md` | identical |
+| `docs/guide/08-principles.md` | `guides/08-principles.md` | identical |
+| `docs/guide/09-make-it-yours.md` | `guides/09-make-it-yours.md` | identical |
+| `docs/guide/10-recipes-and-pitfalls.md` | `guides/10-recipes-and-pitfalls.md` | identical |
+| `docs/guide/README.md` | `guides/README.md` | identical |
 | `docs/guide/images/design.jpg` | `guides/images/design.jpg` | identical |
 | `docs/guide/images/overnight.jpg` | `guides/images/overnight.jpg` | identical |
 | `docs/guide/images/recipes.jpg` | `guides/images/recipes.jpg` | identical |
 | `docs/guide/images/router.jpg` | `guides/images/router.jpg` | identical |
 | `docs/guide/images/understanding.jpg` | `guides/images/understanding.jpg` | identical |
 | `docs/guide/images/verification.jpg` | `guides/images/verification.jpg` | identical |
+| `docs/harness/claude-code.md` | `guides/harness/claude-code.md` | identical |
 | `skills/architect/SKILL.md` | `skills/architect/SKILL.md` | identical |
 | `skills/arena/SKILL.md` | `skills/arena/SKILL.md` | changed |
 | `skills/automate-me/SKILL.md` | `skills/automate-me/SKILL.md` | changed |
