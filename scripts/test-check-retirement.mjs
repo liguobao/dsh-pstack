@@ -10,7 +10,7 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -56,7 +56,23 @@ function dropRegistry(skill) {
 }
 
 function dropRoute(skill) {
-  write('assets/SKILL.md', read('assets/SKILL.md').replaceAll(`\`${skill}\``, '`(removed)`'))
+  // Simulate a real retirement: every routing file stops naming the skill.
+  const files = ['assets/SKILL.md']
+  for (const dir of ['assets/playbooks', 'assets/skills']) {
+    for (const entry of readdirSync(join(scratch, dir), { withFileTypes: true })) {
+      if (entry.isDirectory()) files.push(`${dir}/${entry.name}/SKILL.md`)
+      else if (entry.name.endsWith('.md')) files.push(`${dir}/${entry.name}`)
+    }
+  }
+  for (const file of files) {
+    if (!existsSync(join(scratch, file))) continue
+    const text = read(file)
+      .replaceAll(`\`/${skill}\``, '`(removed)`')
+      .replaceAll(`\`${skill}\``, '`(removed)`')
+      .replaceAll(`skills/${skill}/`, 'retired/')
+      .replaceAll(`${skill}/SKILL.md`, 'retired/SKILL.md')
+    write(file, text)
+  }
 }
 
 function decide(skill, gate, result = 'PASS') {
@@ -182,7 +198,7 @@ const CASES = [
   {
     name: 'R3 that leaves a reference-style route',
     expect: 1,
-    reason: 'still references skills/make-bot-ui',
+    reason: 'still routes to make-bot-ui',
     apply: () => {
       dropRegistry('make-bot-ui')
       retire({ skill: 'make-bot-ui', gate: 'R3', scope: 'partial', approver: 'YG', status: 'unrouted', usage: 'UNKNOWN' }, {
@@ -196,7 +212,7 @@ const CASES = [
   {
     name: 'R3 that leaves a relative route',
     expect: 1,
-    reason: 'still references skills/make-bot-ui',
+    reason: 'still routes to make-bot-ui',
     apply: () => {
       dropRegistry('make-bot-ui')
       retire({ skill: 'make-bot-ui', gate: 'R3', scope: 'partial', approver: 'YG', status: 'unrouted', usage: 'UNKNOWN' }, {
@@ -219,6 +235,18 @@ const CASES = [
         experiment.runs[0].score = null
       }))
       decide('no-prose', 'R2')
+    },
+  },
+  {
+    name: 'R3 that leaves a sibling route',
+    expect: 1,
+    reason: 'still routes to no-comments',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-comments'), { recursive: true, force: true })
+      dropRegistry('no-comments')
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, { obligations: R1_FULL_OBLIGATIONS, samples: R1_SAMPLES })
+      write('assets/skills/poteto-help/SKILL.md', `${read('assets/skills/poteto-help/SKILL.md')}\nSee [it](../no-comments/SKILL.md).\n`)
+      decide('no-comments', 'R1')
     },
   },
   {

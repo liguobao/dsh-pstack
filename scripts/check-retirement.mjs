@@ -335,13 +335,14 @@ for (const entry of entries) {
   // Matches skills/<name> with or without a trailing slash, and relative forms
   // such as ../skills/<name>/SKILL.md. A bare word boundary avoids matching a
   // different skill whose name merely starts the same way.
-  const pathPattern = new RegExp(`skills/${skill}(?![\\w-])`)
-  const spanPattern = new RegExp('`' + skill + '`')
+  // Any of: skills/<name>, a sibling ../<name>/SKILL.md, or the name in a code
+  // span. The sibling form is how one skill links another, and it never carries
+  // the literal `skills/` segment.
+  const pathPattern = new RegExp(`skills/${skill}(?![\\w-])|${skill}/SKILL\\.md(?![\\w-])|\`${skill}\``)
   for (const file of routed) {
     const text = readFileSync(file, 'utf8')
     const rel = file.slice(REPO.length + 1)
-    if (pathPattern.test(text)) errors.push(`${at}: ${rel} still references skills/${skill}`)
-    if (spanPattern.test(text)) errors.push(`${at}: ${rel} still routes to \`${skill}\` in a code span`)
+    if (pathPattern.test(text)) errors.push(`${at}: ${rel} still routes to ${skill}`)
   }
   }
 
