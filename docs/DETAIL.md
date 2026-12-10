@@ -25,11 +25,11 @@ Ported from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Laur
 
 - **Everything is registered, almost nothing is eager.** All 60 skills are user-invocable. Only `setup-pstack` is model-invocable, matching upstream's frontmatter, because `@deepseek-ai/dsh-tool-skill` filters the model catalog by `isModelInvocable`. A full port therefore costs one catalog line rather than sixty.
 - **Playbooks and principles are files.** They live under `assets/` and are read by path when a step needs them.
-- **One mode orchestrates the rest.** `pstack-mode` carries the non-negotiables, routes to a playbook, and names the skill for each step.
+- **One skill orchestrates the rest.** `pstack` carries the non-negotiables, routes to a playbook, and names the skill for each step.
 
 # Modes
 
-The mode answers to `/pstack`, `/poteto-mode`, and `/pstack-mode`. The bundle also adds an agent mode named Poteto Mode to the mode selector: the standard tool set with the pstack discipline in the persona, so the discipline is on without invoking a command.
+One entry point: `/pstack`. The bundle used to ship a 土豆姐姐模式 preset cloned from cordis; it was 139 copied lines plus three persona sentences, while the default preset is already cordis, so it is gone. For discipline that has to persist, put it in the project's `AGENTS.md`.
 
 # Usage
 
@@ -39,7 +39,7 @@ The mode answers to `/pstack`, `/poteto-mode`, and `/pstack-mode`. The bundle al
 /arena two shapes for the markdown renderer, then graft the better parts.
 ```
 
-Any skill can be invoked on its own. `pstack` is the orchestrator, not a gate. `pstack-mode` also answers, unless you empty the alias.
+Any skill can be invoked on its own. `pstack` is the orchestrator, not a gate.
 
 # Settings
 
@@ -47,7 +47,7 @@ The plugin page carries four fields, and each one changes what the provider serv
 
 | Setting | Default | Effect |
 |---|---|---|
-| Aliases | (empty) | Comma-separated extra command names. Empty it to keep only `/pstack`. |
+| Aliases | (empty) | Comma-separated extra command names. Empty by default, so only `/pstack` answers. |
 | Auto-invoke | off | Lets the model select the mode without the human typing it. On, the mode description enters the model catalog every turn. |
 | Decision log | `decisions.tsv` | The path long and unattended runs write their decision rows to. |
 | Verification bar | standard | `strict` requires pasted command output before any completion claim; a claim without output is reported as NOT VERIFIED. |
@@ -75,4 +75,4 @@ node scripts/build-coverage.mjs  # regenerate the per-file port table
 - The upstream watcher and worktree-audit scripts ship under `assets/scripts/`, but they are TypeScript and shell from the Cursor era: they need a Node or bun runtime this bundle does not install.
 - The benny automation pack ships preserved but unwired, because Cursor automations have no counterpart here.
 - `pstack_log` and `pstack_verdict` are not implemented. The decision log is a file plus rules.
-- Verified: the provider serves all 60 bodies, rejects a foreign locator, and the DSH-speech and link checks pass. Not yet verified: the human command surface in a fresh session. Confirm it by invoking `/pstack-mode` once after a restart.
+- Verified: the provider serves all 59 bodies, rejects a foreign locator, and the DSH-speech and link checks pass. Not yet verified: the human command surface in a fresh session. Confirm it by invoking `/pstack` once after a restart.
