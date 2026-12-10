@@ -24,3 +24,4 @@ The agent matches a playbook, copies its steps into the todo list, and works the
 - Playbooks assume a terminal with git and a runnable project. Visual proof falls back to the browser tools when a page is involved.
 - No model routing table ships with this version: the install exposes one subagent route, so delegates inherit.
 - `pstack_log` and `pstack_verdict` are not implemented. The decision log is a file plus rules, not a tool.
+- Verified so far: the provider registers, the body loads, and the model-invocation guard rejects `pstack-mode`. Not yet verified: that a fresh session renders the entry in the human command surface. Confirm it by invoking the skill once after a restart.

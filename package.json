@@ -17,9 +17,11 @@
     "dsh-plugin.json",
     "icon.svg",
     "assets",
-    "docs",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
     "locale/*.json",
     "README.md",
+    "README.zh.md",
     "NOTICE",
     "LICENSE",
     "LICENSES"
