@@ -256,9 +256,9 @@ for (const entry of entries) {
       }
       const tolerance = experiment.tolerance
       const vetoLine = experiment.veto
-      if (typeof tolerance !== 'number') errors.push(`${at}: experiment.tolerance must be a number`)
-      if (typeof vetoLine !== 'number') errors.push(`${at}: experiment.veto must be a number`)
-      if (typeof tolerance === 'number' && typeof vetoLine === 'number') {
+      if (!Number.isFinite(tolerance)) errors.push(`${at}: experiment.tolerance must be a finite number`)
+      if (!Number.isFinite(vetoLine)) errors.push(`${at}: experiment.veto must be a finite number`)
+      if (Number.isFinite(tolerance) && Number.isFinite(vetoLine)) {
         const drops = []
         let severe = false
         for (const task of tasks) {

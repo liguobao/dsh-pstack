@@ -250,6 +250,21 @@ const CASES = [
     },
   },
   {
+    name: 'R2 with an infinite veto line',
+    expect: 1,
+    reason: 'veto must be a finite number',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-prose'), { recursive: true, force: true })
+      dropRegistry('no-prose')
+      dropRoute('no-prose')
+      retire({ skill: 'no-prose', gate: 'R2', scope: 'full', approver: 'YG' }, r2With((experiment) => {
+        experiment.tolerance = 1e400
+        experiment.veto = 1e400
+      }))
+      decide('no-prose', 'R2')
+    },
+  },
+  {
     name: 'legal R2 removal',
     expect: 0,
     apply: () => {
