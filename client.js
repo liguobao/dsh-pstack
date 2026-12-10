@@ -104,7 +104,7 @@ window.__ModuleLoader__.load({
 
     const AVATAR = '/dsh-pstack/avatar.webp'
 
-    /** The preset id this bundle ships; the mode selector shows it as 土豆姐模式. */
+    /** The preset id this bundle ships; the mode selector shows it as 土豆姐姐模式. */
     const PRESET = 'poteto'
 
     /**
@@ -124,16 +124,16 @@ window.__ModuleLoader__.load({
     function ModeMark(props) {
       if (readPreset(props) !== PRESET) return null
       return h('div', {
-        title: '土豆姐模式：多模型协作已启用',
+        title: '土豆姐姐模式：多模型协作已启用',
         style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
       },
       h('img', {
         key: 'face',
         src: AVATAR,
-        alt: '土豆姐模式',
+        alt: '土豆姐姐模式',
         style: { width: 18, height: 18, borderRadius: '50%', objectFit: 'cover', display: 'block' },
       }),
-      '土豆姐模式')
+      '土豆姐姐模式')
     }
 
     return {

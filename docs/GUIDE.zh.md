@@ -2,7 +2,7 @@
 
 [English](GUIDE.md) · [README](../README.zh.md)
 
-把 Lauren Tan 的 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 移植到 DeepSeek Harness：角色分工、playbooks、可引用的原则、全部 skills，外加一个 **土豆姐模式** agent preset——选了它，不用每次打 `/pstack`。
+把 Lauren Tan 的 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 移植到 DeepSeek Harness：角色分工、playbooks、可引用的原则、全部 skills，外加一个 **土豆姐姐模式** agent preset——选了它，不用每次打 `/pstack`。
 
 没有构建步骤。Host 侧是一个普通 ES 模块，设置卡片是一个浏览器模块。
 
@@ -29,7 +29,7 @@ plugin_manager install_bundle target=/本仓库/路径
 
 | | 是什么 | 什么时候用 |
 |---|---|---|
-| **土豆姐模式**（preset `poteto`） | 从随附的 `cordis`（创造模式）预设完整克隆，再把 pstack 的纪律追加到 persona | 常开。在 agent 选择器里选中它，第一句话开始纪律就在 |
+| **土豆姐姐模式**（preset `poteto`） | 从随附的 `cordis`（创造模式）预设完整克隆，再把 pstack 的纪律追加到 persona | 常开。在 agent 选择器里选中它，第一句话开始纪律就在 |
 | **`/pstack`**（skill `pstack`） | 模式正文：不可协商项、技能路由、playbooks、自主性规则 | 已经跑在别的预设下面的会话 |
 
 命令面只认 `/pstack`。想要别名，在 `Aliases` 里自己加。

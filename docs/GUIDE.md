@@ -2,7 +2,7 @@
 
 [中文](GUIDE.zh.md) · [README](../README.md)
 
-A port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan to DeepSeek Harness: the role split, the playbooks, the citable principles, and every skill, plus a **土豆姐模式** agent preset that carries them without typing `/pstack`.
+A port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan to DeepSeek Harness: the role split, the playbooks, the citable principles, and every skill, plus a **Poteto Mode** agent preset that carries them without typing `/pstack`.
 
 No build step. The Host half is one plain ES module; the settings card is one browser module.
 
@@ -29,7 +29,7 @@ A linked package does not hot-reload: after editing, `remove_bundle` then `insta
 
 | | What it is | When |
 |---|---|---|
-| **土豆姐模式** (preset `poteto`) | A full agent preset cloned from the shipped `cordis` preset, with the pstack discipline appended to its persona | Always-on. Pick it in the agent selector and the discipline is present from the first turn |
+| **Poteto Mode** (preset `poteto`) | A full agent preset cloned from the shipped `cordis` preset, with the pstack discipline appended to its persona | Always-on. Pick it in the agent selector and the discipline is present from the first turn |
 | **`/pstack`** (skill `pstack`) | The mode as a skill body: non-negotiables, skill routing, playbooks, autonomy rules | Sessions already running under another preset |
 
 The command surface answers only `/pstack`. `Aliases` adds names if you want them.
@@ -62,7 +62,7 @@ A CLI that is not on this machine does not exist as far as this card is concerne
 
 Multi-model collaboration is off until you ask for it. Default `gated`: the roles, the review panel and the verification CLI only apply after `/pstack` is declared in that session; before that, one model does the work. Set `always` to allow it from the first turn.
 
-While a turn is running, a 16px 土豆姐 chip appears below the composer (`conversation.composer.dock`), served from `/dsh-pstack/avatar.png`. DSH's own status dot is shell chrome with no seat to occupy, so the chip rides beside it rather than pretending to replace it.
+While a turn is running, a 16px Poteto chip appears below the composer (`conversation.composer.dock`), served from `/dsh-pstack/avatar.png`. DSH's own status dot is shell chrome with no seat to occupy, so the chip rides beside it rather than pretending to replace it.
 
 ### Verification CLI
 

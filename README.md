@@ -2,7 +2,7 @@
 
 **English** · [中文](README.zh.md)
 
-pstack for DeepSeek Harness: an installable bundle that adds a 土豆姐模式 agent preset, a `/pstack` skill, five configurable roles, and a settings card.
+pstack for DeepSeek Harness: an installable bundle that adds a Poteto Mode agent preset, a `/pstack` skill, five configurable roles, and a settings card.
 
 ## Install
 
@@ -24,7 +24,7 @@ After editing a linked checkout, reinstall: `remove_bundle` then `install_bundle
 
 ## Use
 
-- **土豆姐模式** — pick it in the agent selector. The discipline is on from the first turn, and a small 土豆姐 avatar sits at the left of the composer to show you are in it.
+- **Poteto Mode** — pick it in the agent selector. The discipline is on from the first turn, and a small Poteto avatar sits at the left of the composer to show you are in it.
 - **`/pstack`** — the same mode as a skill, for sessions running under another preset.
 - **Settings** — the plugin's row in Settings → Plugins opens a card: five roles (写代码 / 判断评审 / 验证复核 / 需求评审 / 任务分配), each a provider → model → reasoning-effort triple; local CLIs as role owners; a verification CLI; a multi-model review panel; and the gate that keeps collaboration off until `/pstack` is declared.
 

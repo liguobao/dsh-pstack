@@ -29,7 +29,7 @@
 
 # 模式
 
-模式响应 `/pstack`、`/poteto-mode`、`/pstack-mode` 三个名字。插件还往模式选择器里加了一个「土豆姐模式」：标准模式的工具集 + persona 里写死的 pstack 纪律，不用先调命令就已经在纪律里。
+模式响应 `/pstack`、`/poteto-mode`、`/pstack-mode` 三个名字。插件还往模式选择器里加了一个「土豆姐姐模式」：标准模式的工具集 + persona 里写死的 pstack 纪律，不用先调命令就已经在纪律里。
 
 # 用法
 

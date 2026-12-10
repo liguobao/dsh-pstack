@@ -29,7 +29,7 @@ Ported from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Laur
 
 # Modes
 
-The mode answers to `/pstack`, `/poteto-mode`, and `/pstack-mode`. The bundle also adds an agent mode named 土豆姐模式 to the mode selector: the standard tool set with the pstack discipline in the persona, so the discipline is on without invoking a command.
+The mode answers to `/pstack`, `/poteto-mode`, and `/pstack-mode`. The bundle also adds an agent mode named Poteto Mode to the mode selector: the standard tool set with the pstack discipline in the persona, so the discipline is on without invoking a command.
 
 # Usage
 

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "pstack",
-    "description": "Full pstack port: 60 skills, 22 playbooks, no setup required.",
+    "description": "Full pstack port: 59 skills, 22 playbooks, no setup required.",
     "detail": "docs/DETAIL.md"
   }
 }

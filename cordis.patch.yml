@@ -27,8 +27,8 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: poteto
-        name: 土豆姐模式
-        description: 用对话定制 DSH，同时按 pstack 纪律做事：先复现、在真东西上验证、留决策轨迹。工具与创造模式一致。
+        name: 土豆姐姐模式
+        description: 用对话定制 DSH，同时按 pstack 纪律做事：先复现、在真东西上验证、留决策轨迹。工具与创造模式一致。（Poteto Mode）
         order: 5
         plugins:
           # The dsh-doc skill owns plugin implementation and authorization guidance.
