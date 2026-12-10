@@ -412,10 +412,10 @@ function registerConfigRoute(ctx, settings) {
       res.end(payload)
     }
 
-    if (url.pathname === `${ROUTE}/avatar.png`) {
+    if (url.pathname === `${ROUTE}/avatar.webp` || url.pathname === `${ROUTE}/avatar.png`) {
       try {
-        const bytes = await readFile(new URL('./assets/avatar/potato-sister-64.png', import.meta.url))
-        res.writeHead(200, { 'content-type': 'image/png', 'content-length': bytes.length, 'cache-control': 'max-age=3600' })
+        const bytes = await readFile(new URL('./assets/avatar/potato-sister.webp', import.meta.url))
+        res.writeHead(200, { 'content-type': 'image/webp', 'content-length': bytes.length, 'cache-control': 'max-age=3600' })
         res.end(bytes)
       } catch {
         res.writeHead(404)
