@@ -421,13 +421,14 @@ window.__ModuleLoader__.load({
               effort === '' ? null : h('span', { style: { ...S.muted, fontSize: 12 } }, effort),
               h('button', {
                 type: 'button',
-                title: '移除',
+                title: '从该池移除',
                 style: {
                   border: 0, background: 'transparent', cursor: 'pointer', font: 'inherit',
-                  color: 'var(--dsw-alias-state-error-primary)', padding: '0 2px', lineHeight: 1,
+                  color: 'var(--dsw-alias-label-secondary)', padding: 0, lineHeight: 1,
+                  fontSize: 13, whiteSpace: 'nowrap',
                 },
                 onClick: () => remove(entry),
-              }, '✕'),
+              }, '删除'),
               )
             }),
           ),
