@@ -637,7 +637,7 @@ window.__ModuleLoader__.load({
           h('span', { style: S.muted }, '一直播放动画（默认只在模型运行时播放；自动检测不到状态时用这个）'),
         ),
 
-        h('div', { style: S.status }, `${routes.length} 条路由 · ${providers.length} 个 provider · 凭据：${(state.keys ?? []).join(', ') || '无'}`),
+        h('div', { style: S.status }, `${catalogue.reduce((sum, entry) => sum + entry.models.length, 0) || (state.routes ?? []).length} 条路由 · ${providers.length} 个 provider · 凭据：${(state.keys ?? []).join(', ') || '无'}`),
         h('div', { style: S.actions },
           h('button', { type: 'button', style: S.primary, onClick: commit, disabled: save === 'saving' },
             save === 'saving' ? '保存中…' : '保存'),

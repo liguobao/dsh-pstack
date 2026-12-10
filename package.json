@@ -1,6 +1,6 @@
 {
   "name": "dsh-pstack",
-  "version": "0.30.2",
+  "version": "0.30.3",
   "description": "pstack for DeepSeek Harness: five roles, 22 playbooks, 24 principles and 59 skills, as an installable bundle with a settings card.",
   "type": "module",
   "license": "MIT",
@@ -26,7 +26,6 @@
     "dsh-plugin.json",
     "icon.svg",
     "assets",
-    "scripts",
     "docs/DETAIL.md",
     "docs/DETAIL.zh.md",
     "locale/*.json",
@@ -36,7 +35,8 @@
     "README.md",
     "README.zh.md",
     "docs/GUIDE.md",
-    "docs/GUIDE.zh.md"
+    "docs/GUIDE.zh.md",
+    "scripts"
   ],
   "dsh": {
     "bundle": {
@@ -64,11 +64,12 @@
     "build:registry": "node scripts/build-registry.mjs",
     "build:coverage": "node scripts/build-coverage.mjs",
     "build": "node scripts/build-registry.mjs && node scripts/build-coverage.mjs",
-    "check": "node scripts/check-assets.mjs && node scripts/check-links.mjs && node scripts/check-decisions.mjs",
+    "check": "node scripts/check-assets.mjs && node scripts/check-links.mjs && node scripts/check-decisions.mjs && node scripts/check-client.mjs",
     "check:decisions": "node scripts/check-decisions.mjs",
     "test:decisions": "node scripts/test-check-decisions.mjs",
     "sync:models": "node scripts/sync-models.mjs",
-    "prepublishOnly": "node scripts/check-assets.mjs && node scripts/check-links.mjs && node scripts/build-registry.mjs"
+    "prepublishOnly": "node scripts/check-assets.mjs && node scripts/check-links.mjs && node scripts/build-registry.mjs && node scripts/check-client.mjs",
+    "check:client": "node scripts/check-client.mjs"
   },
   "repository": {
     "type": "git",

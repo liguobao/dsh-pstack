@@ -1,0 +1,148 @@
+/**
+ * Render the browser half outside a browser.
+ *
+ * This exists because three separate regressions shipped with a green syntax
+ * check: a truncated function body, a dangling constant, and a variable removed
+ * from one place while a later line still read it. `node --check` cannot see any
+ * of them, and the sandbox that only exercised registration could not either -
+ * they all live in the render path. So: load the real file, apply it against a
+ * fake slot registry, and render both the loading pass and a pass against a
+ * realistic payload of every value the host serves.
+ */
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import vm from 'node:vm'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+/** A payload shaped like the host's GET /config response. */
+const PAYLOAD = {
+  ok: true,
+  routes: ['openai/gpt-6.1-sol', 'deepseek-official/deepseek-flash'],
+  catalogue: [
+    { provider: 'deepseek-official', models: ['deepseek-flash', 'deepseek-v4-pro'] },
+    { provider: 'openai', models: ['gpt-5.4', 'gpt-6.1-sol'] },
+  ],
+  discoveryErrors: [{ provider: 'xiaomi', message: 'unreachable in this fixture' }],
+  annotations: { 'openai/gpt-6.1-sol': { efforts: ['off', 'low', 'high'], defaultEffort: 'high', error: '' } },
+  keys: ['DEEPSEEK_API_KEY'],
+  acp: [{ id: 'codex', available: true, path: '/fixture/codex', source: 'acp' }],
+  config: {
+    aliases: [],
+    autoInvoke: false,
+    decisionLog: 'decisions.tsv',
+    verificationBar: 'standard',
+    cliPaths: { codex: '/fixture/codex', cursor: '' },
+    extraClis: '',
+    reviewPanel: 'openai/gpt-6.1-sol',
+    collaboration: 'gated',
+    verificationCli: 'codex',
+    efforts: { code: 'high' },
+    models: {
+      code: 'openai/gpt-6.1-sol',
+      judgment: 'deepseek-official/deepseek-flash',
+      verification: 'inherit',
+      requirements: 'cli:codex',
+      fanout: 'inherit',
+      'arena-runners': 'openai/gpt-5.4,deepseek-official/deepseek-flash',
+      'arena-cross-judge': 'inherit',
+      'swarm-workers': 'inherit',
+      'interrogate-reviewers': 'inherit',
+    },
+  },
+}
+
+/** Load the client half against stub React and a fake slot registry. */
+function loadClient() {
+  const source = readFileSync(join(ROOT, 'client.js'), 'utf8')
+  const store = []
+  let hookIndex = 0
+  const react = {
+    createElement: (type, props, ...children) => ({ type, props, children }),
+    useState: (initial) => {
+      const slot = hookIndex++
+      if (store[slot] === undefined) store[slot] = { value: initial }
+      const box = store[slot]
+      return [box.value, (next) => { box.value = typeof next === 'function' ? next(box.value) : next }]
+    },
+    useEffect: (run) => { run() },
+  }
+  const sandbox = {
+    window: {
+      __ModuleLoader__: { load: ({ factory }) => { sandbox.loaded = factory((name) => (name === 'react' ? react : {})) } },
+      localStorage: { getItem: () => null, setItem: () => {} },
+    },
+    console: { info: () => {}, error: () => {}, warn: () => {} },
+    fetch: async () => ({ ok: true, status: 200, json: async () => PAYLOAD }),
+    AbortSignal: { timeout: () => undefined },
+  }
+  vm.createContext(sandbox)
+  vm.runInContext(source, sandbox)
+
+  const seats = {}
+  sandbox.loaded.apply({
+    slots: {
+      inject: (_name, callback) => callback(),
+      register: (spec, component) => {
+        seats[spec.key ?? spec.id ?? spec.name] = component
+        return () => {}
+      },
+    },
+  })
+  return {
+    seats,
+    render: (component, props) => {
+      hookIndex = 0
+      return component(props)
+    },
+    settle: () => new Promise((resolve) => setTimeout(resolve, 25)),
+  }
+}
+
+const failures = []
+const { seats, render, settle } = loadClient()
+
+const expected = ['dsh-pstack#skill-pstack', 'dsh-pstack', 'dsh-pstack-mode-mark']
+for (const key of expected) {
+  if (typeof seats[key] !== 'function') failures.push(`no component registered for ${key}`)
+}
+
+for (const key of ['dsh-pstack#skill-pstack', 'dsh-pstack']) {
+  const component = seats[key]
+  if (component === undefined) continue
+  for (const view of ['summary', 'page']) {
+    try {
+      render(component, { view })
+      await settle()
+      render(component, { view })
+    } catch (error) {
+      failures.push(`${key} ${view}: ${error.message}`)
+    }
+  }
+}
+
+const mark = seats['dsh-pstack-mode-mark']
+if (mark !== undefined) {
+  const cases = [
+    ['typed command', { useInput: (select) => select({ draft: '\uFFFCpstack ' }), useChat: (select) => select({ nodes: [] }) }, true],
+    ['empty composer', { useInput: (select) => select({ draft: '' }), useChat: (select) => select({ nodes: [] }) }, false],
+    ['history only', { useInput: (select) => select({ draft: '' }), useChat: (select) => select({ nodes: [{ kind: 'command', data: { name: 'pstack' } }] }) }, true],
+    ['hostile props', { useInput: () => { throw new Error('no input') }, useChat: () => { throw new Error('no chat') } }, false],
+  ]
+  for (const [label, props, shouldShow] of cases) {
+    try {
+      const shown = render(mark, { sessionId: 'fixture', ...props }) !== null
+      if (shown !== shouldShow) failures.push(`mark ${label}: expected ${shouldShow ? 'shown' : 'hidden'}, got ${shown ? 'shown' : 'hidden'}`)
+    } catch (error) {
+      failures.push(`mark ${label}: ${error.message}`)
+    }
+  }
+}
+
+if (failures.length === 0) {
+  console.log('client half renders: loading pass, ready pass, and four mark states')
+} else {
+  for (const failure of failures) console.error(failure)
+  process.exitCode = 1
+}
