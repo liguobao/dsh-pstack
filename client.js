@@ -62,7 +62,10 @@ window.__ModuleLoader__.load({
       ['fanout', '扇出'],
     ]
 
-    function SettingsCard() {
+    // The owner asks for a one-line summary in the row and the full form on the
+    // entry's page, so the same component serves both shapes.
+    function SettingsCard(props) {
+      const view = props?.view === 'summary' ? 'summary' : 'page'
       const [state, setState] = React.useState({ status: 'loading' })
       const [draft, setDraft] = React.useState({})
       const [save, setSave] = React.useState('idle')
@@ -81,6 +84,14 @@ window.__ModuleLoader__.load({
           alive = false
         }
       }, [])
+
+      if (view === 'summary') {
+        const mapped = Object.entries(draft).filter(([, value]) => value !== 'inherit')
+        const text = mapped.length === 0
+          ? `${label.title}: 全部 inherit`
+          : `${label.title}: ${mapped.map(([role, value]) => `${role}=${value}`).join(', ')}`
+        return h('div', { style: muted }, text)
+      }
 
       if (state.status === 'loading') return h('div', { style: muted }, label.loading)
       if (state.status === 'error') {
