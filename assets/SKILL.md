@@ -48,12 +48,6 @@ A request that matches no playbook is not a reason to improvise silently. Say wh
 - **Never hand the human a check you can run.** Run it, paste the output.
 - **A fork an experiment can settle is prototyped, not asked about.** Ask only for preference, product judgment, or an irreversible action.
 
-## Retirement
-
-Every skill here is a temporary patch. Removing one is a claim about coverage, so it needs a gate: a wired check that replaces a named obligation (R1), a pinned and reproducible ablation (R2), a merge into a live skill (R4), or, when this host cannot reach the capability, an exposure removal that never deletes behavior text (R3).
-
-Read `<resourceBase>/references/retirement.md` before proposing a removal, and record it in `assets/retirements.json` so `scripts/check-retirement.mjs` can refuse an incomplete one. A body whose obligations were not replaced stays, even if one of them was.
-
 ## Principles
 
 The index lists every principle with the moment it applies. Read a leaf when that moment arrives, not all of them up front.

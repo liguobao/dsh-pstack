@@ -32,7 +32,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const DEFAULTS = { file: 'decisions.tsv', baselineFile: '.decisions-baseline' }
 
 const HEADER = ['ts', 'phase', 'decision', 'why', 'evidence', 'result']
-const RESULTS = /^(PASS|FAIL|BLOCKED|DEFERRED)(: .+)?$/
+const RESULTS = /^(PASS|FAIL|BLOCKED|DEFERRED|tests green|reverted|pixel-diff 0|INCONCLUSIVE|open)(: .+)?$/
 const POINTERS = [
   /^commit:[0-9a-f]{7,40}$/,
   /^pr:[\w.-]+\/[\w.-]+#[1-9]\d*$/,
@@ -215,7 +215,7 @@ physical.forEach((raw, index) => {
     errors.push({
       line: lineNumber,
       field: 'result',
-      message: `not PASS, FAIL, BLOCKED, or DEFERRED (optionally ": note"). Got: ${row.result}`,
+      message: `not one of the documented result words (PASS, FAIL, BLOCKED, DEFERRED, tests green, reverted, pixel-diff 0, INCONCLUSIVE, open). Got: ${row.result}`,
     })
   }
 })
