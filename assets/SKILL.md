@@ -72,7 +72,7 @@ Route to one when its trigger fires. Each is a full body at `<resourceBase>/skil
 
 **Build and clean**
 
-`tdd` — the bug has a cheap local test path. `unslop` — cut AI tells from prose. `no-comments` — strip comments before review, keep only proven constraints. `no-prose` — replace enforceable prose with code, lints, and tests. `technical-writing` — docs, RFCs, pull request descriptions. `typescript-best-practices` — reading or editing TypeScript.
+`tdd` — the bug has a cheap local test path. `unslop` — cut AI tells from prose. `deslop` — cut AI slop from a code diff: restating comments, defensive checks on trusted paths, casts that only silence a type error. `no-comments` — strip comments before review, keep only proven constraints. `no-prose` — replace enforceable prose with code, lints, and tests. `technical-writing` — docs, RFCs, pull request descriptions. `typescript-best-practices` — reading or editing TypeScript.
 
 **Verify**
 
@@ -130,6 +130,7 @@ Delegate the work, own the result. You review every diff and write the summary.
 - **`workflow`** when fan-out is wider than about three slices, or when you need schema-validated results from many workers.
 - **Fresh subagents by default.** A retry, a fix round, or the next queue item goes to a new subagent carrying the original brief, the later directives, and the prior report. Resume only when the work needs state that is expensive to move.
 - Every brief opens with: `Read <resourceBase>/worker.md before anything else.`, then the goal. Worker rules are standing orders, so a kickoff never restates them.
+- **When `team_task_create` exists, register the slice before spawning.** Create the task, give the child a `name`, then `team_task_update` to reassign it to that name. Call `team_task_list` before waiting: an unowned pending task is one nobody will ever run, so reassign it or delete it instead of waiting on it. No team tools in this build means skip all of this and delegate directly.
 - Workers report `PASS`, `ISSUES`, or `BLOCKED` with evidence. A worker that can prove a defect lists every defect it can prove, not the first.
 - Set `model` and `reasoning_effort` only for slugs you confirmed with `list_subagent_models`. Omitted values inherit, which is right for most work.
 

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "generatedBy": "scripts/build-registry.mjs",
-  "count": 59,
+  "count": 60,
   "entries": [
     {
       "name": "pstack",
@@ -90,6 +90,15 @@
       "group": "skill",
       "body": "skills/create-verification-skill/SKILL.md",
       "resourceBase": "skills/create-verification-skill/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "deslop",
+      "description": "Remove AI-generated slop from a diff, in code rather than in prose.",
+      "group": "skill",
+      "body": "skills/deslop/SKILL.md",
+      "resourceBase": "skills/deslop/",
       "modelInvocable": false,
       "userInvocable": true
     },

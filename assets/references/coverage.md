@@ -57,6 +57,7 @@ What this bundle contains, and how faithfully each file behaves on DeepSeek Harn
 | [`create-verification-skill/references/feature-map-example/README.md`](../skills/create-verification-skill/references/feature-map-example/README.md) | as-is | No Cursor-specific instruction. |
 | [`create-verification-skill/references/feature-map-example/create-note.md`](../skills/create-verification-skill/references/feature-map-example/create-note.md) | as-is | No Cursor-specific instruction. |
 | [`create-verification-skill/references/feature-map-example/search.md`](../skills/create-verification-skill/references/feature-map-example/search.md) | as-is | No Cursor-specific instruction. |
+| [`deslop/SKILL.md`](../skills/deslop/SKILL.md) | as-is | No Cursor-specific instruction. |
 | [`figure-it-out/SKILL.md`](../skills/figure-it-out/SKILL.md) | as-is | No Cursor-specific instruction. |
 | [`how/SKILL.md`](../skills/how/SKILL.md) | as-is | One `subagent_type` mention; the rest is reading instructions. |
 | [`in-your-own-words/SKILL.md`](../skills/in-your-own-words/SKILL.md) | as-is | No Cursor-specific instruction. |
@@ -172,9 +173,9 @@ What this bundle contains, and how faithfully each file behaves on DeepSeek Harn
 
 ## Totals
 
-- as-is: 94
+- as-is: 95
 - rewritten: 14
 - substitute: 14
 - preserved (not wired): 11
 
-59 skills are registered from this tree (0 model-invocable).
+60 skills are registered from this tree (0 model-invocable).

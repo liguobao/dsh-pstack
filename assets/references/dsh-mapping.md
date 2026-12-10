@@ -30,7 +30,7 @@ Upstream already marks 34 of its 35 capability skills `disable-model-invocation:
 | `~/.cursor/skills/…` | the project or user skill root, or this bundle's `assets/skills/` | yes |
 | Cursor `agent-transcripts/` | the DSH session store, read through `cordis_inspect_*` or the session log | yes |
 | `/create-skill` | write a `SKILL.md` and regenerate `assets/registry.json` | yes |
-| `/deslop` | the `unslop` skill | yes |
+| `/deslop` | the `deslop` skill, which cleans code; `unslop` only cleans prose | yes |
 | `origin pr …` | `gh pr …`, after checking which forge resolves | yes |
 | `git patch-id` verdict reuse | unchanged | no |
 | gate criteria, principle names, step numbering, verification sentences | unchanged | no |
