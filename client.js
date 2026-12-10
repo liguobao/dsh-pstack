@@ -481,20 +481,42 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** Whether this session is mid-turn, so the mark can show it is working. */
+    function readBusy(props) {
+      try {
+        const picked = props.useSessionStatus ? props.useSessionStatus((state) => state) : undefined
+        const phase = typeof picked === 'string'
+          ? picked
+          : picked?.status ?? picked?.phase ?? picked?.state ?? picked?.value
+        return ['running', 'waiting', 'streaming', 'thinking', 'busy'].includes(phase)
+      } catch {
+        return false
+      }
+    }
+
+    const BUSY_CSS = `
+@keyframes dsh-pstack-busy { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.dsh-pstack-busy { animation: dsh-pstack-busy 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .dsh-pstack-busy { animation: none; } }
+`
+
     function ModeMark(props) {
       const active = readTyped(props) || readDeclared(props)
       if (!active) return null
+      const busy = readBusy(props)
       return h('div', {
-        title: '/pstack 已声明：多模型协作开启',
+        title: '/pstack：多模型协作（运行中会呼吸）',
         style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
       },
+      h('style', { key: 'busy-css' }, BUSY_CSS),
       h('img', {
         key: 'face',
+        className: busy ? 'dsh-pstack-busy' : undefined,
         src: AVATAR,
-        alt: '多模型协作已开启',
+        alt: busy ? '多模型协作进行中' : '多模型协作已开启',
         style: { width: 18, height: 18, borderRadius: '50%', objectFit: 'cover', display: 'block' },
       }),
-      '/pstack')
+      busy ? '协作中' : '/pstack')
     }
 
     const inject = ['slots']
