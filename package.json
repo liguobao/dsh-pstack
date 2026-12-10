@@ -1,8 +1,7 @@
 {
   "name": "dsh-pstack",
-  "version": "0.16.1",
-  "private": true,
-  "description": "Full pstack port for DeepSeek Harness: 60 registered skills, 22 playbooks, 24 citable principles, and a bundled skill provider with no build step.",
+  "version": "0.17.0",
+  "description": "pstack for DeepSeek Harness: five roles, 22 playbooks, 24 principles and 59 skills, as an installable bundle with a settings card.",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -24,11 +23,13 @@
     "docs/DETAIL.md",
     "docs/DETAIL.zh.md",
     "locale/*.json",
-    "README.md",
-    "README.zh.md",
     "NOTICE",
     "LICENSE",
-    "LICENSES"
+    "LICENSES",
+    "README.md",
+    "README.zh.md",
+    "docs/GUIDE.md",
+    "docs/GUIDE.zh.md"
   ],
   "dsh": {
     "bundle": {
@@ -61,6 +62,21 @@
     "check": "node scripts/check-assets.mjs && node scripts/check-links.mjs && node scripts/check-decisions.mjs",
     "check:decisions": "node scripts/check-decisions.mjs",
     "test:decisions": "node scripts/test-check-decisions.mjs",
-    "sync:models": "node scripts/sync-models.mjs"
+    "sync:models": "node scripts/sync-models.mjs",
+    "prepublishOnly": "node scripts/check-assets.mjs && node scripts/check-links.mjs && node scripts/build-registry.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzalancelot/dsh-pstack.git"
+  },
+  "homepage": "https://github.com/zzalancelot/dsh-pstack#readme",
+  "bugs": {
+    "url": "https://github.com/zzalancelot/dsh-pstack/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

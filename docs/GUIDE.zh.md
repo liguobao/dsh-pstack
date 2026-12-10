@@ -1,0 +1,138 @@
+# dsh-pstack
+
+[English](GUIDE.md) · [README](../README.zh.md)
+
+把 Lauren Tan 的 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 移植到 DeepSeek Harness：角色分工、playbooks、可引用的原则、全部 skills，外加一个 **土豆姐模式** agent preset——选了它，不用每次打 `/pstack`。
+
+没有构建步骤。Host 侧是一个普通 ES 模块，设置卡片是一个浏览器模块。
+
+```
+60 个已注册 skills · 22 个 playbooks · 24 条可引用原则 · 10 章上游指南
+598 个文件与上游逐字相同 · 39 个翻译 · 6 个新增 · 0 个缺失
+```
+
+## 安装
+
+```sh
+plugin_manager install_bundle target=/本仓库/路径
+```
+
+或者在某个 profile 的 `cordis.patch.yml` 里以链接包形式引入：
+
+```json
+{ "dsh-pstack": "link:/本仓库/路径" }
+```
+
+链接包不会热重载：改完代码要 `remove_bundle` 再 `install_bundle`。
+
+## 两种用法
+
+| | 是什么 | 什么时候用 |
+|---|---|---|
+| **土豆姐模式**（preset `poteto`） | 从随附的 `cordis`（创造模式）预设完整克隆，再把 pstack 的纪律追加到 persona | 常开。在 agent 选择器里选中它，第一句话开始纪律就在 |
+| **`/pstack`**（skill `pstack`） | 模式正文：不可协商项、技能路由、playbooks、自主性规则 | 已经跑在别的预设下面的会话 |
+
+命令面只认 `/pstack`。想要别名，在 `Aliases` 里自己加。
+
+## 设置
+
+插件页上有一张卡片，列出 provider 会注入到模式正文里的每一项，所以模型读到的就是你设的。
+
+### 角色
+
+五个角色，每个都是 **厂商 → 模型 → 推理等级**：
+
+| 角色 | 它决定什么 |
+|---|---|
+| 写代码 code | 写代码、改结构 |
+| 判断评审 judgment | 评审、写文档、做取舍 |
+| 验证复核 verification | 复核别人的产物；必须和作者不是同一个模型 |
+| 需求评审 requirements | 在代码存在之前，把需求拆开并评审形状 |
+| 任务分配 fanout | 把任务切片并行派给子代理 |
+
+模型清单是问宿主 `llm` 服务要的，不是读配置文件，所以列出来的就是这台机器真正能调的。推理等级来自每个模型自己的适配器：`mimo-v2.6-flash` 只给 `off, high`，`deepseek-v4-pro` 给 `off, low, high, max`。角色留在「跟随会话」就跟当前会话同一个模型。
+
+### 本地 CLI
+
+一个角色可以不指模型路由，而指一个本地命令行 agent——Codex、Cursor，或你自己加的任何东西。模式正文会说明：去跑那个二进制、用它自己的非交互参数，不要走 `subagent(model=…)`。
+
+这台机器上没有的 CLI，对这张卡片来说不存在：它不会出现在列表里。装好它、或者填入它的绝对路径，它才"诞生"。来源有三种标签：`ACP`（`ds-harness-remote` 配的）、`扫描`（在 `PATH` 或应用包里找到的）、`自加`（你手动添加的）。
+
+### 协作时机
+
+多模型协作默认不开。默认 `gated`：只有本次会话里声明过 `/pstack` 之后，角色、评审面板和验证用 CLI 才生效；在那之前一个模型干活。改成 `always` 则不要求先声明。
+
+一轮正在跑的时候，编辑框下方会出现一个 16px 的土豆姐小档标（`conversation.composer.dock`），头像由 `/dsh-pstack/avatar.png` 提供。DSH 自己的状态圆点是外壳 chrome，没有可占的座位，所以这个小档标是「并排出现」而不是「替换」。
+
+### 验证用 CLI
+
+换一个厂商做独立评审。这一步的意义在于：作者给自己的产物发签证不算签证。
+
+### 评审面板
+
+一个「加一行」的清单，可以放模型，也可以放 CLI。拆解需求或评审方案时，每个成员各答一遍，然后对比。不同厂商的分歧是有用的；同一个厂商两次不算两个意见。
+
+### Provider 字段
+
+- **Aliases** — 逗号分隔的额外命令名，默认留空。
+- **Auto-invoke** — 允许模型自己选中该模式，不必人来打。默认关：开了每轮多一行目录开销。
+- **Decision log** — 长任务和无人值守运行写决策行的地方，默认 `decisions.tsv`。
+- **Verification bar** — `standard` 或 `strict`。`strict` 拒绝任何没有粘贴命令输出的完成声明。
+
+## 为什么是这个形状
+
+pstack 是 60 个 skills。在 Cursor 上这很便宜，因为目录按需加载。在 DSH 上，`@deepseek-ai/dsh-tool-skill` 按 `isModelInvocable` 过滤模型目录（第 229 行），所以标了 `modelInvocable: false` 的 skill 在模型侧零开销，同时仍然能从人类命令面到达（第 199 行）。
+
+上游自己已经把 35 个能力型 skill 里的 34 个标成 `disable-model-invocation: true`。照抄这个 frontmatter，就能以几乎零目录成本做完整移植——所以 60 个全部注册，而只有 `setup-pstack` 出现在模型目录里。
+
+playbooks 和原则叶子是 `assets/` 下的普通文件，哪一步用到才按路径读。只有 `SKILL.md` 正文是预先加载的。
+
+## 目录结构
+
+```
+index.js                          Host：注册表、模式正文、设置路由、推理等级查询
+client.js                         浏览器：设置卡片（十二栏栅格）
+cordis.patch.yml                  两行：skill-pstack、preset-poteto
+assets/SKILL.md                   模式正文
+assets/skills/<name>/SKILL.md     35 个能力型 skill，各自带资源基址
+assets/playbooks/*.md             22 个 playbook
+assets/references/principles/     24 条原则叶子
+assets/references/coverage.md     逐文件移植状态，生成物
+assets/references/dsh-mapping.md  Cursor → DSH 的翻译索引
+assets/agents/                    delegated-brief 模板、Comment Sicko
+assets/guides/                    上游指南 10 章
+assets/automations/               benny 包，保留但未移植
+lib/detect-models.mjs             读已配置路由、凭据名、本地 CLI
+scripts/                          注册表、覆盖率、fidelity、DSH 用语检查
+docs/FIDELITY.md                  与上游的权威比对
+docs/consult/                     与 Codex、Cursor 的评审记录
+```
+
+## 验证
+
+```sh
+node scripts/check-assets.mjs      # 没有遗留未标注的 Cursor 原语
+node scripts/check-links.mjs       # 每个被引用的路径都存在
+node scripts/check-decisions.mjs   # 决策日志符合它自己的规则
+node scripts/build-registry.mjs    # 60 条
+node scripts/build-coverage.mjs    # 重新生成覆盖率表
+node scripts/report-fidelity.mjs   # 重新生成 docs/FIDELITY.md
+```
+
+`check-assets.mjs` 存在的理由：遗留原语不会大声失败——agent 读到一个它做不到的步骤，然后继续往下走。检查让它变得大声。
+
+装好后的活体检查：`skill(name="pstack")` 必须报 `not available for model invocation`（已注册，且策略生效），`/pstack` 必须出现在命令面。设置卡片在插件那一行上：行内渲染一句话摘要，进条目页渲染完整表单。
+
+## 移植状态
+
+`docs/FIDELITY.md` 是与上游 checkout（提交 `ea36ce9a`）的比对，由 `scripts/report-fidelity.mjs` 生成：
+
+```
+598 相同 · 39 变更 · 6 新增 · 0 缺失
+```
+
+翻译只做一件事：把 Cursor 原语换成等价的 DSH 原语，其余不动；`assets/references/dsh-mapping.md` 列了对照表。有四项在 DSH 里没有等价物，在使用处都写明了：`ketchup-video`、`make-bot-ui` 的唤醒路径、Cursor 的云端验证通道、Cursor 规则文件。
+
+## 致谢
+
+pstack 是 MIT 许可，版权归 Lauren Tan。原则文本逐字复制；playbook 与 skill 正文为适配 DSH 做了翻译。见 `NOTICE` 与 `LICENSES`。

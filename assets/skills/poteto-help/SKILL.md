@@ -36,10 +36,10 @@ When the models file is missing and it matters, ask whether the user wants to pi
 ## Get set up
 
 1. Install with `plugin_manager install_bundle` pointing at this package, or link it in the DSH profile.
-2. Run [`/setup-pstack`](../setup-pstack/SKILL.md). It asks for a reasoning budget, maps a model to each role, and writes `assets/references/models.md` (or the project override). Skills read that file on the next invoke; it is not an auto-injected host rule. Then it offers once each to generate a verification skill and a formal verification skill for the project, unless the project already has one.
+2. Open the plugin's card in Settings → Plugins and pick a model and reasoning effort for each role. The card reads what this machine can actually call, and the provider appends your choices to the mode body. Nothing else needs configuring.
 3. Start a real task with `/pstack`, a goal, and a check that can pass or fail.
 
-Installing changes nothing until the user invokes a skill. Only `/setup-pstack` loads from the user's words. The [README](../../../README.md) and [guide page 1](../../guides/01-setup.md) have the details. Offer to word their first prompt with them, per [`references/prompting.md`](references/prompting.md).
+Installing changes nothing until the user invokes a skill. The [README](../../../README.md) and [guide page 1](../../guides/01-setup.md) have the details. Offer to word their first prompt with them, per [`references/prompting.md`](references/prompting.md).
 
 If cost is the worry, say where the tokens go and how to spend fewer. pstack spends extra tokens on subagents and review panels. Rerun `/setup-pstack` and pick a smaller budget or cheaper models. A role set to `auto` or `inherit-parent` runs on the chat's model, which saves tokens when the chat runs on a cheaper model. A shorter panel list runs fewer subagents, one for each entry. Save `/pstack` for work that needs rigor.
 
@@ -86,7 +86,7 @@ The default answer is `/pstack`, which runs most of the others when its steps ne
 | Vet a performance number before reporting or acting on it | [`/benchmark-checklist`](../benchmark-checklist/SKILL.md) |
 | Run a large or cross-cutting change, or one to review after stepping away | [`/figure-it-out`](../figure-it-out/SKILL.md) |
 | Keep a decision log during a run, and review it afterward | [`/show-me-your-work`](../show-me-your-work/SKILL.md) |
-| Pick a model for each role and a reasoning budget | [`/setup-pstack`](../setup-pstack/SKILL.md) |
+| Pick a model and a reasoning budget for each role | the plugin card in Settings → Plugins |
 | Turn their own working habits into a personal mode skill | [`/automate-me`](../automate-me/SKILL.md) |
 | Turn what a finished task taught into skill edits | [`/reflect`](../reflect/SKILL.md) |
 | Stop agents from repeating the same mistakes in this repo | [`/correct`](../correct/SKILL.md) |
