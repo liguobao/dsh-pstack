@@ -67,5 +67,5 @@ ts	phase	decision	why	evidence	result
 2026-12-11T04:10:00+08:00	feature	steps 1-4 of the merged plan: no global mode claim, three-field routes, live catalogue, nine shaped roles	the marker lied across sessions, effort was unvalidated, discovery failed silently, and three skills pointed at a file nobody wrote	index.js:/api/dsh-pstack/config	PASS
 2026-12-11T04:15:00+08:00	cleanup	the three skills read roles from Active settings, not from a file nothing writes	arena, swarm and interrogate cited lines of models.md that no step produces any more	assets/skills/arena/SKILL.md:17	PASS
 2026-12-11T04:40:00+08:00	bugfix	the card referenced a variable a refactor had removed, and no check could see it	three render-path regressions shipped green; scripts/check-client.mjs now renders loading, ready and four mark states	scripts/check-client.mjs	PASS
-2026-12-11T05:00:00+08:00	decision	retired the fanout role: nothing read it and swarm-workers is the upstream name
-two roles meant the same thing, and the swarm skill only reads [swarm-workers]	assets/skills/swarm/SKILL.md:22	PASS
+2026-12-11T05:00:00+08:00	decision	retired the fanout role, which nothing read	two roles meant the same thing and the swarm skill only reads [swarm-workers]	assets/skills/swarm/SKILL.md:22	PASS
+2026-12-11T05:00:00+08:00	decision	retired the fanout role because nothing read it	two roles meant the same thing, and the swarm skill only reads [swarm-workers]	assets/skills/swarm/SKILL.md:22	PASS
