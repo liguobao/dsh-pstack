@@ -344,7 +344,12 @@ function mergedClis(settings) {
   for (const cli of scanLocalClis()) {
     if (!byId.has(cli.id)) byId.set(cli.id, cli)
   }
-  return [...byId.values()].sort((a, b) => Number(b.available) - Number(a.available) || a.id.localeCompare(b.id))
+  // A CLI that is not on this machine does not exist as far as this card is
+  // concerned. It never reaches the payload, so nothing downstream has to hide
+  // it; installing it, or adding a path, is what brings it into being.
+  return [...byId.values()]
+    .filter((cli) => cli.available === true)
+    .sort((a, b) => a.id.localeCompare(b.id))
 }
 
 /**

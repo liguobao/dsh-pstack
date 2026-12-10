@@ -170,8 +170,8 @@ window.__ModuleLoader__.load({
       }
 
       const cliLines = draft.extraClis.split('\n').map((line) => line.trim()).filter(Boolean)
-      // A binary that is not on this machine has no row here at all.
-      const visibleClis = (state.acp ?? []).filter((cli) => cli.available)
+      // The Host already omits anything that is not on this machine.
+      const visibleClis = state.acp ?? []
 
       const commit = () => {
         setSave('saving')
