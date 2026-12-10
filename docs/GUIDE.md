@@ -51,6 +51,18 @@ Eight roles. Five hold one route; three hold a list:
 
 
 
+### Switching per task
+
+Three gates, chosen in the card:
+
+- **gated** - `/pstack` once, and the rest of that conversation runs in the mode.
+- **per-task** - `/pstack` covers the task that declared it. When the task is reported finished the mode ends; the next request is handled as one model until it declares `/pstack` again. This is the one to pick when a single conversation holds both disciplined work and quick questions.
+- **always** - no declaration needed.
+
+The mark follows the gate you chose: under per-task it lights for the declaring request only, so an idle composer means the mode is off.
+
+A skill, once read, stays in the conversation history and cannot be unloaded. The gate therefore works by telling the model, in the settings block appended to the body, whether the discipline covers the current request, this whole conversation, or both.
+
 ### Model pools
 
 方案竞选 takes one strong and one medium route, different vendors. 交叉评审 takes strong, never the author's vendor. 并行执行 takes weak. 对抗评审 takes medium, different vendors. A route in a pool can carry a reasoning level as `provider/model@high`. Inside a pool the first route that resolves wins; an empty pool falls back to the session model.

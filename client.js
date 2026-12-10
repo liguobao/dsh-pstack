@@ -136,6 +136,26 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** Which gate the human chose. Browser-local, like the declaration itself. */
+    const GATE_KEY = 'dsh-pstack:collaboration'
+
+    function readGate() {
+      try {
+        const value = window.localStorage.getItem(GATE_KEY)
+        return value === 'always' || value === 'per-task' ? value : 'gated'
+      } catch {
+        return 'gated'
+      }
+    }
+
+    function writeGate(value) {
+      try {
+        window.localStorage.setItem(GATE_KEY, value)
+      } catch {
+        /* private mode: the mark falls back to gated */
+      }
+    }
+
     /** Where a session remembers that the mode was declared, per conversation. */
     function declaredKey(props) {
       return `dsh-pstack:declared:${props.sessionId ?? 'unknown'}`
@@ -163,7 +183,30 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Whether this conversation declared the mode earlier in its log. */
+    /**
+     * Whether the most recent request declared the mode. Under the per-task gate
+     * a declaration belongs to one task, so an older `/pstack` in the log must not
+     * keep the mode alive.
+     */
+    function readLastRequestDeclared(props) {
+      try {
+        const snapshot = props.useChat ? props.useChat((state) => state) : undefined
+        const rows = snapshot?.nodes ?? snapshot?.rows ?? snapshot?.items ?? snapshot?.messages ?? []
+        if (!Array.isArray(rows)) return false
+        for (let index = rows.length - 1; index >= 0; index -= 1) {
+          const row = rows[index]
+          if (row?.kind !== 'user') continue
+          const blob = JSON.stringify(row?.data ?? row ?? {})
+          if (blob.length > 4000) return false
+          return blob.includes(`/${MODE_COMMAND}`)
+        }
+        return false
+      } catch {
+        return false
+      }
+    }
+
+/** Whether this conversation declared the mode earlier in its log. */
     function readDeclared(props) {
       try {
         const snapshot = props.useChat ? props.useChat((state) => state) : undefined
@@ -292,6 +335,7 @@ window.__ModuleLoader__.load({
           .then((data) => {
             if (!alive) return
             setState({ status: 'ready', ...data })
+            writeGate(data.config?.collaboration ?? 'gated')
             setDraft({
               models: { ...(data.config?.models ?? {}) },
               pools: { ...(data.config?.pools ?? {}) },
@@ -368,7 +412,10 @@ window.__ModuleLoader__.load({
           }),
         })
           .then((r) => r.json())
-          .then((data) => setSave(data.ok === true ? 'saved' : `error:${data.reason ?? JSON.stringify(data)}`))
+          .then((data) => {
+            if (data.ok === true) writeGate(draft.collaboration ?? 'gated')
+            setSave(data.ok === true ? 'saved' : `error:${data.reason ?? JSON.stringify(data)}`)
+          })
           .catch((error) => setSave(`error:${String(error)}`))
       }
 
@@ -721,7 +768,8 @@ window.__ModuleLoader__.load({
           value: draft.collaboration ?? 'gated',
           onChange: (event) => setDraft({ ...draft, collaboration: event.target.value }),
         }, [
-          h('option', { key: 'gated', value: 'gated' }, '声明 /pstack 之后才进入协作模式（推荐）'),
+          h('option', { key: 'gated', value: 'gated' }, '声明 /pstack 之后，本次会话一直有效'),
+          h('option', { key: 'per-task', value: 'per-task' }, '只对声明 /pstack 的那次任务有效（推荐）'),
           h('option', { key: 'always', value: 'always' }, '随时可以协作，不要求先声明'),
         ]),
 
@@ -796,7 +844,12 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         if (typed) remember(props)
       }, [typed, props.sessionId])
-      const active = typed || readRemembered(props) || readDeclared(props)
+      const gate = readGate()
+      const active = gate === 'always'
+        ? true
+        : gate === 'per-task'
+          ? typed || readLastRequestDeclared(props)
+          : typed || readRemembered(props) || readDeclared(props)
       if (!active) return null
       const busy = readBusy(props)
       return h('div', {
