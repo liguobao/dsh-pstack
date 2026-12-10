@@ -265,6 +265,20 @@ const CASES = [
     },
   },
   {
+    name: 'R3 that leaves a slash-command route',
+    expect: 1,
+    reason: 'still routes to make-bot-ui',
+    apply: () => {
+      dropRegistry('make-bot-ui')
+      retire({ skill: 'make-bot-ui', gate: 'R3', scope: 'partial', approver: 'YG', status: 'unrouted', usage: 'UNKNOWN' }, {
+        obligations: [{ claim: 'buttons wake a bot over a webhook', disposition: 'retained', source: 'Steps 1-2' }],
+        capability: { hostVersion: 'dsh 0.2.2', pluginVersion: '0.3.1', missingPrimitive: 'bot runtime', repro: 'samples/passing.txt', alternatives: ['a webhook you own'] },
+      })
+      write('assets/SKILL.md', `${read('assets/SKILL.md')}\nUse \`/make-bot-ui\` for this.\n`)
+      decide('make-bot-ui', 'R3')
+    },
+  },
+  {
     name: 'legal R2 removal',
     expect: 0,
     apply: () => {

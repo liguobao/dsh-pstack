@@ -338,7 +338,7 @@ for (const entry of entries) {
   // Any of: skills/<name>, a sibling ../<name>/SKILL.md, or the name in a code
   // span. The sibling form is how one skill links another, and it never carries
   // the literal `skills/` segment.
-  const pathPattern = new RegExp(`skills/${skill}(?![\\w-])|${skill}/SKILL\\.md(?![\\w-])|\`${skill}\``)
+  const pathPattern = new RegExp(`skills/${skill}(?![\\w-])|${skill}/SKILL\\.md(?![\\w-])|\`/?${skill}\``)
   for (const file of routed) {
     const text = readFileSync(file, 'utf8')
     const rel = file.slice(REPO.length + 1)
