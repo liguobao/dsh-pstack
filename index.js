@@ -252,7 +252,7 @@ function renderSettings(settings) {
       const described = parts.length > 1
         ? parts.map((part) => one(part, '')).join(' + ')
         : one(value, effort)
-      return `${label} → ${described}`
+      return `${label} [${key}] → ${described}`
     }).join('; ')
     lines.push(`- Roles: ${chosen}.`)
     lines.push('- Passing a role to a delegation means naming `provider`, `model` and, when set, `reasoning_effort`; omitting all three is what inheritance means. A role holding several routes is run route by route, and its answer is the comparison, not an average.')

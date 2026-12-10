@@ -1,5 +1,7 @@
 # Model roles
 
+Roles are configured in the plugin card and appear in the mode body's Active settings; this page is the policy behind those choices, not a table the skills read.
+
 This install exposes one subagent route, `deepseek-official/deepseek-flash`, confirmed with `list_subagent_models`. So the honest policy is short.
 
 ## Default
