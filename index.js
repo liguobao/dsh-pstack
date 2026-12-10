@@ -318,7 +318,7 @@ async function liveRoutes(ctx) {
  *
  * @param ctx - Cordis context.
  */
-function registerConfigRoute(ctx) {
+function registerConfigRoute(ctx, settings) {
   const webServer = ctx.get('webServer')
   if (webServer === undefined || typeof webServer.register !== 'function') return
 
@@ -337,7 +337,6 @@ function registerConfigRoute(ctx) {
     }
 
     if (req.method === 'GET') {
-      const settings = normalizeConfig(ctx.fiber?.entry?.config)
       send(200, {
         ok: true,
         routes: await liveRoutes(ctx),
@@ -440,5 +439,5 @@ export const inject = ['skills']
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
   ctx.skills.registerProvider(() => createProvider(settings))
-  registerConfigRoute(ctx)
+  registerConfigRoute(ctx, settings)
 }
