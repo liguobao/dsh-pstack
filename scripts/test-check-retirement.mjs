@@ -108,6 +108,16 @@ function r2Experiment(vetoTriggered) {
   }
 }
 
+
+function r2With(mutate) {
+  const experiment = r2Experiment(false)
+  mutate(experiment)
+  return {
+    obligations: [{ claim: 'prose that fails a check should not exist', disposition: 'ablated', source: 'Step 2' }],
+    experiment,
+  }
+}
+
 const CASES = [
   {
     name: 'legal full R1',
@@ -126,6 +136,61 @@ const CASES = [
     apply: () => {
       retire({ skill: 'no-comments', gate: 'R1', scope: 'partial', approver: 'YG' }, { obligations: R1_OBLIGATIONS, samples: R1_SAMPLES })
       decide('no-comments', 'R1')
+    },
+  },
+  {
+    name: 'R2 whose verdict says keep while deleting',
+    expect: 1,
+    reason: 'cannot authorize deleting',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-prose'), { recursive: true, force: true })
+      dropRegistry('no-prose')
+      dropRoute('no-prose')
+      retire({ skill: 'no-prose', gate: 'R2', scope: 'full', approver: 'YG' }, r2With((experiment) => { experiment.verdict = 'keep' }))
+      decide('no-prose', 'R2')
+    },
+  },
+  {
+    name: 'R2 that repeats one task five times',
+    expect: 1,
+    reason: 'repeats a task id',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-prose'), { recursive: true, force: true })
+      dropRegistry('no-prose')
+      dropRoute('no-prose')
+      retire({ skill: 'no-prose', gate: 'R2', scope: 'full', approver: 'YG' }, r2With((experiment) => {
+        experiment.tasks = [1, 2, 3, 4, 5].map(() => ({ id: 't1', historicalFailure: true }))
+        experiment.runs = experiment.runs.filter((run) => run.task === 't1')
+      }))
+      decide('no-prose', 'R2')
+    },
+  },
+  {
+    name: 'R2 whose runs point at missing artifacts',
+    expect: 1,
+    reason: 'missing artifact',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-prose'), { recursive: true, force: true })
+      dropRegistry('no-prose')
+      dropRoute('no-prose')
+      retire({ skill: 'no-prose', gate: 'R2', scope: 'full', approver: 'YG' }, r2With((experiment) => {
+        for (const run of experiment.runs) run.artifact = 'samples/does-not-exist.json'
+      }))
+      decide('no-prose', 'R2')
+    },
+  },
+  {
+    name: 'R3 that leaves a reference-style route',
+    expect: 1,
+    reason: 'still references skills/make-bot-ui/',
+    apply: () => {
+      dropRegistry('make-bot-ui')
+      retire({ skill: 'make-bot-ui', gate: 'R3', scope: 'partial', approver: 'YG', status: 'unrouted', usage: 'UNKNOWN' }, {
+        obligations: [{ claim: 'buttons wake a bot over a webhook', disposition: 'retained', source: 'Steps 1-2' }],
+        capability: { hostVersion: 'dsh 0.2.2', pluginVersion: '0.3.1', missingPrimitive: 'bot runtime', repro: 'samples/passing.txt', alternatives: ['a webhook you own'] },
+      })
+      write('assets/SKILL.md', `${read('assets/SKILL.md')}\nFor bot UI, invoke [the skill][retired-bot].\n\n[retired-bot]: skills/make-bot-ui/SKILL.md\n`)
+      decide('make-bot-ui', 'R3')
     },
   },
   {

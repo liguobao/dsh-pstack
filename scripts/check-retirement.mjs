@@ -220,7 +220,11 @@ for (const entry of entries) {
         if (value === '' || PLACEHOLDER.test(value)) errors.push(`${at}: experiment.pinned.${key} must name a real value`)
       }
       const tasks = Array.isArray(experiment.tasks) ? experiment.tasks : []
-      if (tasks.length < 5) errors.push(`${at}: R2 needs at least five preregistered tasks, found ${tasks.length}`)
+      const taskIds = new Set(tasks.map((task) => task?.id))
+      if (taskIds.size < 5) {
+        errors.push(`${at}: R2 needs at least five distinct tasks, found ${taskIds.size}`)
+      }
+      if (taskIds.size !== tasks.length) errors.push(`${at}: R2 repeats a task id; five copies of one task is one task`)
       if (!tasks.some((task) => task?.historicalFailure === true)) {
         errors.push(`${at}: R2 needs at least one task marked historicalFailure`)
       }
@@ -236,6 +240,9 @@ for (const entry of entries) {
         if (typeof run?.score !== 'number') errors.push(`${at}: run score must be a number`)
         if (run?.isolated !== true) errors.push(`${at}: run ${key}/${run?.arm} does not record session isolation`)
         if (run?.blind !== true) errors.push(`${at}: run ${key}/${run?.arm} does not record a blind read`)
+        if (typeof run?.artifact !== 'string' || !existsSync(join(REPO, run.artifact))) {
+          errors.push(`${at}: run ${key}/${run?.arm} points at a missing artifact ${String(run?.artifact)}`)
+        }
       }
       for (const task of tasks) {
         const bucket = byTask.get(task?.id)
@@ -277,6 +284,11 @@ for (const entry of entries) {
       }
       if (experiment.verdict === 'remove' && !obligations.some((o) => String(o?.disposition ?? '') === 'ablated')) {
         errors.push(`${at}: an R2 removal must mark the ablated obligations`)
+      }
+      const deletesText =
+        entry.scope === 'full' || obligations.some((o) => String(o?.disposition ?? '') === 'ablated')
+      if (deletesText && experiment.verdict !== 'remove') {
+        errors.push(`${at}: a "keep" verdict cannot authorize deleting the skill; the ablation did not support removal`)
       }
       if (typeof experiment.rerun !== 'string' || !experiment.rerun.startsWith('node scripts/')) {
         errors.push(`${at}: experiment.rerun must be a node scripts/ command`)
@@ -320,12 +332,12 @@ for (const entry of entries) {
   if (!removesEntry) {
     // partial retirement keeps the skill live and routed
   } else {
-  const linkPattern = new RegExp(`\\]\\([^)]*skills/${skill}/`)
+  const pathPattern = `skills/${skill}/`
   const spanPattern = new RegExp('`' + skill + '`')
   for (const file of routed) {
     const text = readFileSync(file, 'utf8')
     const rel = file.slice(REPO.length + 1)
-    if (linkPattern.test(text)) errors.push(`${at}: ${rel} still links to skills/${skill}`)
+    if (text.includes(pathPattern)) errors.push(`${at}: ${rel} still references ${pathPattern}`)
     if (spanPattern.test(text)) errors.push(`${at}: ${rel} still routes to \`${skill}\` in a code span`)
   }
   }
