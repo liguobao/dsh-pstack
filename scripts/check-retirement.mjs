@@ -344,7 +344,8 @@ for (const entry of entries) {
     const rel = file.slice(REPO.length + 1)
     // Collapse `.` path segments first: `../x/./SKILL.md` and `./x` reach the
     // same file as the plain forms.
-    const normalized = text.replace(/\/\.\//g, '/').replace(/(^|[\s([])\.\//g, '$1')
+    let normalized = text.replace(/(^|[\s([])\.\//g, '$1')
+    while (/\/\.\//.test(normalized)) normalized = normalized.replace(/\/\.\//g, '/')
     if (pathPattern.test(normalized)) errors.push(`${at}: ${rel} still routes to ${skill}`)
   }
   }
