@@ -61,3 +61,4 @@ ts	phase	decision	why	evidence	result
 2026-12-11T02:00:00+08:00	decision	removed the poteto preset; /pstack is the only entry	the preset was 41 copied plugin rows and 139 lines for three sentences of persona, and the default preset is already cordis	cordis.patch.yml:11	PASS
 2026-12-11T02:20:00+08:00	bugfix	the draft stores a slash command behind U+FFFC so the mark never matched	typing /pstack showed nothing because the draft began with a reference marker	client.js:readTyped	PASS
 2026-12-11T02:45:00+08:00	polish	the face is still until work starts, then it plays	breathing stood in for motion the asset already has; swapping still/animated frames says it plainly	client.js:ModeMark	PASS
+2026-12-11T03:05:00+08:00	bugfix	the mark vanished on later turns because the log scan found nothing; the session now remembers	"请你继续" after a /pstack turn showed no mark	client.js:readRemembered	PASS

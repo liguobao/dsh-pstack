@@ -129,6 +129,33 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** Where a session remembers that the mode was declared, per conversation. */
+    function declaredKey(props) {
+      return `dsh-pstack:declared:${props.sessionId ?? 'unknown'}`
+    }
+
+    /**
+     * The durable half of the signal: once the command has been typed in this
+     * conversation, the session remembers it across turns and reloads. The log
+     * is the truth, but reading the log needs a shape this build does not
+     * document, so the browser keeps its own note.
+     */
+    function readRemembered(props) {
+      try {
+        return window.localStorage.getItem(declaredKey(props)) === '1'
+      } catch {
+        return false
+      }
+    }
+
+    function remember(props) {
+      try {
+        window.localStorage.setItem(declaredKey(props), '1')
+      } catch {
+        /* private mode, quota, no storage: the in-turn signal still works */
+      }
+    }
+
     /** Whether this conversation declared the mode earlier in its log. */
     function readDeclared(props) {
       try {
@@ -496,7 +523,13 @@ window.__ModuleLoader__.load({
     }
 
     function ModeMark(props) {
-      const active = readTyped(props) || readDeclared(props)
+      const typed = readTyped(props)
+      // Remember the declaration the moment it is typed, so later turns - and a
+      // reload - still know this conversation is in the mode.
+      React.useEffect(() => {
+        if (typed) remember(props)
+      }, [typed, props.sessionId])
+      const active = typed || readRemembered(props) || readDeclared(props)
       if (!active) return null
       const busy = readBusy(props)
       return h('div', {
