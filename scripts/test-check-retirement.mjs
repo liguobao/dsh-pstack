@@ -182,7 +182,7 @@ const CASES = [
   {
     name: 'R3 that leaves a reference-style route',
     expect: 1,
-    reason: 'still references skills/make-bot-ui/',
+    reason: 'still references skills/make-bot-ui',
     apply: () => {
       dropRegistry('make-bot-ui')
       retire({ skill: 'make-bot-ui', gate: 'R3', scope: 'partial', approver: 'YG', status: 'unrouted', usage: 'UNKNOWN' }, {
@@ -191,6 +191,34 @@ const CASES = [
       })
       write('assets/SKILL.md', `${read('assets/SKILL.md')}\nFor bot UI, invoke [the skill][retired-bot].\n\n[retired-bot]: skills/make-bot-ui/SKILL.md\n`)
       decide('make-bot-ui', 'R3')
+    },
+  },
+  {
+    name: 'R3 that leaves a relative route',
+    expect: 1,
+    reason: 'still references skills/make-bot-ui',
+    apply: () => {
+      dropRegistry('make-bot-ui')
+      retire({ skill: 'make-bot-ui', gate: 'R3', scope: 'partial', approver: 'YG', status: 'unrouted', usage: 'UNKNOWN' }, {
+        obligations: [{ claim: 'buttons wake a bot over a webhook', disposition: 'retained', source: 'Steps 1-2' }],
+        capability: { hostVersion: 'dsh 0.2.2', pluginVersion: '0.3.1', missingPrimitive: 'bot runtime', repro: 'samples/passing.txt', alternatives: ['a webhook you own'] },
+      })
+      write('assets/SKILL.md', `${read('assets/SKILL.md')}\nSee [it](../skills/make-bot-ui/SKILL.md).\n`)
+      decide('make-bot-ui', 'R3')
+    },
+  },
+  {
+    name: 'R2 with a non-finite score',
+    expect: 1,
+    reason: 'finite number',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-prose'), { recursive: true, force: true })
+      dropRegistry('no-prose')
+      dropRoute('no-prose')
+      retire({ skill: 'no-prose', gate: 'R2', scope: 'full', approver: 'YG' }, r2With((experiment) => {
+        experiment.runs[0].score = null
+      }))
+      decide('no-prose', 'R2')
     },
   },
   {

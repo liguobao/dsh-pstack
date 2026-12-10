@@ -237,7 +237,7 @@ for (const entry of entries) {
         if (run?.arm === 'with') bucket.withSkill.push(run)
         else if (run?.arm === 'without') bucket.without.push(run)
         else errors.push(`${at}: run arm must be "with" or "without"`)
-        if (typeof run?.score !== 'number') errors.push(`${at}: run score must be a number`)
+        if (!Number.isFinite(run?.score)) errors.push(`${at}: run ${key}/${run?.arm} score must be a finite number`)
         if (run?.isolated !== true) errors.push(`${at}: run ${key}/${run?.arm} does not record session isolation`)
         if (run?.blind !== true) errors.push(`${at}: run ${key}/${run?.arm} does not record a blind read`)
         if (typeof run?.artifact !== 'string' || !existsSync(join(REPO, run.artifact))) {
@@ -332,12 +332,15 @@ for (const entry of entries) {
   if (!removesEntry) {
     // partial retirement keeps the skill live and routed
   } else {
-  const pathPattern = `skills/${skill}/`
+  // Matches skills/<name> with or without a trailing slash, and relative forms
+  // such as ../skills/<name>/SKILL.md. A bare word boundary avoids matching a
+  // different skill whose name merely starts the same way.
+  const pathPattern = new RegExp(`skills/${skill}(?![\\w-])`)
   const spanPattern = new RegExp('`' + skill + '`')
   for (const file of routed) {
     const text = readFileSync(file, 'utf8')
     const rel = file.slice(REPO.length + 1)
-    if (text.includes(pathPattern)) errors.push(`${at}: ${rel} still references ${pathPattern}`)
+    if (pathPattern.test(text)) errors.push(`${at}: ${rel} still references skills/${skill}`)
     if (spanPattern.test(text)) errors.push(`${at}: ${rel} still routes to \`${skill}\` in a code span`)
   }
   }
