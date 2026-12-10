@@ -509,17 +509,37 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** Whether this session is mid-turn, so the mark can show it is working. */
+    /**
+     * Whether this session is mid-turn.
+     *
+     * The sidebar paints a status dot per row from the session list snapshot, so
+     * that snapshot is the most likely place the phase lives; the status hook is
+     * tried second. Both are read loosely - a build that names the field
+     * differently still matches on the value - and a miss means "idle", which is
+     * the safe side: the still frame is what an unknown state looks like.
+     */
     function readBusy(props) {
+      const busyValue = /"(running|waiting|streaming|thinking|busy|working)"/i
+      try {
+        const row = props.useSessions((state) => state?.byId?.[props.sessionId])
+        if (row !== undefined && row !== null) {
+          const direct = row.status ?? row.state ?? row.activity ?? row.phase ?? row.statusKind ?? row.running
+          if (typeof direct === 'string' && busyValue.test(`"${direct}"`)) return true
+          if (direct === true) return true
+          const blob = JSON.stringify(row)
+          if (blob.length < 4000 && busyValue.test(blob)) return true
+        }
+      } catch {
+        /* keep trying the next source */
+      }
       try {
         const picked = props.useSessionStatus ? props.useSessionStatus((state) => state) : undefined
-        const phase = typeof picked === 'string'
-          ? picked
-          : picked?.status ?? picked?.phase ?? picked?.state ?? picked?.value
-        return ['running', 'waiting', 'streaming', 'thinking', 'busy'].includes(phase)
+        const blob = JSON.stringify(picked ?? '').slice(0, 3000)
+        if (busyValue.test(blob)) return true
       } catch {
-        return false
+        /* no status source */
       }
+      return false
     }
 
     function ModeMark(props) {
