@@ -56,3 +56,4 @@ ts	phase	decision	why	evidence	result
 2026-12-10T23:55:00+08:00	packaging	publishable manifest and a README that only installs and uses	a plugin author said it did not look like a real package and the README was too long	scripts/build-registry.mjs	PASS
 2026-12-11T00:20:00+08:00	packaging	client half vanished because package.json was not exported	ERR_PACKAGE_PATH_NOT_EXPORTED when the host resolved dsh-pstack/package.json	package.json:exports	PASS
 2026-12-11T00:40:00+08:00	naming	the mode is 土豆姐姐模式, Poteto Mode in English	user asked for the longer Chinese name and an English one	cordis.patch.yml:30	PASS
+2026-12-11T01:05:00+08:00	regression	client.js had been truncated, so apply threw ReferenceError	a python replace ate the SettingsCard body; the card, the mark and every registration vanished	scripts/../client.js	PASS
