@@ -53,7 +53,7 @@ Eight roles. Five hold one route; three hold a list:
 
 ### Model pools
 
-方案竞选 takes one strong and one medium route, different vendors. 交叉评审 takes strong, never the author's vendor. 并行执行 takes weak. 对抗评审 takes medium, different vendors. Inside a pool the first route that resolves wins; an empty pool falls back to the session model.
+方案竞选 takes one strong and one medium route, different vendors. 交叉评审 takes strong, never the author's vendor. 并行执行 takes weak. 对抗评审 takes medium, different vendors. A route in a pool can carry a reasoning level as `provider/model@high`. Inside a pool the first route that resolves wins; an empty pool falls back to the session model.
 
 The model list is asked of the host's `llm` service, not read from a settings file, so it is what this machine can actually call. The effort list comes from each model's own adapter: `mimo-v2.6-flash` offers `off, high`; `deepseek-v4-pro` offers `off, low, high, max`. Leave a role on `跟随会话` and it follows the session's model.
 
@@ -72,10 +72,6 @@ After `/pstack`, an 18px 土豆姐姐 mark appears below the composer (`conversa
 ### Verification CLI
 
 Independent review by a different vendor, for the step where a model grading its own work proves nothing.
-
-### Review panel
-
-An add-a-row list of models and CLIs. When a requirement has to be taken apart or a plan judged, each panel member answers separately and the answers are compared. Different vendors disagree usefully; the same vendor twice does not.
 
 ### Provider fields
 

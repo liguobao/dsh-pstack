@@ -102,7 +102,6 @@ const DEFAULTS = {
   extraClis: '',
   pools: { strong: '', medium: '', weak: '' },
   efforts: {},
-  reviewPanel: '',
   collaboration: 'gated',
 }
 
@@ -164,10 +163,6 @@ export const Config = schema === undefined
       .union([schema.const('gated'), schema.const('always')])
       .default('gated')
       .description('多模型协作什么时候启用。gated：只有本次会话里声明过 /pstack 之后才进入协作模式；always：随时可协作。'),
-    reviewPanel: schema
-      .string()
-      .default('')
-      .description('多模型评审面板：逗号分隔的 provider/model 或 cli:<id>。拆解需求或评审方案时，用这些不同的模型互相挑战。'),
     efforts: schema
       .object(
         Object.fromEntries(
@@ -267,10 +262,14 @@ function normalizeConfig(config) {
           const legacy = merged.models?.[oldKey]
           if (typeof legacy === 'string' && legacy !== '' && legacy !== 'inherit') return [key, legacy]
         }
+        // the retired review panel was a free-form member list; its members are
+        // the medium tier by definition
+        if (key === 'medium' && typeof merged.reviewPanel === 'string' && merged.reviewPanel.trim() !== '') {
+          return [key, merged.reviewPanel.trim()]
+        }
         return [key, '']
       }),
     ),
-    reviewPanel: typeof merged.reviewPanel === 'string' ? merged.reviewPanel : '',
     collaboration: merged.collaboration === 'always' ? 'always' : 'gated',
     efforts: Object.fromEntries(
       ROLES.map(({ key }) => {
@@ -347,13 +346,15 @@ function renderSettings(settings) {
     const described = POOLS.map(({ key, label }) => {
       const value = String(settings.pools[key] ?? '').trim()
       if (value === '') return `${label}池 → (empty, fall back to the session model)`
-      return `${label}池 → ${value.split(',').map((route) => `\`${route.trim()}\``).join(', ')}`
+      return `${label}池 → ${value.split(',').map((entry) => {
+        const trimmed = entry.trim()
+        const at = trimmed.indexOf('@')
+        if (at === -1) return `\`${trimmed}\``
+        return `\`${trimmed.slice(0, at)}\` (reasoningEffort=${trimmed.slice(at + 1)})`
+      }).join(', ')}`
     }).join('; ')
     lines.push(`- Model pools: ${described}.`)
     lines.push(`- Who draws from what: ${POOL_USE.map(([job, rule]) => `${job} takes ${rule}`).join('; ')}. Inside a pool, take the first route that resolves; an empty pool means the session model.`)
-  }
-  if (settings.reviewPanel !== '') {
-    lines.push(`- Review panel: ${String(settings.reviewPanel).split(',').map((r) => `\`${r}\``).join(', ')}. When a requirement has to be taken apart or a plan judged, ask each of these to answer separately, then compare. Different vendors disagree usefully; the same vendor twice does not.`)
   }
   const cliRoles = ROLES.filter(({ key }) => String(settings.models[key] ?? '').startsWith('cli:'))
   if (cliRoles.length > 0) {
@@ -559,9 +560,12 @@ function routesInUse(settings) {
       if (route.includes('/')) found.add(route)
     }
   }
-  for (const part of String(settings.reviewPanel ?? '').split(',')) {
-    const route = part.trim()
-    if (route.includes('/')) found.add(route)
+  // pool entries carry an optional effort, so strip it before asking about routes
+  for (const value of Object.values(settings.pools ?? {})) {
+    for (const part of String(value).split(',')) {
+      const route = part.trim().split('@')[0]
+      if (route.includes('/')) found.add(route)
+    }
   }
   return [...found]
 }
@@ -786,30 +790,27 @@ function registerConfigRoute(ctx, settings) {
         }
         const parts = value.split(',').map((part) => part.trim()).filter((part) => part !== '')
         for (const part of parts) {
-          if (!allowed.has(part)) {
-            send(400, { ok: false, reason: `pools.${key}: ${part} is not one of ${[...allowed].join(', ')}` })
+          const at = part.indexOf('@')
+          const route = at === -1 ? part : part.slice(0, at)
+          const effort = at === -1 ? '' : part.slice(at + 1).trim()
+          if (!allowed.has(route)) {
+            send(400, { ok: false, reason: `pools.${key}: ${route} is not one of ${[...allowed].join(', ')}` })
             return
+          }
+          if (effort !== '' && route.includes('/')) {
+            const info = await routeEfforts(ctx, route)
+            if (info.error === '' && info.efforts.length > 0 && !info.efforts.includes(effort)) {
+              send(400, {
+                ok: false,
+                reason: `pools.${key}: ${effort} is not offered by ${route} (${info.efforts.join(', ')})`,
+              })
+              return
+            }
           }
         }
         pools[key] = parts.join(',')
       }
       patch.pools = pools
-    }
-
-    if (body?.reviewPanel !== undefined) {
-      if (typeof body.reviewPanel !== 'string') {
-        send(400, { ok: false, reason: 'reviewPanel must be a comma-separated string' })
-        return
-      }
-      const known = new Set([...routesOf(liveCatalogue), ...mergedClis(settings).filter((c) => c.available).map((c) => `cli:${c.id}`)])
-      const entries = body.reviewPanel.split(',').map((v) => v.trim()).filter((v) => v !== '')
-      for (const entry of entries) {
-        if (!known.has(entry)) {
-          send(400, { ok: false, reason: `reviewPanel: ${entry} is not a route or CLI on this machine` })
-          return
-        }
-      }
-      patch.reviewPanel = entries.join(',')
     }
 
     if (body?.efforts !== undefined) {
@@ -876,7 +877,6 @@ function registerConfigRoute(ctx, settings) {
         models: { ...(current?.models ?? {}), ...patch.models },
         efforts: { ...(current?.efforts ?? {}), ...(patch.efforts ?? {}) },
         pools: { ...(current?.pools ?? {}), ...(patch.pools ?? {}) },
-        reviewPanel: patch.reviewPanel ?? current?.reviewPanel ?? '',
         cliPaths: { ...(current?.cliPaths ?? {}), ...(patch.cliPaths ?? {}) },
       }))
     } catch (error) {
