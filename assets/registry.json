@@ -1,0 +1,547 @@
+{
+  "version": 2,
+  "generatedBy": "scripts/build-registry.mjs",
+  "count": 60,
+  "entries": [
+    {
+      "name": "pstack-mode",
+      "description": "Evidence-first engineering mode. Reproduce before fixing, prove behavior on the real artifact, keep a decision trail, and route work through named playbooks and skills. Use when the user types /pstack-mode, says pstack, or asks for rigorous work with reproduction and verification. Skip for quick edits, one-line answers, and read-only questions with no follow-up work.",
+      "group": "router",
+      "body": "SKILL.md",
+      "resourceBase": "./",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "architect",
+      "description": "Sketch types, signatures, and module structure before code, then stay in the loop while implementation fills in. Use for /architect, 'architect this', 'design this', or non-trivial work where jumping to code would lock in the wrong shape.",
+      "group": "skill",
+      "body": "skills/architect/SKILL.md",
+      "resourceBase": "skills/architect/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "arena",
+      "description": "Spawn N parallel candidates at the same task, pick a base, graft the strongest parts of the losers into it. Use for /arena, 'arena this', 'throw it in the arena', or when one attempt at a non-trivial artifact would lock in the wrong shape.",
+      "group": "skill",
+      "body": "skills/arena/SKILL.md",
+      "resourceBase": "skills/arena/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "automate-me",
+      "description": "Use for \\\"automate me\\\", \\\"create/update/refresh my -mode skill\\\", \\\"turn/capture my preferences or working style into a skill\\\", or wanting agents to follow how the user works. Drafts or revises a personal -mode skill by writing a SKILL.md + unslop, optionally pulling fresh evidence from recent sessions.",
+      "group": "skill",
+      "body": "skills/automate-me/SKILL.md",
+      "resourceBase": "skills/automate-me/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "benchmark-checklist",
+      "description": "Vet a perf measurement (limiter, tuning, limits, errors, repeatability, relevance, and whether the work happened) before you report or act on it. Use when you run a benchmark or report a speedup or regression you measured.",
+      "group": "skill",
+      "body": "skills/benchmark-checklist/SKILL.md",
+      "resourceBase": "skills/benchmark-checklist/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "blast-radius",
+      "description": "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing it up. Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust.",
+      "group": "skill",
+      "body": "skills/blast-radius/SKILL.md",
+      "resourceBase": "skills/blast-radius/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "bro",
+      "description": "Restate the last message in plain human language, with no jargon.",
+      "group": "skill",
+      "body": "skills/bro/SKILL.md",
+      "resourceBase": "skills/bro/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "correct",
+      "description": "Find the mistakes agents keep repeating in this repo and make each one impossible. Try architecture first, then types, then a lint whose error names the fix, then a test, and write docs last. Prove each check fails on a real past mistake. Repeat this each time the operator corrects you. Use for /correct.",
+      "group": "skill",
+      "body": "skills/correct/SKILL.md",
+      "resourceBase": "skills/correct/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "create-formal-verification-skill",
+      "description": "Generate a project-local skill that formally verifies the code where a bug costs the most and tests reach the least, in any language, with whichever verification tool fits. Use for /create-formal-verification-skill, \\\"model-check this race\\\", \\\"prove this invariant\\\", or when concurrency, retries, state machines, parsers, or unsafe code need more than tests.",
+      "group": "skill",
+      "body": "skills/create-formal-verification-skill/SKILL.md",
+      "resourceBase": "skills/create-formal-verification-skill/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "create-verification-skill",
+      "description": "Generate a project-local verification skill that drives your app the way a user does — any language, framework, or platform. Use for /create-verification-skill, \\\"make a control skill for this repo\\\", or when a project has no scripted way to prove UI/CLI/service behavior.",
+      "group": "skill",
+      "body": "skills/create-verification-skill/SKILL.md",
+      "resourceBase": "skills/create-verification-skill/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "figure-it-out",
+      "description": "Design an auditable playbook when no narrower one fits: a large migration, an ambitious multi-part change, or work a human reviews after stepping away. Scales rigor to the task, runs a hypothesis loop, and logs decisions. Use for /figure-it-out or 'figure it out'.",
+      "group": "skill",
+      "body": "skills/figure-it-out/SKILL.md",
+      "resourceBase": "skills/figure-it-out/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "how",
+      "description": "Use for \\\"how does X work\\\", code walkthroughs before changing something, and placement / ownership / layering questions (\\\"where should this live\\\", \\\"which package owns this\\\", \\\"is this the right layer\\\"). Explains subsystem architecture, runtime flow, onboarding mental models. Use why for motivation.",
+      "group": "skill",
+      "body": "skills/how/SKILL.md",
+      "resourceBase": "skills/how/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "in-your-own-words",
+      "description": "Restate in your own words what you think the user's goals are and what problem they're trying to solve. Use for /in-your-own-words.",
+      "group": "skill",
+      "body": "skills/in-your-own-words/SKILL.md",
+      "resourceBase": "skills/in-your-own-words/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "interrogate",
+      "description": "Use for \\\"interrogate\\\", \\\"adversarial review\\\", \\\"multi-model review\\\", \\\"challenge this\\\", \\\"stress test this code\\\", \\\"find blind spots\\\", or \\\"tear this apart\\\". Adversaries try to break a change or design, and only findings proven by a run survive.",
+      "group": "skill",
+      "body": "skills/interrogate/SKILL.md",
+      "resourceBase": "skills/interrogate/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "ketchup",
+      "description": "Catch the user up on what changed in this chat since their last message, in plain words and small visuals. List every item waiting on them with what they need to decide it from the reply alone. Use for /ketchup.",
+      "group": "skill",
+      "body": "skills/ketchup/SKILL.md",
+      "resourceBase": "skills/ketchup/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "ketchup-video",
+      "description": "Catch the user up like /ketchup, with a short subtitled video of slides for what happened and the waiting calls as text under it. Use for /ketchup-video.",
+      "group": "skill",
+      "body": "skills/ketchup-video/SKILL.md",
+      "resourceBase": "skills/ketchup-video/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "maintain-formal-verification-skill",
+      "description": "Bring a project's formal verification back in line with the code after the code changes: find the commits that touched verified code, update the model, harness, or properties to describe the code as it is now, rerun, and say whether each failure is drift in the verification or a bug in the code. Use for /maintain-formal-verification-skill, \\\"is the model still true to the code\\\", or after merges and refactors that touched verified code without rechecking it.",
+      "group": "skill",
+      "body": "skills/maintain-formal-verification-skill/SKILL.md",
+      "resourceBase": "skills/maintain-formal-verification-skill/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "maintain-verification-skill",
+      "description": "Periodic pass that keeps a project's verification skill and feature map honest: parallel source readers per feature, one live session driving every feature, at most one PR of proven corrections. Use for /maintain-verification-skill or \\\"audit the verify skill\\\".",
+      "group": "skill",
+      "body": "skills/maintain-verification-skill/SKILL.md",
+      "resourceBase": "skills/maintain-verification-skill/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "make-bot-ui",
+      "description": "Use when building a custom UI (page, dashboard, buttons) that should wake a Grok Bot over a webhook, when the user must provide a webhook sender key, or when exposing that UI on Tailscale.",
+      "group": "skill",
+      "body": "skills/make-bot-ui/SKILL.md",
+      "resourceBase": "skills/make-bot-ui/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "no-comments",
+      "description": "Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed constraints.",
+      "group": "skill",
+      "body": "skills/no-comments/SKILL.md",
+      "resourceBase": "skills/no-comments/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "no-prose",
+      "description": "Audit unstructured agent-facing prose, replace enforceable rules with code, types, lints, and tests, and prune remaining text by blinded ablation. Use for /no-prose.",
+      "group": "skill",
+      "body": "skills/no-prose/SKILL.md",
+      "resourceBase": "skills/no-prose/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "poteto-help",
+      "description": "Guides users through pstack setup, /pstack-mode, and picking the skill, playbook, or principle for a task. Type /poteto-help with a question.",
+      "group": "skill",
+      "body": "skills/poteto-help/SKILL.md",
+      "resourceBase": "skills/poteto-help/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "recall",
+      "description": "Reconstruct your recent working context from your own chat history, live state, and the shared record (user reports, prior fixes, incidents), then hand back a tight current-state brief. Use for 'recall my work on X', 'catch me up', 'what have I been working on', 'where did I leave off', before starting or resuming work.",
+      "group": "skill",
+      "body": "skills/recall/SKILL.md",
+      "resourceBase": "skills/recall/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "reflect",
+      "description": "Mine the active transcript for durable learnings and route each to a concrete edit on an existing skill. Use when the user says reflect.",
+      "group": "skill",
+      "body": "skills/reflect/SKILL.md",
+      "resourceBase": "skills/reflect/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "reframe",
+      "description": "Teach the expert words for what the operator is building, borrow words from neighboring fields that solved the same problem, then rewrite their description with them. Use for /reframe.",
+      "group": "skill",
+      "body": "skills/reframe/SKILL.md",
+      "resourceBase": "skills/reframe/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "setup-pstack",
+      "description": "Configure which models pstack uses per role and at what reasoning budget. Detects your available models and writes a models file that overrides the skill defaults. Use for /setup-pstack, \"configure pstack models\", \"pstack budget\", or changing pstack's model choices.",
+      "group": "skill",
+      "body": "skills/setup-pstack/SKILL.md",
+      "resourceBase": "skills/setup-pstack/",
+      "modelInvocable": true,
+      "userInvocable": true
+    },
+    {
+      "name": "sharpen",
+      "description": "Make a task deeper, not bigger, then rewrite the prompt. Use for /sharpen.",
+      "group": "skill",
+      "body": "skills/sharpen/SKILL.md",
+      "resourceBase": "skills/sharpen/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "show-me-your-work",
+      "description": "Keep a reviewable decision trail for long-running or unattended work: a TSV log with one row per decision (what, why, evidence, result). Local by default; commit it when a reviewer needs the trail to trust the result. Use for /show-me-your-work, autonomous or multi-phase runs, or work a human reviews after stepping away.",
+      "group": "skill",
+      "body": "skills/show-me-your-work/SKILL.md",
+      "resourceBase": "skills/show-me-your-work/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "statechart",
+      "description": "Check a TLA+ model with TLC or a Lean 4 proof and draw it as Mermaid. Report shortest bug paths for TLA+, and plain-English lemma graphs, proof trees, gaps, failing steps, native code, and custom axioms for Lean 4. Use for /statechart.",
+      "group": "skill",
+      "body": "skills/statechart/SKILL.md",
+      "resourceBase": "skills/statechart/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "swarm",
+      "description": "Fan out N parallel workers, drain them, and return one report. Use for /swarm, 'swarm this', or parallel coverage, races, gauntlets, and exploration.",
+      "group": "skill",
+      "body": "skills/swarm/SKILL.md",
+      "resourceBase": "skills/swarm/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "tdd",
+      "description": "Use only when the user explicitly asks for TDD, a failing test, or a regression test, OR when the bug has an obvious cheap local test target. Skip when the test path is unclear, expensive, integration-heavy, or not requested.",
+      "group": "skill",
+      "body": "skills/tdd/SKILL.md",
+      "resourceBase": "skills/tdd/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "teach",
+      "description": "Explain a body of work plainly so a person actually understands it. Runs the `how` and `why` skills and weaves what they find into one clear explanation. Use for 'teach me this', 'help me really understand X', 'explain this change or subsystem to me'.",
+      "group": "skill",
+      "body": "skills/teach/SKILL.md",
+      "resourceBase": "skills/teach/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "technical-writing",
+      "description": "Layered technical-writing standard: Diátaxis structure, Google developer style sentences, STE instruction rules, Global English syntax. Use for /technical-writing or when writing or reviewing docs, RFCs, readmes, PR descriptions, or commit messages.",
+      "group": "skill",
+      "body": "skills/technical-writing/SKILL.md",
+      "resourceBase": "skills/technical-writing/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "typescript-best-practices",
+      "description": "TypeScript best practices. Use when reading or editing any .ts or .tsx file.",
+      "group": "skill",
+      "body": "skills/typescript-best-practices/SKILL.md",
+      "resourceBase": "skills/typescript-best-practices/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "unslop",
+      "description": "Cut AI tells from any writing.",
+      "group": "skill",
+      "body": "skills/unslop/SKILL.md",
+      "resourceBase": "skills/unslop/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "why",
+      "description": "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Returns a cited read on decisions and tradeoffs. Use how for runtime behavior.",
+      "group": "skill",
+      "body": "skills/why/SKILL.md",
+      "resourceBase": "skills/why/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-attack-the-premise",
+      "description": "Apply when two or more fixes that share one premise have failed the same gate. Write the premise down and test it directly before you write another fix that assumes it.",
+      "group": "principle",
+      "body": "references/principles/attack-the-premise.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-boundary-discipline",
+      "description": "Apply when wiring validation, error handling, or framework adapters. Concentrate guards at system boundaries (CLI, config, network, external APIs); trust internal types and keep business logic in pure functions.",
+      "group": "principle",
+      "body": "references/principles/boundary-discipline.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-build-the-lever",
+      "description": "Apply to any non-trivial work, not just bulk work: edits, migrations, analyses, checks. Build the tool that does it or proves it (codemod, script, generator, or a skill your subagents follow) instead of working by hand. The tool is the artifact a reviewer can rerun.",
+      "group": "principle",
+      "body": "references/principles/build-the-lever.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-encode-lessons-in-structure",
+      "description": "Apply when you catch yourself writing the same instruction a second time, or notice a recurring correction. Encode the rule as a lint, metadata flag, runtime check, or script instead of more text.",
+      "group": "principle",
+      "body": "references/principles/encode-lessons-in-structure.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-exhaust-the-design-space",
+      "description": "Apply when facing a novel UI interaction or architectural decision with no precedent in the codebase. Build 2-3 competing prototypes and compare side by side before committing.",
+      "group": "principle",
+      "body": "references/principles/exhaust-the-design-space.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-experience-first",
+      "description": "Apply when product, UX, or feature-scope tradeoffs come up. Choose user delight over implementation convenience; ship fewer polished features over more rough ones.",
+      "group": "principle",
+      "body": "references/principles/experience-first.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-explain-the-number",
+      "description": "Apply before you measure, and before you trust, report, or act on a number you measured: a speedup, a regression, a throughput, a latency, or an eval result. Find what limits it, and rule out that it measured something other than the work you think.",
+      "group": "principle",
+      "body": "references/principles/explain-the-number.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-fix-root-causes",
+      "description": "Apply when debugging. Trace each symptom back to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate.",
+      "group": "principle",
+      "body": "references/principles/fix-root-causes.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-foundational-thinking",
+      "description": "Apply before writing logic: choosing core types and data structures, sequencing scaffold-vs-feature work, asking what concurrent actors share. Get the data structures right so downstream code becomes obvious.",
+      "group": "principle",
+      "body": "references/principles/foundational-thinking.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-guard-the-context-window",
+      "description": "Apply when context is filling up: large outputs, long files, repeated reads, fan-out planning. Route bulk to subagents; keep summaries in the main thread, not raw payloads.",
+      "group": "principle",
+      "body": "references/principles/guard-the-context-window.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-laziness-protocol",
+      "description": "Apply when refactoring, evaluating diff size, or tempted to add abstractions, layers, or signal threading. Bias toward deletion and the smallest change that solves the problem.",
+      "group": "principle",
+      "body": "references/principles/laziness-protocol.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-make-operations-idempotent",
+      "description": "Apply when designing commands, lifecycle steps, or processing loops that run amid crashes, restarts, and retries. Converge to the same end state regardless of partial prior runs.",
+      "group": "principle",
+      "body": "references/principles/make-operations-idempotent.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-migrate-callers-then-delete-legacy-apis",
+      "description": "Apply when introducing a new internal API while old callers still exist. Migrate callers and delete the old API in the same wave instead of preserving compatibility layers.",
+      "group": "principle",
+      "body": "references/principles/migrate-callers-then-delete-legacy-apis.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-minimize-reader-load",
+      "description": "Apply when reviewing or shaping code that's hard to trace. Count layers between question and answer, and hidden state in the reader's head; collapse one-caller wrappers and shrink mutable scope.",
+      "group": "principle",
+      "body": "references/principles/minimize-reader-load.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-model-the-domain",
+      "description": "Apply when writing stateful logic, or when code branches a lot or repeats a shape assumption across files.",
+      "group": "principle",
+      "body": "references/principles/model-the-domain.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-never-block-on-the-human",
+      "description": "Apply when tempted to ask 'should I do X?' on reversible work.",
+      "group": "principle",
+      "body": "references/principles/never-block-on-the-human.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-outcome-oriented-execution",
+      "description": "Apply during planned rewrites and migrations with explicit phase boundaries. Converge on the target architecture; don't preserve smooth intermediate states with throwaway compatibility code.",
+      "group": "principle",
+      "body": "references/principles/outcome-oriented-execution.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-prove-it-works",
+      "description": "Apply after completing a task, before declaring done. Verify against the real artifact (run the feature, read the actual value, inspect the diff), not a proxy, self-report, or 'it compiles.'",
+      "group": "principle",
+      "body": "references/principles/prove-it-works.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-redesign-from-first-principles",
+      "description": "Apply when integrating a new requirement into an existing design.",
+      "group": "principle",
+      "body": "references/principles/redesign-from-first-principles.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-separate-before-serializing-shared-state",
+      "description": "Apply when concurrent actors might write to the same file, branch, key, or state object. Eliminate the sharing first; serialize structurally only when one shared writer is a real invariant.",
+      "group": "principle",
+      "body": "references/principles/separate-before-serializing-shared-state.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-sequence-verifiable-units",
+      "description": "Apply to multi-step work (sweeps, migrations, runs of similar edits) and to how you stack commits and PRs. Break work into small units that each end in a verifiable state, check each before the next, and order delivery so the sequence proves itself to a reviewer.",
+      "group": "principle",
+      "body": "references/principles/sequence-verifiable-units.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-subtract-before-you-add",
+      "description": "Apply when sequencing an addition, refactor, or rewrite. Remove dead code, redundant validators, and stub references first, then build on the simpler base.",
+      "group": "principle",
+      "body": "references/principles/subtract-before-you-add.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-test-behavior-not-implementation",
+      "description": "Apply when you write, change, or keep a test. Assert what the code's users can observe, so that the test fails when that behavior breaks and keeps passing when only the internals change.",
+      "group": "principle",
+      "body": "references/principles/test-behavior-not-implementation.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "principle-type-system-discipline",
+      "description": "Apply when designing types, reviewing a function signature, or writing code in any statically-typed language. Make illegal states unrepresentable, brand semantic primitives, parse external data at boundaries, exhaust variants, derive from authoritative schemas.",
+      "group": "principle",
+      "body": "references/principles/type-system-discipline.md",
+      "resourceBase": "references/principles/",
+      "modelInvocable": false,
+      "userInvocable": true
+    }
+  ]
+}

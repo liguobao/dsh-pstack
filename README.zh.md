@@ -1,62 +1,60 @@
 # dsh-pstack
 
-给 DeepSeek Harness 的工程纪律层。移植自 [pstack](https://github.com/cursor/plugins/tree/main/pstack)（作者 Lauren Tan），按 DSH 的 skill catalog 约束重排。
+把 [pstack](https://github.com/cursor/plugins/tree/main/pstack)（作者 Lauren Tan）全量移植到 DeepSeek Harness。60 个注册技能、22 份 playbook、24 条可按名字引用的原则、一个 provider、零构建。
 
-一个技能、十份 playbook、二十四条可按名字引用的原则。目标是更少的代码和更多的证据，不是更多的流程。
+## 为什么是这个形状
 
-## 它改什么
+pstack 有 60 个技能。在 Cursor 上不贵，因为 catalog 按需加载。在 DSH 上，`@deepseek-ai/dsh-tool-skill` 按 `isModelInvocable` 过滤模型 catalog（第 229 行），所以标了 `modelInvocable: false` 的技能在 catalog 里成本是 0，但仍然出现在人用的命令面（第 199 行）。
 
-没有它，agent 看到 bug 报告会去改"看起来可疑"的代码。有它，agent 先复现、用运行时证据逐个排除假设、只修那条活下来的机制，然后把"修之前失败、修之后通过"的输出贴出来。
+上游自己就有 34/35 个能力技能写着 `disable-model-invocation: true`。照抄这个 frontmatter，就能零 catalog 成本地完成全量移植。所以 60 个全部注册，其中只有 `setup-pstack` 一个会进模型 catalog。
+
+playbook 和原则叶子是 `assets/` 下的普通文件，哪一步需要就读那一个。除了 `SKILL.md` 正文，没有东西被提前加载。
 
 ## 安装
-
-在这个目录下：
 
 ```
 plugin_manager install_bundle target=/Users/zhaozian/code/dsh-plugin/dsh-pstack
 ```
 
-或者在 profile 里当链接包加：
+或者在 profile 里当链接包：
 
 ```json
 { "dsh-pstack": "link:/Users/zhaozian/code/dsh-plugin/dsh-pstack" }
 ```
 
-在新会话里验证：斜杠菜单里出现 `pstack-mode`，调用后的正文里十份 playbook 都带真实路径。
-
-## 用法
+## 验证
 
 ```
-/pstack-mode 导出从昨天上线开始丢最后一行。先复现，再修。
-/pstack-mode 为什么任务结束后调度器还占着租约 30 秒
-/pstack-mode 把冷启动从 900ms 压到 400ms 以下
+node scripts/check-assets.mjs      # 没有漏改的 Cursor 原语
+node scripts/build-registry.mjs    # 60 条
+node scripts/build-coverage.mjs    # 重新生成覆盖表
 ```
 
-不需要点名 playbook。"先复现"加一个能过或不能过的结果，就够路由了。
+`check-assets.mjs` 的存在理由：残留的 Cursor 原语不会报错，agent 读到一步做不了的事，然后照常往下走。这个脚本让它变成可见的失败。
 
-这个技能是**按名字调用**，不自动发现：DSH 会把每条 skill description 渲染进首轮，一个常驻的"工程纪律"技能会给永远用不上它的会话上税。想让它自动触发，把 `index.js` 里的 `modelInvocable` 改回 `true`。
+装好后的活体检查：`skill(name="pstack-mode")` 必须返回 `not available for model invocation`（说明已注册且策略生效），命令面里能看到 `/pstack-mode`。
 
-## 目录
+## 里面有什么
 
 ```
-index.js                              provider，约 80 行，无需构建
-cordis.patch.yml                      一行：skill-pstack
-assets/SKILL.md                        正文：非协商项、路由、自治边界
-assets/playbooks/*.md                  十份 playbook，按需读取
-assets/references/principles.md        人用来纠偏的索引
-assets/references/principles/*.md      24 个叶子，共 337 行，逐字移植
-assets/references/dsh-mapping.md       Cursor 原语在这里变成了什么
-assets/references/models.md            当前安装的模型角色策略
-assets/references/decision-log.md      长跑留给审阅者的轨迹
-docs/consult/                          这份设计所依据的三方评审
+index.js                        provider：读 assets/registry.json，按需返回正文
+cordis.patch.yml                一行：skill-pstack
+assets/SKILL.md                 模式本体：非协商项、技能路由、playbook、自治边界
+assets/skills/<name>/SKILL.md   35 个能力技能，各自带资源根
+assets/playbooks/*.md           22 份 playbook
+assets/references/principles/   24 条原则叶子
+assets/agents/                  委派简报模板、Comment Sicko
+assets/guides/                  上游指南 10 章
+assets/automations/             benny 包，原样保留未移植
+assets/references/coverage.md   逐文件移植状态，生成的
+assets/references/dsh-mapping.md  翻译索引
+scripts/                        注册表、覆盖表、DSH 语言检查
 ```
 
-## 故意没有的东西
+## 移植状态
 
-- **没有工具。** 没有 `pstack_log`，没有 `pstack_verdict`。决策日志是一个文件加规则。等 Markdown 层证明自己值得，再写代码。
-- **没有模型路由表。** 当前安装只暴露一条 subagent 路由，委派一律继承。
-- **没有 autopilot、shipping、eval、visual-parity。** 它们依赖 Cursor 的 cloud agent、独立验证 VM 或 transcript 检查，DSH 没有对等物。理由写在 `assets/references/dsh-mapping.md`。
+`assets/references/coverage.md` 是权威表。概要：大部分文件本来就不含 Cursor 原语，原样落地。15 个文件需要改写，DSH 上不存在的入口在 `assets/references/dsh-mapping.md` 的 "deliberately not ported" 里点名：`ketchup-video`、`make-bot-ui` 的唤醒链、Cursor 云端验证通道、Cursor 规则文件。
 
 ## 署名
 
-pstack 是 MIT，版权归 Lauren Tan。原则正文逐字复制，其余全部重写。见 `NOTICE`。
+pstack 是 MIT，版权归 Lauren Tan。原则正文逐字复制，playbook 与技能正文为 DSH 翻译改写。见 `NOTICE`。

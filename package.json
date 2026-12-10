@@ -1,8 +1,8 @@
 {
   "name": "dsh-pstack",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Evidence-first engineering discipline for DeepSeek Harness: one routing mode, playbooks, and a citable principle vocabulary, ported from pstack.",
+  "description": "Full pstack port for DeepSeek Harness: 60 registered skills, 22 playbooks, 24 citable principles, and a bundled skill provider with no build step.",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -17,6 +17,7 @@
     "dsh-plugin.json",
     "icon.svg",
     "assets",
+    "scripts",
     "docs/DETAIL.md",
     "docs/DETAIL.zh.md",
     "locale/*.json",
@@ -39,5 +40,11 @@
     "pstack",
     "agent-workflow",
     "verification"
-  ]
+  ],
+  "scripts": {
+    "build:registry": "node scripts/build-registry.mjs",
+    "build:coverage": "node scripts/build-coverage.mjs",
+    "build": "node scripts/build-registry.mjs && node scripts/build-coverage.mjs",
+    "check": "node scripts/check-assets.mjs"
+  }
 }

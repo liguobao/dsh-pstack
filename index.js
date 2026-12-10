@@ -1,9 +1,10 @@
 /**
  * dsh-pstack: bundled skill provider.
  *
- * Registers one skill, `pstack-mode`. Its body is `assets/SKILL.md`, and its
- * resource base is `assets/`, so the playbooks and principle leaves are read on
- * demand with ordinary file reads instead of occupying the first-turn catalog.
+ * Registers every skill listed in `assets/registry.json`, which
+ * `scripts/build-registry.mjs` generates from the bundled SKILL.md frontmatter.
+ * Each skill's body is its own file and its resource base is its own directory,
+ * so skills that ship references, scripts, or assets resolve them relatively.
  *
  * @module dsh-pstack
  */
@@ -20,44 +21,64 @@ const PROVIDER_NAME = 'pstack'
  */
 const BUNDLED_RANK = 600
 
-const SKILL_BODY_URL = new URL('./assets/SKILL.md', import.meta.url)
 const ASSETS_DIR = fileURLToPath(new URL('./assets/', import.meta.url))
+const REGISTRY_FILE = new URL('./assets/registry.json', import.meta.url)
 
-const RESOURCE_BASE = { kind: 'directory', path: ASSETS_DIR }
+/** @type {Map<string, object> | undefined} */
+let cached = undefined
 
-const DESCRIPTION =
-  'Evidence-first engineering mode: reproduce before fixing, prove behavior on the real artifact, keep a decision trail, and route multi-step work through named playbooks. Invoke by name.'
-
-const WHEN_TO_USE =
-  'A change or investigation where being wrong is expensive: a defect with an unknown cause, a metric to move, a migration to land, or an unattended run. Also matches 先复现, 证据, 严谨, 决策日志, 不要猜. Invoked by name, not discovered automatically, so every session that will not use it pays nothing.'
-
-const CANDIDATE = {
-  name: 'pstack-mode',
-  description: DESCRIPTION,
-  whenToUse: WHEN_TO_USE,
-  invocation: { modelInvocable: false, userInvocable: true },
-  provider: PROVIDER_NAME,
-  source: 'bundled',
-  resourceBase: RESOURCE_BASE,
-  rank: BUNDLED_RANK,
-  locator: SKILL_BODY_URL,
-  path: fileURLToPath(SKILL_BODY_URL),
+async function loadCandidates() {
+  if (cached !== undefined) return cached
+  const registry = JSON.parse(await readFile(REGISTRY_FILE, 'utf8'))
+  const byName = new Map()
+  for (const entry of registry.entries) {
+    const bodyPath = `${ASSETS_DIR}${entry.body}`
+    const resourceBase = {
+      kind: 'directory',
+      path: entry.resourceBase === './' ? ASSETS_DIR : `${ASSETS_DIR}${entry.resourceBase}`,
+    }
+    byName.set(entry.name, {
+      name: entry.name,
+      description: entry.description,
+      ...(entry.whenToUse === undefined ? {} : { whenToUse: entry.whenToUse }),
+      invocation: {
+        modelInvocable: entry.modelInvocable === true,
+        userInvocable: entry.userInvocable !== false,
+      },
+      provider: PROVIDER_NAME,
+      source: 'bundled',
+      resourceBase,
+      rank: BUNDLED_RANK,
+      locator: { name: entry.name, body: bodyPath },
+      path: bodyPath,
+    })
+  }
+  cached = byName
+  return byName
 }
 
 const provider = {
   name: PROVIDER_NAME,
-  list: () => Promise.resolve([CANDIDATE]),
+  async list() {
+    const byName = await loadCandidates()
+    return [...byName.values()]
+  },
   async get(candidate) {
+    const byName = await loadCandidates()
+    const known = byName.get(candidate.name)
+    if (known === undefined || known.locator.body !== candidate.locator?.body) {
+      throw new Error(`pstack does not serve a skill named ${String(candidate.name)}`)
+    }
     return {
-      name: candidate.name,
-      description: candidate.description,
-      whenToUse: candidate.whenToUse,
-      invocation: candidate.invocation,
-      provider: candidate.provider,
-      source: candidate.source,
-      resourceBase: candidate.resourceBase,
-      path: candidate.path,
-      content: await readFile(SKILL_BODY_URL, 'utf8'),
+      name: known.name,
+      description: known.description,
+      ...(known.whenToUse === undefined ? {} : { whenToUse: known.whenToUse }),
+      invocation: known.invocation,
+      provider: known.provider,
+      source: known.source,
+      resourceBase: known.resourceBase,
+      path: known.path,
+      content: await readFile(known.locator.body, 'utf8'),
     }
   },
 }

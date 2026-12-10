@@ -1,27 +1,38 @@
 # 这个插件做什么
 
-给 DeepSeek Harness 加一个技能 `pstack-mode`。它改的是工作方式，不是知识：先复现再修、在真东西上验证、留决策轨迹、复杂任务走具名 playbook。
+把 pstack 装进 DeepSeek Harness：60 个注册技能、22 份 playbook、24 条可按名字引用的原则、10 章指南。它改的是工作方式，不是知识。
 
-移植自 [pstack](https://github.com/cursor/plugins/tree/main/pstack)（作者 Lauren Tan，MIT），按 DSH 的原语重排。
+移植自 [pstack](https://github.com/cursor/plugins/tree/main/pstack)（作者 Lauren Tan，MIT）。
 
 # 怎么工作
 
-- **只注册一个技能。** 模型 catalog 里只有 `pstack-mode` 一条，正文是 `assets/SKILL.md`。
-- **playbook 按需读。** 八份放在 `assets/playbooks/`，任务匹配时才按路径读取，不占首轮上下文。
-- **一套可按名字引用的词汇。** 24 条原则在 `assets/references/principles/`，由一份索引串起来。人用名字纠偏，是这套东西的主要用法。
+- **全部注册，几乎不预加载。** 60 个技能都可以被人显式调用，只有 `setup-pstack` 允许模型自动触发，对齐上游的 frontmatter。原因是 `@deepseek-ai/dsh-tool-skill` 按 `isModelInvocable` 过滤模型 catalog，所以全量移植的代价是一行 catalog，不是六十行。
+- **playbook 和原则是文件。** 放在 `assets/` 下，哪一步需要就读那一个。
+- **一个模式编排其余全部。** `pstack-mode` 带非协商项、路由到 playbook、为每一步点名技能。
 
 # 用法
 
 ```
 /pstack-mode 导出从昨天上线开始丢最后一行。先复现，再修。
+/interrogate 审一下这个分支。
+/arena 给 markdown 渲染器做两种形状，然后把好的部分嫁接过去。
 ```
 
-agent 会匹配 playbook，把步骤逐条抄进 todo 列表，然后按顺序做。也可以只在消息里点名这个模式。
+任何技能都能单独调用。`pstack-mode` 是编排者，不是闸门。
+
+# 检查
+
+```
+node scripts/check-assets.mjs    # 指令里没有残留的 Cursor 原语
+node scripts/check-links.mjs     # 相对链接都能解析
+node scripts/build-registry.mjs  # 改过 frontmatter 后重新生成
+node scripts/build-coverage.mjs  # 重新生成逐文件移植表
+```
 
 # 局限
 
-- 效果停在指令层。没有强制门禁，模型仍可能跳步。todo 列表和贴出来的命令输出就是审计面。
-- playbook 假定有终端、有 git、项目能跑。涉及页面时视觉证据走浏览器工具。
-- 这一版不带模型路由表：当前安装只暴露一条 subagent 路由，所以委派继承父路由。
-- `pstack_log` 和 `pstack_verdict` 还没实现。决策日志是一个文件加规则，不是工具。
-- 已验证：provider 成功注册、正文可加载、模型调用被策略拒绝。未验证：全新会话里人可用的命令入口是否渲染出这一条。重启后手动调用一次即可确认。
+- 只在指令层生效。没有门禁能拦住跳步的模型。todo 列表和贴出来的命令输出是审计面。
+- 五个文件是「有据可查的替代」而非翻译：`ketchup-video`、`make-bot-ui` 的唤醒链、Cursor 云端验证通道、Cursor 规则文件、跨厂商评审裁判。`assets/references/dsh-mapping.md` 逐个点名替代物。
+- benny 自动化包原样保留但不接线，因为 DSH 没有 Cursor automations 的对等物。
+- `pstack_log` 和 `pstack_verdict` 未实现。决策日志是文件加规则。
+- 已验证：provider 能返回全部 60 份正文、拒绝外来 locator、DSH 语言检查与链接检查全绿。未验证：全新会话里人用的命令面。重启后调用一次 `/pstack-mode` 即可确认。

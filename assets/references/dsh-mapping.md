@@ -1,23 +1,50 @@
 # DSH primitive mapping
 
-pstack was written for Cursor. This is how each of its primitives lands here, and what is deliberately absent.
+pstack was written for Cursor. This is the translation index: every Cursor primitive, what it becomes here, and what was dropped instead of faked.
 
-| pstack (Cursor) | DSH | Notes |
+## Corrected fact about the catalog
+
+An earlier version of this file said registering sixty skills would put sixty descriptions in every session. That was wrong. In `@deepseek-ai/dsh-tool-skill`:
+
+- line 229 filters the catalog by `isModelInvocable`, so a `modelInvocable: false` skill costs nothing in the model catalog;
+- lines 142 and 149 make the `skill` tool reject such a skill with `not available for model invocation`;
+- line 199 collects the human command surface by `isUserInvocable`;
+- line 28 caps a catalog description at 500 characters.
+
+Upstream already marks 34 of its 35 capability skills `disable-model-invocation: true`. Mirroring that frontmatter therefore gives a full port at almost zero catalog cost, which is why all sixty are registered.
+
+## Translation table
+
+| Cursor | DSH | Required |
 |---|---|---|
-| `/poteto-mode` custom mode | `pstack-mode` skill | No custom-mode equivalent, so the skill description carries the opt-in trigger. |
-| `Task(subagent_type: "poteto-agent")` | `subagent` | A brief is standalone text, not an inherited style. Every brief must open by naming `<resourceBase>/SKILL.md`. |
-| `environment: "cloud"` worker | not available | Workers run in the same process and filesystem. Isolation comes from git worktrees, not VMs. |
-| Spawn N workers in one message | `workflow` | The script owns fan-out, ordering, retries, and schema validation. Prefer it past about three slices. |
-| `/loop 1h` | `schedule_create` | `this_session` target for a recurring heartbeat; `target: new` for an independent recurring report. |
-| `control-ui` / `control-cli` | `browser_*` tools, or `bash` driving the app | Proof of UI behavior is a snapshot or screenshot, not an assertion. |
-| `todolist` tool | `todo_write` | Playbook steps are copied in verbatim, so the list is auditable against the playbook. |
-| `AskQuestion` | `ask_user_question` | Same bar: only for preference, product judgment, or irreversible actions. |
-| Cursor model slugs in `~/.cursor/rules/pstack-models.mdc` | `list_subagent_models` plus `subagent(model, reasoning_effort)` | Never invent a slug. Confirm it, then pass it. |
-| `git patch-id` verdict reuse | unchanged | Still the correct way to decide whether an old verdict covers a rebased head. |
+| `Task(subagent_type: …, model: …)` | `subagent(prompt, model?, reasoning_effort?)` | yes |
+| `Task` child that needs this conversation | `subagent_fork` | yes |
+| `environment: "cloud"` | local subagent in a git worktree | yes |
+| Spawn N workers in one message | `workflow` above ~3 slices | yes |
+| `/loop` | `schedule_create` with `this_session` | yes |
+| `control-ui` | `browser_snapshot` / `browser_click` / `browser_screenshot` | yes |
+| `control-cli` | `bash` driving the CLI, or a project verify skill | yes |
+| `AskQuestion` | `ask_user_question` | yes |
+| todolist tool | `todo_write` | yes |
+| `~/.cursor/rules/pstack-models.mdc` | `references/models.md`, confirmed with `list_subagent_models` | yes |
+| `~/.cursor/skills/…` | the project or user skill root, or this bundle's `assets/skills/` | yes |
+| Cursor `agent-transcripts/` | the DSH session store, read through `cordis_inspect_*` or the session log | yes |
+| `/create-skill` | write a `SKILL.md` and regenerate `assets/registry.json` | yes |
+| `/deslop` | the `unslop` skill | yes |
+| `origin pr …` | `gh pr …`, after checking which forge resolves | yes |
+| `git patch-id` verdict reuse | unchanged | no |
+| gate criteria, principle names, step numbering, verification sentences | unchanged | no |
 
-## What did not come over
+## Deliberately not ported
 
-- **The 60-skill catalog.** DSH renders every skill description into the first turn, so pstack's flat 60-entry layout would tax every unrelated session. One registered skill plus on-demand resources replaces it.
-- **Skill-specific subagents.** `poteto-agent` and `comment-sicko` were separate subagent types with pinned models. Here the brief carries the rules and the model stays a parameter, so the same behavior costs no extra registration.
-- **Automations and the benny pack.** Cursor-only scheduling and delivery. If this is wanted later it becomes a `schedule_create` task plus a playbook, not a copied pack.
-- **`/deslop`, `control-cli`, `/create-skill`.** Shipped elsewhere or nonexistent here. Use `refactoring` steps and the reply rules instead.
+| Item | Why | What to use instead |
+|---|---|---|
+| `ketchup-video` | No video synthesis primitive here | `ketchup` plus `present` |
+| `make-bot-ui` wake path | No bot runtime or routine trigger to wake | Build the page; point its buttons at a webhook you own |
+| `eval`'s cross-vendor judge | This profile exposes one model provider | The blinding rules still apply; a same-vendor judge is a weaker signal, and the file says so |
+| Cursor cloud verifier lanes (`shipping`, `autopilot-full`) | No isolated verifier VM | `subagent` verifiers that never wrote the code, in worktrees |
+| `setup-pstack` writing Cursor rules | Wrong host | Writes `references/models.md` in this bundle, or the project convention file |
+
+## Coverage
+
+`references/coverage.md` is generated from the tree and states, per file, whether it was ported as-is, rewritten, or substituted. Regenerate it with `node scripts/build-coverage.mjs` after adding or rewriting a file.
