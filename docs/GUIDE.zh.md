@@ -41,7 +41,7 @@ plugin_manager install_bundle target=/本仓库/路径
 
 五个角色，每个都是 **厂商 → 模型 → 推理等级**：
 
-九个角色：五个单路由，四个可挂多条路由：
+八个角色：四个单路由，四个可挂多条路由：
 
 | 角色 | 形状 | 它决定什么 |
 |---|---|---|
@@ -49,10 +49,9 @@ plugin_manager install_bundle target=/本仓库/路径
 | judgment | single | 评审、写文档、做取舍 |
 | verification | single | 复核别人的产物；必须与作者不同 |
 | requirements | single | 在代码存在之前拆解需求 |
-| fanout | single | 把任务切片并行派给子代理 |
 | arena-runners | list | 同题多解，用来对比 |
 | arena-cross-judge | list | 换厂商给这些答案打分 |
-| swarm-workers | list | 一次变更的大量分片 |
+| swarm-workers | list | 一次变更的大量分片；工人池可挂多条路由 |
 | interrogate-reviewers | list | 多方对抗评审，各自设法挑错 |
 
 模型清单是问宿主 `llm` 服务要的，不是读配置文件，所以列出来的就是这台机器真正能调的。推理等级来自每个模型自己的适配器：`mimo-v2.6-flash` 只给 `off, high`，`deepseek-v4-pro` 给 `off, low, high, max`。角色留在「跟随会话」就跟当前会话同一个模型。

@@ -137,7 +137,7 @@ Delegate the work, own the result. You review every diff and write the summary.
 
 When a task used more than one model, the reading has to see who said what. This is the visible half of the mode; without it the human only sees one voice and cannot tell whether the panel worked.
 
-- **Name each participant.** `judgment (deepseek-v4-pro)`, `verification (codex CLI)`, `fanout #2 (mimo)` - role and model, not "a subagent".
+- **Name each participant.** `judgment (deepseek-v4-pro)`, `verification (codex CLI)`, `swarm worker #2 (mimo)` - role and model, not "a subagent".
 - **Quote the dissent.** When two participants disagree, state both positions and what would settle it. A collapsed consensus hides the only useful signal.
 - **Separate finding from author.** Each claim is tagged with who produced it: measured by whom, inferred by whom, guessed by whom.
 - **Show the blocked ones.** A worker that returned `BLOCKED` or `ISSUES` appears in the summary with its reason. Never drop a failure to make the report read clean.

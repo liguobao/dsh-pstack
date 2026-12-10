@@ -2,7 +2,7 @@
 
 **English** · [中文](README.zh.md)
 
-pstack for DeepSeek Harness: an installable bundle that adds the `/pstack` skill, nine configurable roles, a settings card, and a 土豆姐姐 (Poteto) mark that appears in the composer the moment you type the command.
+pstack for DeepSeek Harness: an installable bundle that adds the `/pstack` skill, eight configurable roles, a settings card, and a 土豆姐姐 (Poteto) mark that appears in the composer the moment you type the command.
 
 ## Install
 

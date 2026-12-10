@@ -44,7 +44,6 @@ const PAYLOAD = {
       judgment: 'deepseek-official/deepseek-flash',
       verification: 'inherit',
       requirements: 'cli:codex',
-      fanout: 'inherit',
       'arena-runners': 'openai/gpt-5.4,deepseek-official/deepseek-flash',
       'arena-cross-judge': 'inherit',
       'swarm-workers': 'inherit',

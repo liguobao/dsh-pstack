@@ -43,7 +43,6 @@ const ROLES = [
   { key: 'judgment', label: '判断、评审与文档', shape: 'single' },
   { key: 'verification', label: '验证与复核，必须与作者不同', shape: 'single' },
   { key: 'requirements', label: '需求评审（拆解需求并评审）', shape: 'single' },
-  { key: 'fanout', label: '任务分配（并行分给多个子代理）', shape: 'single' },
   { key: 'arena-runners', label: '竞速候选（同题多解）', shape: 'list' },
   { key: 'arena-cross-judge', label: '跨裁判池（换厂商打分）', shape: 'list' },
   { key: 'swarm-workers', label: '扇出工人（批量分片）', shape: 'list' },
@@ -154,6 +153,7 @@ export const Config = schema === undefined
             schema.string().default('inherit')
               .description(`${label}。${shape === 'list' ? '可逗号分隔多条路由。' : '只允许一条路由。'}可选：inherit 或 provider/model。`),
           ]),
+          ['fanout', schema.string().default('inherit').description('已废弃：旧版的任务分配角色，值会迁移到「扇出工人」。')],
         ),
       )
       .description(
@@ -212,7 +212,14 @@ function normalizeConfig(config) {
     models: Object.fromEntries(
       ROLES.map(({ key }) => {
         const value = merged.models?.[key]
-        return [key, typeof value === 'string' && value !== '' ? value : 'inherit']
+        const resolved = typeof value === 'string' && value !== '' ? value : 'inherit'
+        // A profile written before fanout was retired still names it; its value
+        // moves to the worker role rather than being silently dropped.
+        const legacy = merged.models?.fanout
+        if (key === 'swarm-workers' && resolved === 'inherit' && typeof legacy === 'string' && legacy !== '' && legacy !== 'inherit') {
+          return [key, legacy]
+        }
+        return [key, resolved]
       }),
     ),
   }

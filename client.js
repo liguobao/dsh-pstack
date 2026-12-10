@@ -31,7 +31,6 @@ window.__ModuleLoader__.load({
       { key: 'judgment', label: '判断评审', hint: '评审与文档', shape: 'single' },
       { key: 'verification', label: '验证复核', hint: '复核他人代码', shape: 'single' },
       { key: 'requirements', label: '需求评审', hint: '拆解需求并评审', shape: 'single' },
-      { key: 'fanout', label: '任务分配', hint: '并行分给子代理', shape: 'single' },
       { key: 'arena-runners', label: '竞速候选', hint: '同题多解', shape: 'list' },
       { key: 'arena-cross-judge', label: '跨裁判池', hint: '换厂商打分', shape: 'list' },
       { key: 'swarm-workers', label: '扇出工人', hint: '批量分片', shape: 'list' },
