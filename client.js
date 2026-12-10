@@ -69,6 +69,7 @@ window.__ModuleLoader__.load({
       const [state, setState] = React.useState({ status: 'loading' })
       const [draft, setDraft] = React.useState({})
       const [save, setSave] = React.useState('idle')
+      const [filter, setFilter] = React.useState('')
 
       React.useEffect(() => {
         let alive = true
@@ -98,7 +99,16 @@ window.__ModuleLoader__.load({
         return h('div', { style: { ...muted, color: 'var(--dsw-alias-state-error-primary)' } }, `${label.failed}: ${state.error}`)
       }
 
-      const options = ['inherit', ...(state.routes ?? [])]
+      const needle = (filter ?? '').trim().toLowerCase()
+      const groups = new Map()
+      for (const route of state.routes ?? []) {
+        if (needle !== '' && !route.toLowerCase().includes(needle)) continue
+        const cut = route.indexOf('/')
+        const provider = cut === -1 ? route : route.slice(0, cut)
+        if (!groups.has(provider)) groups.set(provider, [])
+        groups.get(provider).push(route)
+      }
+      const options = ['inherit']
 
       const commit = () => {
         setSave('saving')
@@ -116,6 +126,12 @@ window.__ModuleLoader__.load({
       return h('div', { style: box },
         h('div', { style: { fontWeight: 600 } }, label.title),
         h('div', { style: muted }, label.hint),
+        h('input', {
+          style: { ...select, maxWidth: 280 },
+          placeholder: '筛选模型，例如 gpt-5 或 mimo',
+          value: filter,
+          onChange: (event) => setFilter(event.target.value),
+        }),
         ...ROLES.map(([role, text]) =>
           h('label', { key: role, style: rowStyle },
             h('span', null, text),
@@ -123,10 +139,24 @@ window.__ModuleLoader__.load({
               style: select,
               value: draft[role] ?? 'inherit',
               onChange: (event) => setDraft({ ...draft, [role]: event.target.value }),
-            }, options.map((option) => h('option', { key: option, value: option }, option))),
+            }, [
+              h('option', { key: 'inherit', value: 'inherit' }, 'inherit（跟随会话）'),
+              ...[...groups.entries()].map(([provider, routes]) =>
+                h('optgroup', { key: provider, label: provider },
+                  routes.map((route) => h('option', { key: route, value: route }, route.slice(provider.length + 1))),
+                ),
+              ),
+            ]),
           ),
         ),
-        h('div', { style: muted }, `${label.route}: ${(state.routes ?? []).join(' / ') || label.none}`),
+        h('div', { style: muted }, `${label.route}: ${(state.routes ?? []).length} 条，${groups.size} 个 provider`),
+        (state.acp ?? []).length === 0
+          ? null
+          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+            h('div', { style: muted }, '本地 CLI（ACP 后端，走远程插件，不参与角色模型）'),
+            ...state.acp.map((cli) => h('div', { key: cli.id, style: muted },
+              `${cli.available ? '✓' : '✗'} ${cli.id}  ${cli.command}${cli.available ? ` → ${cli.path}` : '（不在 PATH 中）'}`)),
+          ),
         h('div', { style: muted }, `${label.key}: ${(state.keys ?? []).join(', ') || label.none}`),
         h('div', { style: { display: 'flex', gap: 12, alignItems: 'center' } },
           h('button', {

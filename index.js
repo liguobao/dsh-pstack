@@ -10,7 +10,7 @@
  */
 
 import { readFile } from 'node:fs/promises'
-import { detectModels } from './lib/detect-models.mjs'
+import { detectModels, detectLocalClis } from './lib/detect-models.mjs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -32,6 +32,9 @@ const MODE_SKILL = 'pstack'
 
 /** What this machine reports: model routes, credential names, and where that came from. */
 const DETECTED = detectModels()
+
+/** Local coding-agent CLIs DSH is configured to drive over ACP. */
+const LOCAL_CLIS = detectLocalClis()
 
 const ROLES = [
   ['code', '写代码与改结构'],
@@ -311,7 +314,7 @@ function registerConfigRoute(ctx) {
 
     if (req.method === 'GET') {
       const settings = normalizeConfig(ctx.fiber?.entry?.config)
-      send(200, { ok: true, routes: await liveRoutes(ctx), keys: DETECTED.keys, config: settings })
+      send(200, { ok: true, routes: await liveRoutes(ctx), keys: DETECTED.keys, acp: LOCAL_CLIS, config: settings })
       return
     }
 
