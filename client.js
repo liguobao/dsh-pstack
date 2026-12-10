@@ -259,6 +259,7 @@ window.__ModuleLoader__.load({
       const [panelPick, setPanelPick] = React.useState({ provider: '', model: '' })
       const [picker, setPicker] = React.useState({})
       const [suggesting, setSuggesting] = React.useState(false)
+      const [poolDialog, setPoolDialog] = React.useState(null)
 
       React.useEffect(() => {
         let alive = true
@@ -380,115 +381,122 @@ window.__ModuleLoader__.load({
       // A list role shows its first route in the same two selects a single role
       // uses, so a filled role looks filled. Extra routes hang under it as plain
       // rows; the picker below only ever appends.
-      const poolRow = ({ key, label, hint }) => {
-        const current = draft.pools?.[key] ?? ''
-        const parts = current === 'inherit' || current.startsWith('cli:')
-          ? []
-          : current.split(',').map((part) => part.trim()).filter(Boolean)
-        const primary = parts[0] ?? ''
-        const isCliRoute = primary.startsWith('cli:')
-        const [primaryProvider, primaryModel] = primary === '' ? ['', ''] : isCliRoute ? [primary, ''] : split(primary)
-        const reachable = primaryProvider !== '' && primaryProvider !== '' && !isCliRoute
-        const extra = parts.slice(1)
-
-        const setPool = (parts) => setDraft({ ...draft, pools: { ...draft.pools, [key]: parts.join(',') } })
-        const setRouteList = (ignored, parts) => setPool(parts)
-        const setPrimary = (provider, model) => {
-          const route = provider.startsWith('cli:')
-            ? provider
-            : provider === '' || model === '' ? '' : `${provider}/${model}`
-          if (route === '') return setPool(extra)
-          setPool([route, ...extra])
+      // A pool is a column, not a form row: three columns side by side, each one
+      // a list of routes with its own add button at the bottom. Adding opens a
+      // dialog, because a picker wedged under every column read as noise.
+      const poolColumn = ({ key, label, hint }) => {
+        const parts = String(draft.pools?.[key] ?? '')
+          .split(',').map((part) => part.trim()).filter(Boolean)
+        const remove = (route) => {
+          setDraft({ ...draft, pools: { ...draft.pools, [key]: parts.filter((part) => part !== route).join(',') } })
         }
-
-        const pick = picker[key] ?? { provider: '', model: '' }
-        const setPick = (next) => setPicker({ ...picker, [key]: next })
-        const add = () => {
-          const route = pick.provider.startsWith('cli:')
-            ? pick.provider
-            : pick.provider === '' || pick.model === '' ? '' : `${pick.provider}/${pick.model}`
-          if (route === '' || parts.includes(route)) return
-          setRouteList(key, [...parts, route])
-          setPick({ provider: '', model: '' })
-        }
-
-        return [
-          h('div', { key: `${key}-label`, style: S.name },
-            h('div', null, label),
-            h('span', { style: S.nameSmall }, hint),
-          ),
-          h('select', {
-            key: `${key}-provider`,
-            style: { ...S.field, ...S.provider },
-            value: primaryProvider,
-            onChange: (event) => {
-              const provider = event.target.value
-              setPrimary(provider, modelsOf(provider)[0] ?? '')
+        return h('div', {
+          key: `${key}-column`,
+          style: {
+            display: 'flex', flexDirection: 'column', gap: 8,
+            border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 10, padding: 10,
+            background: 'var(--dsw-alias-bg-layer-2)', minHeight: 132,
+          },
+        },
+        h('div', null,
+          h('div', { style: { fontWeight: 600 } }, label),
+          h('div', { style: { ...S.muted, fontSize: 11 } }, hint),
+        ),
+        parts.length === 0
+          ? h('div', { style: { ...S.muted, fontSize: 12, padding: '6px 0' } }, '空，回退到会话模型')
+          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+            ...parts.map((route) => h('div', {
+              key: route,
+              style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, fontSize: 12 },
             },
-          }, [
-            h('option', { key: '', value: '' }, '跟随会话'),
-            ...providers.map((p) => h('option', { key: p, value: p }, p)),
-            ...visibleClis.length === 0
-              ? []
-              : [h('optgroup', { key: 'cli', label: '本地 CLI' },
-                visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
-          ]),
-          h('select', {
-            key: `${key}-model`,
-            style: { ...S.field, ...S.model },
-            value: primaryModel,
-            disabled: primaryProvider === '' || isCliRoute,
-            onChange: (event) => setPrimary(primaryProvider, event.target.value),
-          }, primaryProvider === ''
-            ? [h('option', { key: '', value: '' }, '—')]
-            : isCliRoute
-              ? [h('option', { key: '', value: '' }, '由 CLI 决定')]
-              : modelsOf(primaryProvider).map((m) => h('option', { key: m, value: m }, m))),
-          h('div', { key: `${key}-tools`, style: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end', gap: 6 } },
-            extra.length === 0
-              ? null
-              : h('span', { style: { ...S.muted, alignSelf: 'center' } }, `共 ${parts.length} 条`),
-          ),
-          h('select', {
-            key: `${key}-add-provider`,
-            style: { ...S.field, ...S.provider },
-            value: pick.provider,
-            onChange: (event) => {
-              const provider = event.target.value
-              setPick(provider.startsWith('cli:') ? { provider, model: '' } : { provider, model: modelsOf(provider)[0] ?? '' })
-            },
-          }, [
-            h('option', { key: '', value: '' }, '追加一条：选择厂商'),
-            ...providers.map((p) => h('option', { key: p, value: p }, p)),
-            ...visibleClis.length === 0
-              ? []
-              : [h('optgroup', { key: 'cli', label: '本地 CLI' },
-                visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
-          ]),
-          h('select', {
-            key: `${key}-add-model`,
-            style: { ...S.field, ...S.model },
-            value: pick.model,
-            disabled: pick.provider === '' || pick.provider.startsWith('cli:'),
-            onChange: (event) => setPick({ ...pick, model: event.target.value }),
-          }, pick.provider === ''
-            ? [h('option', { key: '', value: '' }, '选择模型')]
-            : pick.provider.startsWith('cli:')
-              ? [h('option', { key: '', value: '' }, '由 CLI 决定')]
-              : modelsOf(pick.provider).map((m) => h('option', { key: m, value: m }, m))),
-          h('div', { key: `${key}-add-action`, style: { ...S.effort, display: 'flex', justifyContent: 'flex-end' } },
-            h('button', { type: 'button', style: { ...S.ghost, height: 26, padding: '0 8px' }, title: '再添加一条路由', onClick: add }, '+'),
-          ),
-          ...extra.map((route) => h('div', { key: `${key}-${route}`, style: { gridColumn: '4 / span 7', display: 'flex', alignItems: 'center', gap: 8, ...S.muted } },
-            h('span', null, route),
+            h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, route),
             h('button', {
               type: 'button',
-              style: { ...S.ghost, height: 22, padding: '0 6px' },
-              onClick: () => setRouteList(key, parts.filter((part) => part !== route)),
+              title: '移除',
+              style: {
+                border: 0, background: 'transparent', cursor: 'pointer', font: 'inherit',
+                color: 'var(--dsw-alias-state-error-primary)', padding: '0 4px', lineHeight: 1,
+              },
+              onClick: () => remove(route),
             }, '✕'),
-          )),
-        ]
+            )),
+          ),
+        h('button', {
+          type: 'button',
+          style: { ...S.ghost, height: 26, marginTop: 'auto' },
+          onClick: () => setPoolDialog({ key, label }),
+        }, '增加'),
+        )
       }
+
+      const poolDialogView = poolDialog === null ? null : h('div', {
+        key: 'pool-dialog',
+        style: {
+          position: 'fixed', inset: 0, zIndex: 60, display: 'flex',
+          alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.45)',
+        },
+        onClick: () => setPoolDialog(null),
+      },
+      h('div', {
+        style: {
+          minWidth: 340, display: 'flex', flexDirection: 'column', gap: 10,
+          background: 'var(--dsw-alias-bg-layer-1)', border: '1px solid var(--dsw-alias-border-l1)',
+          borderRadius: 12, padding: 16, color: 'var(--dsw-alias-label-primary)',
+        },
+        onClick: (event) => event.stopPropagation(),
+      },
+      h('div', { style: { fontWeight: 600 } }, `向「${poolDialog.label}池」添加模型`),
+      h('select', {
+        style: { ...S.field },
+        value: (picker[poolDialog.key] ?? {}).provider ?? '',
+        onChange: (event) => {
+          const provider = event.target.value
+          setPicker({
+            ...picker,
+            [poolDialog.key]: provider.startsWith('cli:') ? { provider, model: '' } : { provider, model: modelsOf(provider)[0] ?? '' },
+          })
+        },
+      }, [
+        h('option', { key: '', value: '' }, '选择厂商'),
+        ...providers.map((p) => h('option', { key: p, value: p }, p)),
+        ...visibleClis.length === 0
+          ? []
+          : [h('optgroup', { key: 'cli', label: '本地 CLI' },
+            visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
+      ]),
+      h('select', {
+        style: { ...S.field },
+        value: (picker[poolDialog.key] ?? {}).model ?? '',
+        disabled: ((picker[poolDialog.key] ?? {}).provider ?? '') === '' || ((picker[poolDialog.key] ?? {}).provider ?? '').startsWith('cli:'),
+        onChange: (event) => setPicker({ ...picker, [poolDialog.key]: { ...(picker[poolDialog.key] ?? {}), model: event.target.value } }),
+      }, ((picker[poolDialog.key] ?? {}).provider ?? '') === ''
+        ? [h('option', { key: '', value: '' }, '选择模型')]
+        : ((picker[poolDialog.key] ?? {}).provider ?? '').startsWith('cli:')
+          ? [h('option', { key: '', value: '' }, '由 CLI 决定')]
+          : modelsOf((picker[poolDialog.key] ?? {}).provider).map((m) => h('option', { key: m, value: m }, m))),
+      h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8 } },
+        h('button', { type: 'button', style: S.ghost, onClick: () => setPoolDialog(null) }, '取消'),
+        h('button', {
+          type: 'button',
+          style: S.primary,
+          onClick: () => {
+            const picked = picker[poolDialog.key] ?? {}
+            const route = (picked.provider ?? '').startsWith('cli:')
+              ? picked.provider
+              : picked.provider === undefined || picked.model === undefined || picked.provider === '' || picked.model === ''
+                ? ''
+                : `${picked.provider}/${picked.model}`
+            if (route === '') return
+            const parts = String(draft.pools?.[poolDialog.key] ?? '')
+              .split(',').map((part) => part.trim()).filter(Boolean)
+            if (!parts.includes(route)) {
+              setDraft({ ...draft, pools: { ...draft.pools, [poolDialog.key]: [...parts, route].join(',') } })
+            }
+            setPoolDialog(null)
+          },
+        }, '添加'),
+      ),
+      ))
 
       const roleRows = ROLES.filter((role) => role.shape === 'single').map(({ key: role, label: name, hint: why }) => {
         const current = draft.models[role] ?? 'inherit'
@@ -591,7 +599,10 @@ window.__ModuleLoader__.load({
         h('div', { style: S.sectionTitle }, '多模型池'),
         h('div', { style: { ...S.intro, marginBottom: 0 } },
           '需要多个模型的任务从这里取：方案竞选用强+中各一条（不同厂商），交叉评审用强池（非作者厂商），并行执行用弱池，对抗评审用中池（不同厂商）。池为空就回退到会话模型。'),
-        ...POOLS.flatMap(poolRow),
+        h('div', { style: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 } },
+          ...POOLS.map(poolColumn),
+        ),
+        poolDialogView,
 
         h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '本地 CLI'),

@@ -209,6 +209,28 @@ if (card === undefined) {
   }
 }
 
+// The pool columns: three of them, each with an add button that opens a dialog.
+if (card !== undefined) {
+  try {
+    const byTag = (node, tag, out = []) => {
+      if (!node || typeof node !== 'object') return out
+      if (node.type === tag) out.push(node)
+      for (const child of node.children ?? []) byTag(child, tag, out)
+      return out
+    }
+    const addButtons = byTag(render(card, { view: 'page' }), 'button')
+      .filter((node) => (node.children ?? []).includes('增加'))
+    if (addButtons.length !== 3) failures.push(`pools: expected three add buttons, found ${addButtons.length}`)
+    else {
+      addButtons[0].props.onClick()
+      const opened = JSON.stringify(render(card, { view: 'page' }))
+      if (!opened.includes('添加模型')) failures.push('pools: the add dialog did not open')
+    }
+  } catch (error) {
+    failures.push(`pools: ${error.message}`)
+  }
+}
+
 if (failures.length === 0) {
   console.log('client half renders: loading pass, ready pass, and four mark states')
 } else {
