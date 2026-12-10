@@ -48,6 +48,7 @@ const DEFAULTS = {
   autoInvoke: false,
   decisionLog: 'decisions.tsv',
   verificationBar: 'standard',
+  verificationCli: '',
 }
 
 /**
@@ -104,6 +105,17 @@ export const Config = schema === undefined
       .string()
       .default(DEFAULTS.decisionLog)
       .description('决策日志路径。长任务与无人值守运行时，模式按这个路径写 decisions.tsv。'),
+    cliPaths: schema
+      .object(
+        Object.fromEntries(
+          LOCAL_CLIS.map((cli) => [cli.id, schema.string().default('').description(`${cli.id} 的可执行文件路径；留空则用 PATH 里的 ${cli.command}`)]),
+        ),
+      )
+      .description('本地 CLI（ACP 后端）的路径修正。填了就以它为准，用来补 PATH 里找不到的 codex / kimi。'),
+    verificationCli: schema
+      .string()
+      .default('')
+      .description('验证侧用哪个本地 CLI 做独立评审（与作者不同厂商）。留空表示用「验证复核」角色选的模型。'),
     models: schema
       .object(
         Object.fromEntries(
@@ -149,6 +161,15 @@ function normalizeConfig(config) {
       ? merged.decisionLog.trim()
       : DEFAULTS.decisionLog,
     verificationBar: merged.verificationBar === 'strict' ? 'strict' : 'standard',
+    cliPaths: Object.fromEntries(
+      LOCAL_CLIS.map((cli) => {
+        const value = merged.cliPaths?.[cli.id]
+        return [cli.id, typeof value === 'string' ? value.trim() : '']
+      }),
+    ),
+    verificationCli: typeof merged.verificationCli === 'string' && LOCAL_CLIS.some((cli) => cli.id === merged.verificationCli)
+      ? merged.verificationCli
+      : '',
     models: Object.fromEntries(
       ROLES.map(([role]) => {
         const value = merged.models?.[role]
@@ -177,6 +198,9 @@ function renderSettings(settings) {
   if (settings.models !== undefined) {
     const chosen = ROLES.map(([role, label]) => `${label} → \`${settings.models[role] ?? 'inherit'}\``).join('; ')
     lines.push(`- Roles: ${chosen}.`)
+  }
+  if (settings.verificationCli !== '') {
+    lines.push(`- Verification side: the \`${settings.verificationCli}\` CLI, run as an independent reviewer, because a verdict from the author's own model is not a verdict.`)
   }
   if (DETECTED.routes.length > 0) {
     lines.push(`- Routes this host reports: ${DETECTED.routes.map((r) => `\`${r}\``).join(', ')}. Keys configured: ${DETECTED.keys.join(', ') || 'none'}.`)
@@ -314,7 +338,13 @@ function registerConfigRoute(ctx) {
 
     if (req.method === 'GET') {
       const settings = normalizeConfig(ctx.fiber?.entry?.config)
-      send(200, { ok: true, routes: await liveRoutes(ctx), keys: DETECTED.keys, acp: LOCAL_CLIS, config: settings })
+      send(200, {
+        ok: true,
+        routes: await liveRoutes(ctx),
+        keys: DETECTED.keys,
+        acp: detectLocalClis({ overrides: settings.cliPaths }),
+        config: settings,
+      })
       return
     }
 
@@ -351,8 +381,38 @@ function registerConfigRoute(ctx) {
       models[role] = value
     }
 
+    const patch = { models: { ...(body?.models ?? {}) } }
+
+    if (body?.cliPaths !== undefined) {
+      const paths = {}
+      for (const cli of LOCAL_CLIS) {
+        const value = body.cliPaths[cli.id]
+        if (value === undefined) continue
+        if (typeof value !== 'string') {
+          send(400, { ok: false, reason: `cliPaths.${cli.id} must be a string` })
+          return
+        }
+        paths[cli.id] = value.trim()
+      }
+      patch.cliPaths = paths
+    }
+
+    if (body?.verificationCli !== undefined) {
+      const value = body.verificationCli
+      if (typeof value !== 'string' || (value !== '' && !LOCAL_CLIS.some((cli) => cli.id === value))) {
+        send(400, { ok: false, reason: `verificationCli: ${String(value)} is not a configured CLI` })
+        return
+      }
+      patch.verificationCli = value
+    }
+
     try {
-      await editor.edit(ctx.fiber.entry, (current) => ({ ...current, models: { ...(current?.models ?? {}), ...models } }))
+      await editor.edit(ctx.fiber.entry, (current) => ({
+        ...current,
+        ...patch,
+        models: { ...(current?.models ?? {}), ...patch.models },
+        cliPaths: { ...(current?.cliPaths ?? {}), ...(patch.cliPaths ?? {}) },
+      }))
     } catch (error) {
       send(500, { ok: false, reason: String(error?.message ?? error) })
       return

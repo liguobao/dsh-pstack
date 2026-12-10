@@ -78,7 +78,11 @@ window.__ModuleLoader__.load({
           .then((data) => {
             if (!alive) return
             setState({ status: 'ready', ...data })
-            setDraft({ ...(data.config?.models ?? {}) })
+            setDraft({
+              models: { ...(data.config?.models ?? {}) },
+              cliPaths: { ...(data.config?.cliPaths ?? {}) },
+              verificationCli: data.config?.verificationCli ?? '',
+            })
           })
           .catch((error) => alive && setState({ status: 'error', error: String(error) }))
         return () => {
@@ -87,7 +91,7 @@ window.__ModuleLoader__.load({
       }, [])
 
       if (view === 'summary') {
-        const mapped = Object.entries(draft).filter(([, value]) => value !== 'inherit')
+        const mapped = Object.entries(draft.models ?? {}).filter(([, value]) => value !== 'inherit')
         const text = mapped.length === 0
           ? `${label.title}: 全部 inherit`
           : `${label.title}: ${mapped.map(([role, value]) => `${role}=${value}`).join(', ')}`
@@ -116,7 +120,7 @@ window.__ModuleLoader__.load({
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ models: draft }),
+          body: JSON.stringify({ models: draft.models, cliPaths: draft.cliPaths, verificationCli: draft.verificationCli }),
         })
           .then((response) => response.json())
           .then((data) => setSave(data.ok === true ? 'saved' : `error:${JSON.stringify(data)}`))
@@ -137,8 +141,8 @@ window.__ModuleLoader__.load({
             h('span', null, text),
             h('select', {
               style: select,
-              value: draft[role] ?? 'inherit',
-              onChange: (event) => setDraft({ ...draft, [role]: event.target.value }),
+              value: draft.models?.[role] ?? 'inherit',
+              onChange: (event) => setDraft({ ...draft, models: { ...draft.models, [role]: event.target.value } }),
             }, [
               h('option', { key: 'inherit', value: 'inherit' }, 'inherit（跟随会话）'),
               ...[...groups.entries()].map(([provider, routes]) =>
@@ -152,10 +156,30 @@ window.__ModuleLoader__.load({
         h('div', { style: muted }, `${label.route}: ${(state.routes ?? []).length} 条，${groups.size} 个 provider`),
         (state.acp ?? []).length === 0
           ? null
-          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
-            h('div', { style: muted }, '本地 CLI（ACP 后端，走远程插件，不参与角色模型）'),
-            ...state.acp.map((cli) => h('div', { key: cli.id, style: muted },
-              `${cli.available ? '✓' : '✗'} ${cli.id}  ${cli.command}${cli.available ? ` → ${cli.path}` : '（不在 PATH 中）'}`)),
+          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
+            h('div', { style: muted }, '本地 CLI（ACP 后端）。路径修正填绝对路径，用来补 PATH 里找不到的命令。'),
+            ...state.acp.map((cli) => h('div', { key: cli.id, style: { ...rowStyle, gridTemplateColumns: '150px 1fr' } },
+              h('span', { style: { color: cli.available ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)' } },
+                `${cli.available ? '✓' : '✗'} ${cli.id}`),
+              h('input', {
+                style: select,
+                placeholder: cli.available ? (cli.path ?? '') : `${cli.command} 不在 PATH，填绝对路径`,
+                value: draft.cliPaths?.[cli.id] ?? '',
+                onChange: (event) => setDraft({ ...draft, cliPaths: { ...draft.cliPaths, [cli.id]: event.target.value } }),
+              }),
+            )),
+            h('label', { style: rowStyle },
+              h('span', null, '验证用 CLI'),
+              h('select', {
+                style: select,
+                value: draft.verificationCli ?? '',
+                onChange: (event) => setDraft({ ...draft, verificationCli: event.target.value }),
+              }, [
+                h('option', { key: '', value: '' }, '不用，跟随「验证复核」角色'),
+                ...state.acp.filter((cli) => cli.available).map((cli) =>
+                  h('option', { key: cli.id, value: cli.id }, `${cli.id}（独立评审）`)),
+              ]),
+            ),
           ),
         h('div', { style: muted }, `${label.key}: ${(state.keys ?? []).join(', ') || label.none}`),
         h('div', { style: { display: 'flex', gap: 12, alignItems: 'center' } },
