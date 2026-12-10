@@ -423,18 +423,6 @@ window.__ModuleLoader__.load({
     const AVATAR = '/dsh-pstack/avatar.png'
 
     /**
-     * 土豆姐 in the blank-session mark seat. Same box the shipped mark uses, so
-     * the headline does not move when this plugin is the one rendering it.
-     */
-    function HeroMark() {
-      return h('img', {
-        src: AVATAR,
-        alt: '土豆姐',
-        style: { width: 32, height: 32, borderRadius: 16, objectFit: 'cover', display: 'block' },
-      })
-    }
-
-    /**
      * A waiting chip that rides below the composer while a turn is running.
      *
      * The shell's own status dot is chrome this plugin cannot seat into, so the
@@ -442,9 +430,9 @@ window.__ModuleLoader__.load({
      * size family as the composer controls.
      */
     function WaitingChip(props) {
-      const status = typeof props?.useSessionStatus === 'function' ? props.useSessionStatus() : undefined
-      const sessionId = props?.sessionId
-      const busy = typeof status === 'function' ? ['running', 'waiting', 'streaming'].includes(status(sessionId)) : false
+      const status = typeof props?.useSessionStatus === 'function' ? props.useSessionStatus(props.sessionId) : undefined
+      const phase = typeof status === 'string' ? status : status?.status ?? status?.phase ?? status?.state
+      const busy = ['running', 'waiting', 'streaming', 'thinking'].includes(phase)
       if (!busy) return null
       return h('div', {
         style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
@@ -461,8 +449,6 @@ window.__ModuleLoader__.load({
       inject: ['slots'],
       apply(ctx) {
         const shared = { locale: 'pstack' }
-        ctx.slots.inject('conversation.hero.brand.mark', () =>
-          ctx.slots.register({ name: 'conversation.hero.brand.mark', ...shared, inject: () => ({}) }, HeroMark))
         ctx.slots.inject('conversation.composer.dock', () =>
           ctx.slots.register({ name: 'conversation.composer.dock', id: 'dsh-pstack-waiting', order: 90, ...shared, inject: () => ({}) }, WaitingChip))
         ctx.slots.inject('plugins.row.config', () =>
