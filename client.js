@@ -58,20 +58,20 @@ window.__ModuleLoader__.load({
       divider: { gridColumn: '1 / -1', height: 1, background: 'var(--dsw-alias-border-l1)', margin: '6px 0 2px' },
       sectionTitle: {
         gridColumn: '1 / -1',
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 600,
-        letterSpacing: 0.6,
-        textTransform: 'uppercase',
+        letterSpacing: 0.4,
         color: 'var(--dsw-alias-label-secondary)',
       },
       name: { gridColumn: '1 / span 3', lineHeight: 1.25 },
-      nameSmall: { display: 'block', fontSize: 11, color: 'var(--dsw-alias-label-secondary)', marginTop: 2 },
+      nameSmall: { display: 'block', fontSize: 12, color: 'var(--dsw-alias-label-secondary)', marginTop: 2 },
       muted: { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 },
       field: {
         boxSizing: 'border-box',
         width: '100%',
         height: 32,
-        padding: '0 9px',
+        padding: '0 10px',
+        fontSize: 13,
         background: 'var(--dsw-alias-bg-layer-2)',
         color: 'var(--dsw-alias-label-primary)',
         border: '1px solid var(--dsw-alias-border-l1)',
@@ -85,15 +85,16 @@ window.__ModuleLoader__.load({
       cliPath: { gridColumn: '4 / span 7' },
       cliAction: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end' },
       addName: { gridColumn: '1 / span 3' },
-      addPath: { gridColumn: '4 / span 5' },
-      verdict: { gridColumn: '4 / span 9' },
+      addPath: { gridColumn: '4 / span 7' },
+      addAction: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end' },
+      verdict: { gridColumn: '4 / span 7' },
       actions: { gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 },
       dot: (ok) => ({
         width: 7, height: 7, borderRadius: 4, flexShrink: 0,
         background: ok ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)',
       }),
       badge: {
-        fontSize: 10, lineHeight: '14px', color: 'var(--dsw-alias-label-secondary)',
+        fontSize: 11, lineHeight: '16px', color: 'var(--dsw-alias-label-secondary)',
         border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 4, padding: '0 4px', flexShrink: 0,
       },
       primary: {
@@ -105,7 +106,6 @@ window.__ModuleLoader__.load({
         border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 8, height: 32, padding: '0 12px',
         font: 'inherit', cursor: 'pointer',
       },
-      check: { gridColumn: '4 / span 5', display: 'flex', alignItems: 'center', gap: 6 },
     }
 
     // Inlined: the shell serves this bundle from dsh-app://app, where a
@@ -442,7 +442,7 @@ window.__ModuleLoader__.load({
           ),
         h('button', {
           type: 'button',
-          style: { ...S.ghost, height: 26, marginTop: 'auto' },
+          style: { ...S.ghost, height: 32, marginTop: 'auto' },
           onClick: () => setPoolDialog({ key, label }),
         }, '增加'),
         )
@@ -585,7 +585,7 @@ window.__ModuleLoader__.load({
           h('span', null, '角色'),
           h('button', {
             type: 'button',
-            style: { ...S.ghost, height: 26, padding: '0 10px', fontSize: 12, textTransform: 'none', letterSpacing: 0 },
+            style: { ...S.ghost, height: 32, padding: '0 12px', fontSize: 13, textTransform: 'none', letterSpacing: 0 },
             title: '按模型名推断一次分工，填进表单但不保存',
             disabled: suggesting,
             onClick: async () => {
@@ -612,7 +612,6 @@ window.__ModuleLoader__.load({
           ? null
           : h('div', { style: { gridColumn: '1 / -1', color: 'var(--dsw-alias-state-error-primary)', fontSize: 12 } },
             `发现失败：${discoveryErrors.map((e) => `${e.provider}（${e.message}）`).join('；')}`),
-        h('div', { style: { gridColumn: '1 / span 3' } }),
         ...roleRows.flat(),
         h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '多模型池'),
@@ -698,7 +697,7 @@ window.__ModuleLoader__.load({
         h('div', { style: { ...S.intro, marginBottom: 0 } }, '多模型协作不是默认开着的。默认只有在你于本次会话里打出 /pstack 之后，上面这些角色、模型池和验证用 CLI 才生效；在那之前就是一个模型干活。'),
         h('div', { style: S.name }, h('span', { style: S.muted }, '启用方式')),
         h('select', {
-          style: { ...S.field, gridColumn: '4 / span 9' },
+          style: { ...S.field, ...S.verdict },
           value: draft.collaboration ?? 'gated',
           onChange: (event) => setDraft({ ...draft, collaboration: event.target.value }),
         }, [

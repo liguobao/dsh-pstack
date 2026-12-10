@@ -82,3 +82,4 @@ ts	phase	decision	why	evidence	result
 2026-12-11T08:20:00+08:00	polish	pool columns separated by a rule, models shown as cards at body text size	boxed columns inside a form read as panels, and 12px model names were smaller than the copy beside them	client.js:poolColumn	PASS
 2026-12-11T08:30:00+08:00	polish	the pool card action is the word 删除 in secondary colour, not a red cross	operator asked for a label instead of a red glyph	client.js:poolColumn	PASS
 2026-12-11T08:40:00+08:00	polish	the pool row is select height with a red delete block on its right	operator asked for a red block at the same height as the selects above	client.js:poolColumn	PASS
+2026-12-11T08:55:00+08:00	polish	audited the card against one twelve-column grid and one type scale	the CLI add row measured 1-3/4-8 instead of 1-3/4-10/11-12, and sizes ranged over 10-15px with three button heights	client.js:S	PASS
