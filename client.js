@@ -408,24 +408,32 @@ window.__ModuleLoader__.load({
               const at = entry.indexOf('@')
               const route = at === -1 ? entry : entry.slice(0, at)
               const effort = at === -1 ? '' : entry.slice(at + 1)
+              // one row per model, the same height as a select, with the remove
+              // action as a red block closing the row rather than a glyph inside it
               return h('div', {
                 key: entry,
                 style: {
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
-                  fontSize: 13, padding: '5px 8px', borderRadius: 8,
-                  background: 'var(--dsw-alias-bg-layer-2)',
-                  border: '1px solid var(--dsw-alias-border-l1)',
+                  display: 'flex', alignItems: 'stretch', height: 32, overflow: 'hidden',
+                  borderRadius: 8, background: 'var(--dsw-alias-bg-layer-2)',
+                  border: '1px solid var(--dsw-alias-border-l1)', boxSizing: 'border-box',
+                },
+              },
+              h('span', {
+                style: {
+                  flex: 1, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0,
+                  padding: '0 8px 0 10px', fontSize: 13,
                 },
               },
               h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, route),
               effort === '' ? null : h('span', { style: { ...S.muted, fontSize: 12 } }, effort),
+              ),
               h('button', {
                 type: 'button',
                 title: '从该池移除',
                 style: {
-                  border: 0, background: 'transparent', cursor: 'pointer', font: 'inherit',
-                  color: 'var(--dsw-alias-label-secondary)', padding: 0, lineHeight: 1,
-                  fontSize: 13, whiteSpace: 'nowrap',
+                  border: 0, cursor: 'pointer', font: 'inherit', fontSize: 13, whiteSpace: 'nowrap',
+                  padding: '0 10px', color: 'var(--dsw-alias-bg-base)',
+                  background: 'var(--dsw-alias-state-error-primary)',
                 },
                 onClick: () => remove(entry),
               }, '删除'),
