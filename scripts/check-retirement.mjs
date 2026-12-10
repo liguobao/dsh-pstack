@@ -342,7 +342,10 @@ for (const entry of entries) {
   for (const file of routed) {
     const text = readFileSync(file, 'utf8')
     const rel = file.slice(REPO.length + 1)
-    if (pathPattern.test(text)) errors.push(`${at}: ${rel} still routes to ${skill}`)
+    // Collapse `.` path segments first: `../x/./SKILL.md` and `./x` reach the
+    // same file as the plain forms.
+    const normalized = text.replace(/\/\.\//g, '/').replace(/(^|[\s([])\.\//g, '$1')
+    if (pathPattern.test(normalized)) errors.push(`${at}: ${rel} still routes to ${skill}`)
   }
   }
 
