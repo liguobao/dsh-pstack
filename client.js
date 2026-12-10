@@ -24,6 +24,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
 
     const ROUTE = '/api/dsh-pstack/config'
+    const BASE = '/api/dsh-pstack'
 
     const ROLES = [
       { key: 'code', label: '写代码', hint: '改代码与结构', shape: 'single' },
@@ -266,7 +267,7 @@ window.__ModuleLoader__.load({
         if (Array.isArray(annotated) && annotated.length > 0) return annotated
         if (effortCache[route] !== undefined) return effortCache[route]
         setEffortCache((cache) => ({ ...cache, [route]: [] }))
-        fetch(`${ROUTE}/efforts?route=${encodeURIComponent(route)}`, { credentials: 'same-origin' })
+        fetch(`${BASE}/efforts?route=${encodeURIComponent(route)}`, { credentials: 'same-origin' })
           .then((r) => r.json())
           .then((data) => setEffortCache((cache) => ({ ...cache, [route]: data.efforts ?? [] })))
           .catch(() => setEffortCache((cache) => ({ ...cache, [route]: [] })))
