@@ -157,17 +157,22 @@ window.__ModuleLoader__.load({
         (state.acp ?? []).length === 0
           ? null
           : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
-            h('div', { style: muted }, '本地 CLI（ACP 后端）。路径修正填绝对路径，用来补 PATH 里找不到的命令。'),
-            ...state.acp.map((cli) => h('div', { key: cli.id, style: { ...rowStyle, gridTemplateColumns: '150px 1fr' } },
-              h('span', { style: { color: cli.available ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)' } },
-                `${cli.available ? '✓' : '✗'} ${cli.id}`),
-              h('input', {
-                style: select,
-                placeholder: cli.available ? (cli.path ?? '') : `${cli.command} 不在 PATH，填绝对路径`,
-                value: draft.cliPaths?.[cli.id] ?? '',
-                onChange: (event) => setDraft({ ...draft, cliPaths: { ...draft.cliPaths, [cli.id]: event.target.value } }),
-              }),
-            )),
+            h('div', { style: muted }, '本地 CLI（ACP 后端，来自 ds-harness-remote 的配置）。标「未安装」的是配置里有、机器上没有的，忽略即可；要用就填绝对路径。'),
+            ...[...state.acp]
+              .sort((a, b) => Number(b.available) - Number(a.available))
+              .map((cli) => h('div', { key: cli.id, style: { ...rowStyle, gridTemplateColumns: '170px 1fr' } },
+                h('span', {
+                  style: {
+                    color: cli.available ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-label-secondary)',
+                  },
+                }, cli.available ? `✓ ${cli.id}` : `○ ${cli.id} 未安装`),
+                h('input', {
+                  style: select,
+                  placeholder: cli.available ? (cli.path ?? '') : '忽略即可，要用再填绝对路径',
+                  value: draft.cliPaths?.[cli.id] ?? '',
+                  onChange: (event) => setDraft({ ...draft, cliPaths: { ...draft.cliPaths, [cli.id]: event.target.value } }),
+                }),
+              )),
             h('label', { style: rowStyle },
               h('span', null, '验证用 CLI'),
               h('select', {
