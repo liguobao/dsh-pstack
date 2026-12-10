@@ -41,3 +41,4 @@ ts	phase	decision	why	evidence	result
 2026-12-10T18:05:00+08:00	retirement	closed sibling-route and slash-command route bypasses	Cursor and Codex both reproduced routes that do not carry the skills/ segment	assets/references/retirement.md:1	PASS
 2026-12-10T18:15:00+08:00	retirement	required finite tolerance and veto so an infinite threshold cannot disable the veto	Codex reproduced 1e400 passing the numeric check	assets/references/retirement.md:1	PASS
 2026-12-10T18:30:00+08:00	retirement	match the slash-command form in the route scan	Codex reproduced a code span written as a command instead of a bare name	assets/references/retirement.md:1	PASS
+2026-12-10T18:45:00+08:00	retirement	allow padding inside a code span when scanning routes	Markdown trims one space, so a padded span still renders as a command	assets/references/retirement.md:1	PASS
