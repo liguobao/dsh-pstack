@@ -105,3 +105,34 @@ proves behaviour.
   persona-prefixed sub-presets.** Each was rejected earlier for the same reason:
   the skill is the only carrier of the workflow, and nothing is persisted
   server-side.
+
+## Is their `/pstack` a subagent? No - checked twice
+
+An operator reading the published package concluded that their mode runs inside a
+child agent rather than in the conversation. Codex and Cursor both checked the
+claim independently and both rejected it. Recorded because it sounds plausible and
+is easy to re-derive wrongly.
+
+What actually happens:
+
+- The mode is installed into the **main** session as a system-prompt section every
+  turn: `skills.get('poteto-mode')` then `systemPrompt.section('pstack:poteto-workflow')`
+  (`poteto-toggle.mjs:684`, `:691`). `potetoWorkflowApplies` (`:507`) explicitly
+  excludes sessions whose origin is `subagent`.
+- Their implementation child is told to **re-read the same file from disk** by
+  absolute path (`subagent.mjs:303`), because that preset's skill catalogue hides
+  the skill. That re-read is the impression of "the mode runs in the child".
+- The preset rows the operator noticed (`cordis.patch.yml:53`, `:94`, `:151`) only
+  call `agentPresets.register` (`preset.mjs:89`); registering a preset starts
+  nothing.
+
+So the workflow sits in the main session, and the child gets a second copy of it.
+The child earns its keep for other reasons: a curated tool inventory, a real
+sandbox (`setSandboxMode` plus `write: false`, `cordis.patch.yml:169`), and a
+delegation wrapper that refuses unpaired routes before a process starts.
+
+What we take from it is one line of our own skill: a child that reads the packaged
+`SKILL.md` sees no Active settings, because our settings are rendered into the body
+at read time. The brief has to carry them. Also recorded: a thin dispatcher that
+moves the whole orchestrator into one child is possible, but it hands the playbook
+to a session the human is not watching, so it is not a gain here.
