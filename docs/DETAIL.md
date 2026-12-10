@@ -10,6 +10,10 @@ Ported from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Laur
 - **Playbooks and principles are files.** They live under `assets/` and are read by path when a step needs them.
 - **One mode orchestrates the rest.** `pstack-mode` carries the non-negotiables, routes to a playbook, and names the skill for each step.
 
+# Modes
+
+The mode answers to `/pstack`, `/poteto-mode`, and `/pstack-mode`. The bundle also adds an agent mode named 土豆姐模式 to the mode selector: the standard tool set with the pstack discipline in the persona, so the discipline is on without invoking a command.
+
 # Usage
 
 ```
@@ -30,6 +34,11 @@ The plugin page carries four fields, and each one changes what the provider serv
 | Auto-invoke | off | Lets the model select the mode without the human typing it. On, the mode description enters the model catalog every turn. |
 | Decision log | `decisions.tsv` | The path long and unattended runs write their decision rows to. |
 | Verification bar | standard | `strict` requires pasted command output before any completion claim; a claim without output is reported as NOT VERIFIED. |
+| Roles | inherit | Four roles — code, judgment, verification, fan-out — each a dropdown of the model routes this machine reports. `inherit` follows the session. |
+
+The roles dropdown is built from what the host already knows: `~/.dsh/settings.yaml`, `.settings.yaml.imported`, and the profile's own settings file supply the routes, and `~/.dsh/.credentials.yaml` supplies the credential names. Values are never read, only names. If no route is found, the field falls back to free text.
+
+The chosen roles are appended to the mode body, so the agent reads which model each step uses instead of guessing.
 
 The provider appends the active values to the mode body, so the model reads the configured settings instead of assuming defaults. Saving a field reloads the plugin.
 

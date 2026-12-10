@@ -10,6 +10,7 @@
  */
 
 import { readFile } from 'node:fs/promises'
+import { detectModels } from './lib/detect-models.mjs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -28,6 +29,16 @@ const REGISTRY_FILE = new URL('./assets/registry.json', import.meta.url)
 
 /** The skill whose body is the mode, and the command name it must answer to. */
 const MODE_SKILL = 'pstack'
+
+/** What this machine reports: model routes, credential names, and where that came from. */
+const DETECTED = detectModels()
+
+const ROLES = [
+  ['code', '写代码与改结构'],
+  ['judgment', '判断、评审与文档'],
+  ['verification', '验证与复核，必须与作者不同'],
+  ['fanout', '扇出与批量任务'],
+]
 
 const DEFAULTS = {
   aliases: 'pstack-mode,poteto-mode',
@@ -90,6 +101,25 @@ export const Config = schema === undefined
       .string()
       .default(DEFAULTS.decisionLog)
       .description('决策日志路径。长任务与无人值守运行时，模式按这个路径写 decisions.tsv。'),
+    models: schema
+      .object(
+        Object.fromEntries(
+          ROLES.map(([role, label]) => [
+            role,
+            (DETECTED.routes.length === 0
+              ? schema.string()
+              : schema.union([...DETECTED.routes.map((route) => schema.const(route)), schema.const('inherit')])
+            )
+              .default('inherit')
+              .description(`${label}。可选：${['inherit', ...DETECTED.routes].join(' / ')}`),
+          ]),
+        ),
+      )
+      .description(
+        DETECTED.routes.length === 0
+          ? '这台机器上没有检测到模型路由，全部继承父会话。'
+          : `检测到的模型路由：${DETECTED.routes.join('、')}。已配置的密钥：${DETECTED.keys.join('、') || '(无)'}。每个角色选一个，inherit 表示跟随父会话。`,
+      ),
     verificationBar: schema
       .union([schema.const('standard'), schema.const('strict')])
       .default(DEFAULTS.verificationBar)
@@ -120,6 +150,12 @@ function normalizeConfig(config) {
       ? merged.decisionLog.trim()
       : DEFAULTS.decisionLog,
     verificationBar: merged.verificationBar === 'strict' ? 'strict' : 'standard',
+    models: Object.fromEntries(
+      ROLES.map(([role]) => {
+        const value = merged.models?.[role]
+        return [role, typeof value === 'string' && value !== '' ? value : 'inherit']
+      }),
+    ),
   }
 }
 
@@ -139,6 +175,13 @@ function renderSettings(settings) {
   }
   lines.push('- Auto-invoke: ' + (settings.autoInvoke ? 'on. This mode may be selected without the human typing it.' : 'off. The human starts it by name.'))
   lines.push('- Model setup: none required. Delegate models inherit; run `/setup-pstack` only to pin a role to a specific slug.')
+  if (settings.models !== undefined) {
+    const chosen = ROLES.map(([role, label]) => `${label} → \`${settings.models[role] ?? 'inherit'}\``).join('; ')
+    lines.push(`- Roles: ${chosen}.`)
+  }
+  if (DETECTED.routes.length > 0) {
+    lines.push(`- Routes this host reports: ${DETECTED.routes.map((r) => `\`${r}\``).join(', ')}. Keys configured: ${DETECTED.keys.join(', ') || 'none'}.`)
+  }
   lines.push('')
   return lines.join('\n')
 }
