@@ -17,7 +17,7 @@
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -335,18 +335,36 @@ for (const entry of entries) {
   // Matches skills/<name> with or without a trailing slash, and relative forms
   // such as ../skills/<name>/SKILL.md. A bare word boundary avoids matching a
   // different skill whose name merely starts the same way.
-  // Any of: skills/<name>, a sibling ../<name>/SKILL.md, or the name in a code
-  // span. The sibling form is how one skill links another, and it never carries
-  // the literal `skills/` segment.
-  const pathPattern = new RegExp(`skills/${skill}(?![\\w-])|${skill}/SKILL\\.md(?![\\w-])|\`\\s*/?\\s*${skill}\\s*\``)
+  // A route is any reference the model could follow: a markdown link target, a
+  // code span, or prose naming the path. Link targets are resolved against the
+  // file that holds them, so ../x/./SKILL.md, //, and other spellings of the
+  // same path all land on the same answer.
+  const skillDir = join(ASSETS, 'skills', skill) + '/'
+  const commandForms = new Set([skill, `/${skill}`])
   for (const file of routed) {
     const text = readFileSync(file, 'utf8')
     const rel = file.slice(REPO.length + 1)
-    // Collapse `.` path segments first: `../x/./SKILL.md` and `./x` reach the
-    // same file as the plain forms.
-    let normalized = text.replace(/(^|[\s([])\.\//g, '$1')
-    while (/\/\.\//.test(normalized)) normalized = normalized.replace(/\/\.\//g, '/')
-    if (pathPattern.test(normalized)) errors.push(`${at}: ${rel} still routes to ${skill}`)
+    let hit = false
+
+    for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+      const target = match[1].split('#')[0]
+      if (target === '' || /^[a-z]+:/i.test(target)) continue
+      const resolved = resolvePath(dirname(file), target)
+      if (resolved.startsWith(skillDir) || resolved === join(ASSETS, 'skills', skill)) hit = true
+    }
+
+    for (const match of text.matchAll(/`([^`]+)`/g)) {
+      const span = match[1].trim()
+      if (commandForms.has(span)) hit = true
+      if (span.includes('/') && !/^[a-z]+:/i.test(span)) {
+        const resolved = resolvePath(dirname(file), span)
+        if (resolved.startsWith(skillDir)) hit = true
+      }
+    }
+
+    if (new RegExp(`(^|[\\s(\`])skills/${skill}(?![\\w-])`).test(text)) hit = true
+
+    if (hit) errors.push(`${at}: ${rel} still routes to ${skill}`)
   }
   }
 
