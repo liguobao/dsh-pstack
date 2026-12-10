@@ -59,3 +59,4 @@ ts	phase	decision	why	evidence	result
 2026-12-11T01:05:00+08:00	regression	client.js had been truncated, so apply threw ReferenceError	a python replace ate the SettingsCard body; the card, the mark and every registration vanished	scripts/../client.js	PASS
 2026-12-11T01:40:00+08:00	feature	the mode mark appears on typing /pstack, not only on the preset	user expects the declaration to be the signal, and preset-only detection showed nothing	client.js:readTyped	PASS
 2026-12-11T02:00:00+08:00	decision	removed the poteto preset; /pstack is the only entry	the preset was 41 copied plugin rows and 139 lines for three sentences of persona, and the default preset is already cordis	cordis.patch.yml:11	PASS
+2026-12-11T02:20:00+08:00	bugfix	the draft stores a slash command behind U+FFFC so the mark never matched	typing /pstack showed nothing because the draft began with a reference marker	client.js:readTyped	PASS

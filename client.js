@@ -109,12 +109,20 @@ window.__ModuleLoader__.load({
 
     const MODE_COMMAND = 'pstack'
 
-    /** The composer's current text, so typing /pstack shows the mark at once. */
+    /**
+     * The composer's current draft, so typing /pstack shows the mark at once.
+     *
+     * The draft holds a reference's display text behind an object-replacement
+     * marker (U+FFFC), so a slash command arrives as "￼pstack" rather than
+     * "/pstack" - the marker is stripped before matching, and the leading slash
+     * is optional because the marker already stands for it inside the draft.
+     */
     function readTyped(props) {
       try {
-        const input = props.useInput ? props.useInput((state) => state) : undefined
-        const text = input?.text ?? input?.value ?? input?.draft ?? input?.content ?? ''
-        return typeof text === 'string' && text.trim().toLowerCase().startsWith(`/${MODE_COMMAND}`)
+        const picked = props.useInput ? props.useInput((state) => state?.draft) : undefined
+        const raw = typeof picked === 'string' ? picked : picked?.draft ?? picked?.text ?? ''
+        const text = String(raw).replace(/\uFFFC/g, '').trim().toLowerCase()
+        return text === MODE_COMMAND || text.startsWith(`/${MODE_COMMAND}`) || text.startsWith(`${MODE_COMMAND} `)
       } catch {
         return false
       }
