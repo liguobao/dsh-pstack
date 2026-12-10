@@ -384,8 +384,8 @@ window.__ModuleLoader__.load({
           h('div', { key: `${key}-add`, style: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end' } },
             h('button', { type: 'button', style: S.ghost, onClick: add }, '添加'),
           ),
-          ...parts.map((route) => h('div', { key: `${key}-${route}`, style: { gridColumn: '1 / span 10', display: 'flex', alignItems: 'center', gap: 8, ...S.muted } },
-            h('span', null, route),
+          ...parts.map((route, index) => h('div', { key: `${key}-${route}`, style: { gridColumn: '1 / span 10', display: 'flex', alignItems: 'center', gap: 8, ...S.muted, paddingLeft: 28 } },
+            h('span', { style: { opacity: 0.7 } }, index === 0 ? '↳ 池内路由' : ''),
             h('button', {
               type: 'button',
               style: { ...S.ghost, height: 24, padding: '0 8px' },
