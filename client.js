@@ -108,29 +108,19 @@ window.__ModuleLoader__.load({
     const PRESET = 'poteto'
 
     /**
-     * Reads the current session's agent preset, tolerating the shapes the client
-     * snapshot may use. Anything unknown reads as empty, so the mark never
-     * appears on a session this plugin cannot identify.
+     * The preset this session runs, read the way the header label reads it:
+     * `useSessions` selects out of the session list, keyed by this session's id.
+     * Returns empty when the session records no preset, which renders nothing.
      */
     function readPreset(props) {
       try {
-        const snapshot = typeof props?.useSession === 'function' ? props.useSession((value) => value) : undefined
-        const candidate = snapshot?.agentPreset ?? snapshot?.preset ?? snapshot?.agentPresetId ??
-          snapshot?.meta?.agentPreset ?? snapshot?.session?.agentPreset
-        const id = typeof candidate === 'string' ? candidate : candidate?.id
-        return typeof id === 'string' ? id : ''
+        const preset = props.useSessions((state) => state?.byId?.[props.sessionId]?.agentPreset)
+        return typeof preset === 'string' ? preset : ''
       } catch {
         return ''
       }
     }
 
-    /**
-     * 土豆姐 beside the composer, only in a 土豆姐模式 session.
-     *
-     * This is a mode marker, not a spinner: it says which of the two behaviours
-     * this conversation runs under, and disappears without a word when the
-     * session is an ordinary single-model one.
-     */
     function ModeMark(props) {
       if (readPreset(props) !== PRESET) return null
       return h('div', {
