@@ -602,7 +602,7 @@ window.__ModuleLoader__.load({
         alt: busy ? '多模型协作进行中' : '多模型协作已开启',
         style: { width: 18, height: 18, borderRadius: '50%', objectFit: 'cover', display: 'block' },
       }),
-      busy ? '协作中' : '/pstack')
+      busy ? '协作中' : '空闲中')
     }
 
     const inject = ['slots']
