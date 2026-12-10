@@ -51,11 +51,19 @@ One object in `assets/retirements.json`, plus an obligation register at `docs/re
   "scope": "partial",
   "approver": "someone other than the author where possible",
   "obligations": [
-    { "claim": "no commented-out code survives a diff", "disposition": "replaced:scripts/check-assets.mjs" },
-    { "claim": "a suppression must name a faulty rule", "disposition": "retained" }
+    { "claim": "no commented-out code survives a diff", "source": "Steps 1-3", "disposition": "replaced:scripts/check-assets.mjs" },
+    { "claim": "a suppression must name a faulty rule", "source": "Step 4", "disposition": "retained" }
+  ],
+  "samples": [
+    { "check": "scripts/check-assets.mjs", "input": "samples/fail.md", "expect": "fail" },
+    { "check": "scripts/check-assets.mjs", "input": "samples/pass.md", "expect": "pass" }
   ]
 }
 ```
+
+An R2 register carries `experiment` with `pinned.model/config/skillRevision/commit`, `tasks` (at least five, one marked `historicalFailure`), `runs` (three per arm per task, each with `score`, `isolated`, `blind`), `tolerance`, `veto`, `verdict`, and `rerun`. An R3 register carries `capability` with `hostVersion`, `pluginVersion`, `missingPrimitive`, `repro`, and `alternatives`.
+
+The checker recomputes the median per task, the mean drop, and the single-task veto. A verdict of `remove` that contradicts its own numbers is refused.
 
 A disposition is one of `replaced:<check path>`, `retained`, `ablated` (R2 only), or `moved:<skill>`. Every obligation the skill ever carried gets one. `scope` is `partial` when the body survives with fewer obligations, `full` when it does not.
 
@@ -70,7 +78,7 @@ A disposition is one of `replaced:<check path>`, `retained`, `ablated` (R2 only)
 5. claims R2 with a placeholder pin, a rerun command that is not `node scripts/…`, or a results artifact that does not exist;
 6. claims R3 without `status: "unrouted"`, `usage: "UNKNOWN"`, and a capability artifact;
 7. claims R4 without every obligation moved to a live skill;
-8. leaves a route: the root `SKILL.md`, a playbook, or another skill still links to `skills/<name>`. Upstream guides and the generated coverage index are exempt, because they record history rather than route work;
+8. leaves a route to a skill it removed from play: the root `SKILL.md`, a playbook, or another skill still links to `skills/<name>` or names it in a code span. A partial retirement keeps its routes, since the skill is still live. Upstream guides and the generated coverage index are exempt, because they record history rather than route work;
 9. has no `retire(<skill>): <gate>` row in `decisions.tsv`, has one that does not end in `PASS`, or one whose evidence does not name the register.
 
 Adding a skill works the other way round: a name that appears in `registry.json` but not in the manifest is treated as a silent change, so the manifest edit rides in the same commit as the skill.

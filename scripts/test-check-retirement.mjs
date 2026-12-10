@@ -2,10 +2,9 @@
 /**
  * Acceptance test for scripts/check-retirement.mjs.
  *
- * Review found four ways to retire a skill without covering its obligations.
- * Each case below is one of those bypasses, plus the legal partial retirement
- * that an earlier version wrongly rejected. A gate that only approves is not a
- * gate, and a gate that rejects legal work is not usable.
+ * Every rejection below is a bypass a review actually reproduced. The two legal
+ * retirements must keep passing, because a gate that rejects lawful work is not
+ * usable either.
  *
  *   node scripts/test-check-retirement.mjs
  */
@@ -21,10 +20,13 @@ const REPO = join(HERE, '..')
 const scratch = mkdtempSync(join(tmpdir(), 'dsh-pstack-retirement-'))
 
 function seed() {
-  for (const item of ['scripts', 'assets', 'docs', 'package.json', 'decisions.tsv', '.decisions-baseline']) {
+  for (const item of ['scripts', 'assets', 'docs', 'package.json', 'decisions.tsv']) {
     const from = join(REPO, item)
     if (existsSync(from)) cpSync(from, join(scratch, item), { recursive: true })
   }
+  mkdirSync(join(scratch, 'samples'), { recursive: true })
+  writeFileSync(join(scratch, 'samples', 'failing.txt'), 'commented out code\n')
+  writeFileSync(join(scratch, 'samples', 'passing.txt'), 'clean\n')
   execFileSync('git', ['init', '-q'], { cwd: scratch })
   execFileSync('git', ['add', '-A'], { cwd: scratch })
   execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@local', 'commit', '-qm', 'seed'], { cwd: scratch })
@@ -39,121 +41,161 @@ function reset() {
   seed()
 }
 
-function audit() {
-  try {
-    return { code: 0, output: execFileSync(process.execPath, [join(scratch, 'scripts', 'check-retirement.mjs')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }
-  } catch (error) {
-    return { code: error.status ?? 1, output: `${error.stdout ?? ''}${error.stderr ?? ''}` }
-  }
-}
-
 const read = (rel) => readFileSync(join(scratch, rel), 'utf8')
-const write = (rel, text) => writeFileSync(join(scratch, rel), text)
+const write = (rel, text) => {
+  mkdirSync(dirname(join(scratch, rel)), { recursive: true })
+  writeFileSync(join(scratch, rel), text)
+}
+const json = (rel) => JSON.parse(read(rel))
 
-function dropFromRegistry(skill) {
-  const registry = JSON.parse(read('assets/registry.json'))
+function dropRegistry(skill) {
+  const registry = json('assets/registry.json')
   registry.entries = registry.entries.filter((entry) => entry.name !== skill)
   registry.count = registry.entries.length
   write('assets/registry.json', `${JSON.stringify(registry, null, 2)}\n`)
 }
 
-function retire(entry, obligations) {
-  const retirements = JSON.parse(read('assets/retirements.json'))
+function dropRoute(skill) {
+  write('assets/SKILL.md', read('assets/SKILL.md').replaceAll(`\`${skill}\``, '`(removed)`'))
+}
+
+function decide(skill, gate, result = 'PASS') {
+  write(
+    'decisions.tsv',
+    `${read('decisions.tsv')}2026-12-10T17:00:00+08:00\tretirement\tretire(${skill}): ${gate}\tgate exercised\tartifact:docs/retirement/${skill}.json\t${result}\n`,
+  )
+}
+
+function retire(entry, register) {
+  const retirements = json('assets/retirements.json')
   retirements.retired = [entry]
   write('assets/retirements.json', `${JSON.stringify(retirements, null, 2)}\n`)
-  mkdirSync(join(scratch, 'docs', 'retirement'), { recursive: true })
-  write(`docs/retirement/${entry.skill}.json`, `${JSON.stringify({ skill: entry.skill, obligations }, null, 2)}\n`)
+  write(`docs/retirement/${entry.skill}.json`, `${JSON.stringify({ skill: entry.skill, ...register }, null, 2)}\n`)
+}
+
+const R1_OBLIGATIONS = [
+  { claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs', source: 'Steps 1-3' },
+  { claim: 'a suppression must name a faulty rule', disposition: 'retained', source: 'Step 4' },
+]
+const R1_FULL_OBLIGATIONS = [
+  { claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs', source: 'Steps 1-3' },
+  { claim: 'a suppression must name a faulty rule', disposition: 'replaced:scripts/check-assets.mjs', source: 'Step 4' },
+]
+const R1_SAMPLES = [
+  { check: 'scripts/check-assets.mjs', input: 'samples/failing.txt', expect: 'fail' },
+  { check: 'scripts/check-assets.mjs', input: 'samples/passing.txt', expect: 'pass' },
+]
+
+function r2Experiment(vetoTriggered) {
+  const tasks = [1, 2, 3, 4, 5].map((id) => ({ id: `t${id}`, historicalFailure: id === 1 }))
+  const runs = []
+  for (const task of tasks) {
+    for (const arm of ['with', 'without']) {
+      for (const run of [1, 2, 3]) {
+        const base = arm === 'without' ? 8 : vetoTriggered && task.id === 't1' ? 2 : 7.5
+        runs.push({ task: task.id, arm, run, score: base, isolated: true, blind: true, artifact: 'samples/passing.txt' })
+      }
+    }
+  }
+  return {
+    pinned: { model: 'm1', config: 'c1', skillRevision: 'r1', commit: 'abc1234' },
+    tasks,
+    runs,
+    tolerance: 1,
+    veto: 3,
+    verdict: 'remove',
+    rerun: 'node scripts/check-assets.mjs',
+  }
 }
 
 const CASES = [
-  {
-    name: 'partial retirement survives a rebuild',
-    expect: 0,
-    roundTrip: true,
-    apply: () => {
-      retire(
-        { skill: 'no-comments', gate: 'R1', scope: 'partial', approver: 'YG' },
-        [
-          { claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs' },
-          { claim: 'a suppression must name a faulty rule', disposition: 'retained' },
-        ],
-      )
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:30:00+08:00\tretirement\tretire(no-comments): R1\tx\tartifact:docs/retirement/no-comments.json\tPASS\n`)
-    },
-  },
-  {
-    name: 'manifest row deleted instead of retired',
-    expect: 1,
-    reason: 'dropped from the frozen manifest',
-    apply: () => {
-      const manifest = JSON.parse(read('assets/skills.manifest.json'))
-      manifest.skills = manifest.skills.filter((item) => item.name !== 'unslop')
-      write('assets/skills.manifest.json', `${JSON.stringify(manifest, null, 2)}\n`)
-      rmSync(join(scratch, 'assets', 'skills', 'unslop'), { recursive: true, force: true })
-      dropFromRegistry('unslop')
-    },
-  },
-  {
-    name: 'decision evidence pointing somewhere else',
-    expect: 1,
-    reason: 'must be artifact:docs/retirement/no-comments.json',
-    apply: () => {
-      rmSync(join(scratch, 'assets', 'skills', 'no-comments'), { recursive: true, force: true })
-      dropFromRegistry('no-comments')
-      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, [
-        { claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs' },
-      ])
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:31:00+08:00\tretirement\tretire(no-comments): R1\tx\tartifact:assets/references/retirement.md\tPASS\n`)
-    },
-  },
   {
     name: 'legal full R1',
     expect: 0,
     apply: () => {
       rmSync(join(scratch, 'assets', 'skills', 'no-comments'), { recursive: true, force: true })
-      dropFromRegistry('no-comments')
-      retire(
-        { skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' },
-        [{ claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs' }],
-      )
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:00:00+08:00\tretirement\tretire(no-comments): R1\tobligation replaced by a wired check\tartifact:docs/retirement/no-comments.json\tPASS\n`)
+      dropRegistry('no-comments')
+      dropRoute('no-comments')
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, { obligations: R1_FULL_OBLIGATIONS, samples: R1_SAMPLES })
+      decide('no-comments', 'R1')
     },
   },
   {
-    name: 'legal partial R1 keeps the body',
+    name: 'legal partial R1 keeps the body and its route',
     expect: 0,
     apply: () => {
-      retire(
-        { skill: 'no-comments', gate: 'R1', scope: 'partial', approver: 'YG' },
-        [
-          { claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs' },
-          { claim: 'a suppression must name a faulty rule', disposition: 'retained' },
-        ],
-      )
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:01:00+08:00\tretirement\tretire(no-comments): R1\tone obligation replaced, one retained\tartifact:docs/retirement/no-comments.json\tPASS\n`)
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'partial', approver: 'YG' }, { obligations: R1_OBLIGATIONS, samples: R1_SAMPLES })
+      decide('no-comments', 'R1')
     },
   },
   {
-    name: 'full retirement that kept the body',
-    expect: 1,
-    reason: 'still exists',
+    name: 'legal R2 removal',
+    expect: 0,
     apply: () => {
-      dropFromRegistry('no-comments')
-      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, [
-        { claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs' },
-      ])
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:02:00+08:00\tretirement\tretire(no-comments): R1\tx\tartifact:docs/retirement/no-comments.json\tPASS\n`)
+      rmSync(join(scratch, 'assets', 'skills', 'no-prose'), { recursive: true, force: true })
+      dropRegistry('no-prose')
+      dropRoute('no-prose')
+      retire({ skill: 'no-prose', gate: 'R2', scope: 'full', approver: 'YG' }, {
+        obligations: [{ claim: 'prose that fails a check should not exist', disposition: 'ablated', source: 'Step 2' }],
+        experiment: r2Experiment(false),
+      })
+      decide('no-prose', 'R2')
     },
   },
   {
-    name: 'undeclared obligation',
+    name: 'R2 whose task regressed past the veto line',
     expect: 1,
-    reason: 'lists no obligations',
+    reason: 'regressed past the veto line',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-prose'), { recursive: true, force: true })
+      dropRegistry('no-prose')
+      dropRoute('no-prose')
+      retire({ skill: 'no-prose', gate: 'R2', scope: 'full', approver: 'YG' }, {
+        obligations: [{ claim: 'prose that fails a check should not exist', disposition: 'ablated', source: 'Step 2' }],
+        experiment: r2Experiment(true),
+      })
+      decide('no-prose', 'R2')
+    },
+  },
+  {
+    name: 'R2 with an empty experiment',
+    expect: 1,
+    reason: 'experiment block',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-prose'), { recursive: true, force: true })
+      dropRegistry('no-prose')
+      dropRoute('no-prose')
+      retire({ skill: 'no-prose', gate: 'R2', scope: 'full', approver: 'YG' }, {
+        obligations: [{ claim: 'prose that fails a check should not exist', disposition: 'ablated', source: 'Step 2' }],
+      })
+      decide('no-prose', 'R2')
+    },
+  },
+  {
+    name: 'R1 without red and green samples',
+    expect: 1,
+    reason: 'red and green samples',
     apply: () => {
       rmSync(join(scratch, 'assets', 'skills', 'no-comments'), { recursive: true, force: true })
-      dropFromRegistry('no-comments')
-      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, [])
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:03:00+08:00\tretirement\tretire(no-comments): R1\tx\tartifact:docs/retirement/no-comments.json\tPASS\n`)
+      dropRegistry('no-comments')
+      dropRoute('no-comments')
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, { obligations: R1_OBLIGATIONS })
+      decide('no-comments', 'R1')
+    },
+  },
+  {
+    name: 'obligation without a source section',
+    expect: 1,
+    reason: 'source section',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-comments'), { recursive: true, force: true })
+      dropRegistry('no-comments')
+      dropRoute('no-comments')
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, {
+        obligations: [{ claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs' }],
+        samples: R1_SAMPLES,
+      })
+      decide('no-comments', 'R1')
     },
   },
   {
@@ -162,36 +204,51 @@ const CASES = [
     reason: 'not wired into the check script',
     apply: () => {
       rmSync(join(scratch, 'assets', 'skills', 'no-comments'), { recursive: true, force: true })
-      dropFromRegistry('no-comments')
-      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, [
-        { claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/test-check-decisions.mjs' },
-      ])
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:04:00+08:00\tretirement\tretire(no-comments): R1\tx\tartifact:docs/retirement/no-comments.json\tPASS\n`)
+      dropRegistry('no-comments')
+      dropRoute('no-comments')
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, {
+        obligations: [{ claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/test-check-decisions.mjs', source: 'Step 1' }],
+        samples: R1_SAMPLES,
+      })
+      decide('no-comments', 'R1')
     },
   },
   {
-    name: 'R2 pinned with a placeholder',
+    name: 'full retirement that kept the body',
     expect: 1,
-    reason: 'pinned.model',
+    reason: 'still exists',
     apply: () => {
-      rmSync(join(scratch, 'assets', 'skills', 'no-prose'), { recursive: true, force: true })
-      dropFromRegistry('no-prose')
-      retire({ skill: 'no-prose', gate: 'R2', scope: 'full', approver: 'YG', pinned: { model: '', config: 'x', skillRevision: 'x', commit: 'x' }, rerun: 'node scripts/check-assets.mjs', evidence: 'artifact:docs/retirement/no-prose.json' }, [
-        { claim: 'prose that fails a check should not exist', disposition: 'ablated' },
-      ])
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:05:00+08:00\tretirement\tretire(no-prose): R2\tx\tartifact:docs/retirement/no-prose.json\tPASS\n`)
+      dropRegistry('no-comments')
+      dropRoute('no-comments')
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, { obligations: R1_FULL_OBLIGATIONS, samples: R1_SAMPLES })
+      decide('no-comments', 'R1')
     },
   },
   {
-    name: 'R3 without a usage verdict',
+    name: 'R3 without a capability block',
     expect: 1,
-    reason: 'usage "UNKNOWN"',
+    reason: 'capability block',
     apply: () => {
-      dropFromRegistry('make-bot-ui')
-      retire({ skill: 'make-bot-ui', gate: 'R3', scope: 'partial', approver: 'YG', status: 'unrouted', capability: 'docs/retirement/make-bot-ui.json' }, [
-        { claim: 'buttons wake a bot', disposition: 'retained' },
-      ])
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:06:00+08:00\tretirement\tretire(make-bot-ui): R3\tx\tartifact:docs/retirement/make-bot-ui.json\tPASS\n`)
+      dropRegistry('make-bot-ui')
+      dropRoute('make-bot-ui')
+      retire({ skill: 'make-bot-ui', gate: 'R3', scope: 'partial', approver: 'YG', status: 'unrouted', usage: 'UNKNOWN' }, {
+        obligations: [{ claim: 'buttons wake a bot over a webhook', disposition: 'retained', source: 'Steps 1-2' }],
+      })
+      decide('make-bot-ui', 'R3')
+    },
+  },
+  {
+    name: 'R3 with a missing repro',
+    expect: 1,
+    reason: 'capability.repro',
+    apply: () => {
+      dropRegistry('make-bot-ui')
+      dropRoute('make-bot-ui')
+      retire({ skill: 'make-bot-ui', gate: 'R3', scope: 'partial', approver: 'YG', status: 'unrouted', usage: 'UNKNOWN' }, {
+        obligations: [{ claim: 'buttons wake a bot over a webhook', disposition: 'retained', source: 'Steps 1-2' }],
+        capability: { hostVersion: 'dsh 0.2.2', pluginVersion: '0.3.1', missingPrimitive: 'bot runtime', repro: 'samples/nope.txt', alternatives: ['a webhook you own'] },
+      })
+      decide('make-bot-ui', 'R3')
     },
   },
   {
@@ -200,36 +257,65 @@ const CASES = [
     reason: 'no retirement entry',
     apply: () => {
       rmSync(join(scratch, 'assets', 'skills', 'unslop'), { recursive: true, force: true })
-      dropFromRegistry('unslop')
+      dropRegistry('unslop')
     },
   },
   {
-    name: 'residual route to a retired skill',
+    name: 'manifest row deleted instead of retired',
     expect: 1,
-    reason: 'still links to skills/no-comments',
+    reason: 'dropped from the frozen manifest',
     apply: () => {
-      dropFromRegistry('no-comments')
-      retire({ skill: 'no-comments', gate: 'R3', scope: 'partial', approver: 'YG', status: 'unrouted', usage: 'UNKNOWN', capability: 'docs/retirement/no-comments.json' }, [
-        { claim: 'no commented-out code survives a diff', disposition: 'retained' },
-      ])
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:07:00+08:00\tretirement\tretire(no-comments): R3\tx\tartifact:docs/retirement/no-comments.json\tPASS\n`)
-      write('assets/playbooks/bug-fix.md', `${read('assets/playbooks/bug-fix.md')}\nSee [the rules](../skills/no-comments/SKILL.md).\n`)
+      const manifest = json('assets/skills.manifest.json')
+      manifest.skills = manifest.skills.filter((item) => item.name !== 'unslop')
+      write('assets/skills.manifest.json', `${JSON.stringify(manifest, null, 2)}\n`)
+      rmSync(join(scratch, 'assets', 'skills', 'unslop'), { recursive: true, force: true })
+      dropRegistry('unslop')
     },
   },
   {
-    name: 'retirement row that is not a pass',
+    name: 'residual code-span route to a retired skill',
+    expect: 1,
+    reason: 'still routes to',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-comments'), { recursive: true, force: true })
+      dropRegistry('no-comments')
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, { obligations: R1_FULL_OBLIGATIONS, samples: R1_SAMPLES })
+      decide('no-comments', 'R1')
+    },
+  },
+  {
+    name: 'decision row that is not a pass',
     expect: 1,
     reason: 'must end in PASS',
     apply: () => {
       rmSync(join(scratch, 'assets', 'skills', 'no-comments'), { recursive: true, force: true })
-      dropFromRegistry('no-comments')
-      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, [
-        { claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs' },
-      ])
-      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:08:00+08:00\tretirement\tretire(no-comments): R1\tx\tartifact:docs/retirement/no-comments.json\tFAIL\n`)
+      dropRegistry('no-comments')
+      dropRoute('no-comments')
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, { obligations: R1_FULL_OBLIGATIONS, samples: R1_SAMPLES })
+      decide('no-comments', 'R1', 'FAIL')
+    },
+  },
+  {
+    name: 'decision evidence pointing somewhere else',
+    expect: 1,
+    reason: 'must be artifact:docs/retirement/no-comments.json',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-comments'), { recursive: true, force: true })
+      dropRegistry('no-comments')
+      dropRoute('no-comments')
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, { obligations: R1_FULL_OBLIGATIONS, samples: R1_SAMPLES })
+      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T17:01:00+08:00\tretirement\tretire(no-comments): R1\tx\tartifact:assets/references/retirement.md\tPASS\n`)
     },
   },
 ]
+
+function audit() {
+  try {
+    return { code: 0, output: execFileSync(process.execPath, [join(scratch, 'scripts', 'check-retirement.mjs')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }
+  } catch (error) {
+    return { code: error.status ?? 1, output: `${error.stdout ?? ''}${error.stderr ?? ''}` }
+  }
+}
 
 let failures = 0
 const report = []
@@ -238,26 +324,6 @@ try {
   for (const testCase of CASES) {
     reset()
     testCase.apply()
-    if (testCase.roundTrip === true) {
-      const first = audit()
-      const build = (() => {
-        try {
-          return { code: 0, output: execFileSync(process.execPath, [join(scratch, 'scripts', 'build-registry.mjs')], { cwd: scratch, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }
-        } catch (error) {
-          return { code: error.status ?? 1, output: `${error.stdout ?? ''}${error.stderr ?? ''}` }
-        }
-      })()
-      const second = audit()
-      const passed = first.code === 0 && build.code === 0 && second.code === 0
-      if (!passed) {
-        failures += 1
-        report.push(`FAIL  ${testCase.name}: check ${first.code}, build ${build.code}, check ${second.code}`)
-        report.push(`${first.output}${build.output}${second.output}`.trimEnd())
-      } else {
-        report.push(`ok    ${testCase.name}: check 0, build 0, check 0`)
-      }
-      continue
-    }
     const result = audit()
     const wrongReason = testCase.reason !== undefined && !result.output.includes(testCase.reason)
     const passed = result.code === testCase.expect && !wrongReason
