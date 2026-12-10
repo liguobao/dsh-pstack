@@ -88,7 +88,7 @@ window.__ModuleLoader__.load({
       addPath: { gridColumn: '4 / span 7' },
       addAction: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end' },
       verdict: { gridColumn: '4 / span 7' },
-      actions: { gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 },
+      actions: { gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 6, marginTop: 8 },
       dot: (ok) => ({
         width: 7, height: 7, borderRadius: 4, flexShrink: 0,
         background: ok ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)',
@@ -726,10 +726,18 @@ window.__ModuleLoader__.load({
 
 
         h('div', { style: S.actions },
-          h('button', { type: 'button', style: S.primary, onClick: commit, disabled: save === 'saving' },
-            save === 'saving' ? '保存中…' : '保存'),
-          save === 'saved' ? h('span', { style: { color: 'var(--dsw-alias-state-success-primary)' } }, '已保存') : null,
-          save.startsWith('error:') ? h('span', { style: { color: 'var(--dsw-alias-state-error-primary)' } }, save.slice(6)) : null,
+          save === 'saved'
+            ? h('div', { style: { color: 'var(--dsw-alias-state-success-primary)', fontSize: 12 } }, '已保存')
+            : null,
+          save.startsWith('error:')
+            ? h('div', { style: { color: 'var(--dsw-alias-state-error-primary)', fontSize: 12 } }, save.slice(6))
+            : null,
+          h('button', {
+            type: 'button',
+            style: { ...S.primary, width: '100%', height: 36 },
+            onClick: commit,
+            disabled: save === 'saving',
+          }, save === 'saving' ? '保存中…' : '保存'),
         ),
       )
     }
