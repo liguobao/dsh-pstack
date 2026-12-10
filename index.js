@@ -9,8 +9,9 @@
  * @module dsh-pstack
  */
 
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { detectModels, detectLocalClis } from './lib/detect-models.mjs'
+import { detectModels, detectLocalClis, scanLocalClis } from './lib/detect-models.mjs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -49,6 +50,7 @@ const DEFAULTS = {
   decisionLog: 'decisions.tsv',
   verificationBar: 'standard',
   verificationCli: '',
+  extraClis: '',
 }
 
 /**
@@ -105,6 +107,10 @@ export const Config = schema === undefined
       .string()
       .default(DEFAULTS.decisionLog)
       .description('决策日志路径。长任务与无人值守运行时，模式按这个路径写 decisions.tsv。'),
+    extraClis: schema
+      .string()
+      .default('')
+      .description('额外添加的本地 CLI，每行 `id=/绝对路径`。扫描到的和 ACP 配置里的不用写进来。'),
     cliPaths: schema
       .object(
         Object.fromEntries(
@@ -167,6 +173,7 @@ function normalizeConfig(config) {
         return [cli.id, typeof value === 'string' ? value.trim() : '']
       }),
     ),
+    extraClis: typeof merged.extraClis === 'string' ? merged.extraClis : '',
     verificationCli: typeof merged.verificationCli === 'string' && LOCAL_CLIS.some((cli) => cli.id === merged.verificationCli)
       ? merged.verificationCli
       : '',
@@ -281,6 +288,30 @@ function createProvider(settings) {
 const ROUTE = '/dsh-pstack'
 
 /**
+ * The CLIs worth showing: what settings configured, what the human added, and
+ * what a scan found. Configured entries win, because their path is a decision.
+ * @param {object} settings - normalized plugin config.
+ * @returns {{ id: string, command?: string, path?: string, available: boolean, source: string }[]}
+ */
+function mergedClis(settings) {
+  const byId = new Map()
+  for (const cli of detectLocalClis({ overrides: settings.cliPaths })) {
+    byId.set(cli.id, { ...cli, source: 'acp' })
+  }
+  for (const line of String(settings.extraClis ?? '').split('\n')) {
+    const [rawId, ...rest] = line.split('=')
+    const id = (rawId ?? '').trim()
+    const path = rest.join('=').trim()
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || path === '' || byId.has(id)) continue
+    byId.set(id, { id, command: path, path, available: existsSync(path), source: 'extra' })
+  }
+  for (const cli of scanLocalClis()) {
+    if (!byId.has(cli.id)) byId.set(cli.id, cli)
+  }
+  return [...byId.values()].sort((a, b) => Number(b.available) - Number(a.available) || a.id.localeCompare(b.id))
+}
+
+/**
  * Every model route this host can actually call, asked of the `llm` service.
  * The settings files only record what was picked; the provider adapters are the
  * authority on what exists.
@@ -341,7 +372,7 @@ function registerConfigRoute(ctx, settings) {
         ok: true,
         routes: await liveRoutes(ctx),
         keys: DETECTED.keys,
-        acp: detectLocalClis({ overrides: settings.cliPaths }),
+        acp: mergedClis(settings),
         config: settings,
       })
       return
@@ -396,9 +427,26 @@ function registerConfigRoute(ctx, settings) {
       patch.cliPaths = paths
     }
 
+    if (body?.extraClis !== undefined) {
+      if (typeof body.extraClis !== 'string') {
+        send(400, { ok: false, reason: 'extraClis must be a string of id=/path lines' })
+        return
+      }
+      const lines = body.extraClis.split('\n').map((line) => line.trim()).filter((line) => line !== '')
+      for (const line of lines) {
+        const [id, ...rest] = line.split('=')
+        if (!/^[a-z0-9][a-z0-9-]*$/.test((id ?? '').trim()) || rest.join('=').trim() === '') {
+          send(400, { ok: false, reason: `extraClis line must be id=/absolute/path, got: ${line}` })
+          return
+        }
+      }
+      patch.extraClis = lines.join('\n')
+    }
+
     if (body?.verificationCli !== undefined) {
       const value = body.verificationCli
-      if (typeof value !== 'string' || (value !== '' && !LOCAL_CLIS.some((cli) => cli.id === value))) {
+      const known = new Set(mergedClis(settings).map((cli) => cli.id))
+      if (typeof value !== 'string' || (value !== '' && !known.has(value))) {
         send(400, { ok: false, reason: `verificationCli: ${String(value)} is not a configured CLI` })
         return
       }
