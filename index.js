@@ -34,6 +34,11 @@ const MODE_SKILL = 'pstack'
 /** What this machine reports: model routes, credential names, and where that came from. */
 const DETECTED = detectModels()
 
+/** When the mode body was last served, and for which skill. The host knows this
+ * even when the browser cannot see the session's state, so it is the reliable
+ * half of "is the mode on". */
+let LAST_SERVED = null
+
 /** Local coding-agent CLIs DSH is configured to drive over ACP. */
 const LOCAL_CLIS = detectLocalClis()
 
@@ -316,6 +321,7 @@ function createProvider(settings) {
         throw new Error(`pstack does not serve a skill named ${String(candidate.name)}`)
       }
       const body = await readFile(known.locator.body, 'utf8')
+      if (known.name === MODE_SKILL) LAST_SERVED = { skill: known.name, at: Date.now() }
       return {
         name: known.name,
         description: known.description,
@@ -485,6 +491,7 @@ function registerConfigRoute(ctx, settings) {
         routes: await liveRoutes(ctx),
         keys: DETECTED.keys,
         acp: mergedClis(settings),
+        served: LAST_SERVED,
 
         config: settings,
       })

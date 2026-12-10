@@ -583,13 +583,28 @@ window.__ModuleLoader__.load({
     }
 
     function ModeMark(props) {
+      // Ask the host once whether it has served the mode body recently. The host
+      // sees the skill being read; the browser often cannot see the session
+      // state at all, which is why typing and local memory alone kept losing it.
+      const [served, setServed] = React.useState(false)
+      React.useEffect(() => {
+        let alive = true
+        fetch(ROUTE)
+          .then((response) => response.json())
+          .then((data) => {
+            const at = data?.served?.at
+            if (alive && typeof at === 'number' && Date.now() - at < 24 * 3600 * 1000) setServed(true)
+          })
+          .catch(() => {})
+        return () => { alive = false }
+      }, [])
       const typed = readTyped(props)
       // Remember the declaration the moment it is typed, so later turns - and a
       // reload - still know this conversation is in the mode.
       React.useEffect(() => {
         if (typed) remember(props)
       }, [typed, props.sessionId])
-      const active = typed || readRemembered(props) || readDeclared(props)
+      const active = served || typed || readRemembered(props) || readDeclared(props)
       if (!active) return null
       const busy = readAlwaysAnimate() || readBusy(props)
       return h('div', {
