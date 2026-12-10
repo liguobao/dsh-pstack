@@ -381,42 +381,55 @@ window.__ModuleLoader__.load({
       // A pool is a column, not a form row: three columns side by side, each one
       // a list of routes with its own add button at the bottom. Adding opens a
       // dialog, because a picker wedged under every column read as noise.
-      const poolColumn = ({ key, label, hint }) => {
+      // Columns are separated by a rule, not boxed: three boxes inside a form read
+      // as three panels to configure rather than three tiers of one setting.
+      const poolColumn = ({ key, label, hint }, index) => {
         const parts = String(draft.pools?.[key] ?? '')
           .split(',').map((part) => part.trim()).filter(Boolean)
-        const remove = (route) => {
-          setDraft({ ...draft, pools: { ...draft.pools, [key]: parts.filter((part) => part !== route).join(',') } })
+        const remove = (entry) => {
+          setDraft({ ...draft, pools: { ...draft.pools, [key]: parts.filter((part) => part !== entry).join(',') } })
         }
         return h('div', {
           key: `${key}-column`,
           style: {
-            display: 'flex', flexDirection: 'column', gap: 8,
-            border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 10, padding: 10,
-            background: 'var(--dsw-alias-bg-layer-2)', minHeight: 132,
+            display: 'flex', flexDirection: 'column', gap: 8, minHeight: 120,
+            padding: index === 0 ? '0 16px 0 0' : '0 16px',
+            borderLeft: index === 0 ? 'none' : '1px solid var(--dsw-alias-border-l1)',
           },
         },
         h('div', null,
-          h('div', { style: { fontWeight: 600 } }, label),
-          h('div', { style: { ...S.muted, fontSize: 11 } }, hint),
+          h('div', { style: { fontWeight: 600, fontSize: 13 } }, label),
+          h('div', { style: { ...S.muted, fontSize: 12 } }, hint),
         ),
         parts.length === 0
-          ? h('div', { style: { ...S.muted, fontSize: 12, padding: '6px 0' } }, '空，回退到会话模型')
-          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
-            ...parts.map((route) => h('div', {
-              key: route,
-              style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, fontSize: 12 },
-            },
-            h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, route),
-            h('button', {
-              type: 'button',
-              title: '移除',
-              style: {
-                border: 0, background: 'transparent', cursor: 'pointer', font: 'inherit',
-                color: 'var(--dsw-alias-state-error-primary)', padding: '0 4px', lineHeight: 1,
+          ? h('div', { style: { ...S.muted, fontSize: 13, padding: '4px 0' } }, '空，回退到会话模型')
+          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
+            ...parts.map((entry) => {
+              const at = entry.indexOf('@')
+              const route = at === -1 ? entry : entry.slice(0, at)
+              const effort = at === -1 ? '' : entry.slice(at + 1)
+              return h('div', {
+                key: entry,
+                style: {
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+                  fontSize: 13, padding: '5px 8px', borderRadius: 8,
+                  background: 'var(--dsw-alias-bg-layer-2)',
+                  border: '1px solid var(--dsw-alias-border-l1)',
+                },
               },
-              onClick: () => remove(route),
-            }, '✕'),
-            )),
+              h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, route),
+              effort === '' ? null : h('span', { style: { ...S.muted, fontSize: 12 } }, effort),
+              h('button', {
+                type: 'button',
+                title: '移除',
+                style: {
+                  border: 0, background: 'transparent', cursor: 'pointer', font: 'inherit',
+                  color: 'var(--dsw-alias-state-error-primary)', padding: '0 2px', lineHeight: 1,
+                },
+                onClick: () => remove(entry),
+              }, '✕'),
+              )
+            }),
           ),
         h('button', {
           type: 'button',
@@ -596,8 +609,8 @@ window.__ModuleLoader__.load({
         h('div', { style: S.sectionTitle }, '多模型池'),
         h('div', { style: { ...S.intro, marginBottom: 0 } },
           '需要多个模型的任务从这里取：方案竞选用强+中各一条（不同厂商），交叉评审用强池（非作者厂商），并行执行用弱池，对抗评审用中池（不同厂商）。池为空就回退到会话模型。'),
-        h('div', { style: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 } },
-          ...POOLS.map(poolColumn),
+        h('div', { style: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' } },
+          ...POOLS.map((pool, index) => poolColumn(pool, index)),
         ),
         poolDialogView,
 
