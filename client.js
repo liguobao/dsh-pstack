@@ -88,6 +88,7 @@ window.__ModuleLoader__.load({
       addPath: { gridColumn: '4 / span 7' },
       addAction: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end' },
       verdict: { gridColumn: '4 / span 7' },
+      wide: { gridColumn: '4 / -1' },
       actions: { gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 6, marginTop: 8 },
       dot: (ok) => ({
         width: 7, height: 7, borderRadius: 4, flexShrink: 0,
@@ -716,7 +717,7 @@ window.__ModuleLoader__.load({
         h('div', { style: { ...S.intro, marginBottom: 0 } }, '多模型协作不是默认开着的。默认只有在你于本次会话里打出 /pstack 之后，上面这些角色、模型池和验证用 CLI 才生效；在那之前就是一个模型干活。'),
         h('div', { style: S.name }, h('span', { style: S.muted }, '启用方式')),
         h('select', {
-          style: { ...S.field, ...S.verdict },
+          style: { ...S.field, ...S.wide },
           value: draft.collaboration ?? 'gated',
           onChange: (event) => setDraft({ ...draft, collaboration: event.target.value }),
         }, [
