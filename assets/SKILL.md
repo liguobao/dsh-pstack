@@ -25,6 +25,10 @@ Everything else lives in the asset directory this skill reports as its resource 
 | Decision log | `<resourceBase>/references/decision-log.md` |
 | Guides | `<resourceBase>/guides/README.md` |
 
+## Defaults
+
+Nothing here needs configuring first. Delegates inherit this session's model, subagent fan-out uses `subagent` until it is wide enough for `workflow`, and the decision log is `decisions.tsv`. `/setup-pstack` exists only to pin a role to a specific model slug, so skip it unless the human asks for that.
+
 Read a playbook before working its steps. Read a skill body before routing to it. Never guess either from its title.
 
 ## Start every task
@@ -80,7 +84,7 @@ Route to one when its trigger fires. Each is a full body at `<resourceBase>/skil
 
 **Communicate**
 
-`bro` — restate the last message in plain human language. `ketchup` — what changed in this chat since the human last spoke. `ketchup-video` — the same catch-up as a short video. `poteto-help` — which skill or playbook fits. `setup-pstack` — pick models per role. `automate-me` — draft a personal `-mode` skill from how the human actually works.
+`bro` — restate the last message in plain human language. `ketchup` — what changed in this chat since the human last spoke. `ketchup-video` — the same catch-up as a short video. `poteto-help` — which skill or playbook fits. `setup-pstack` — optional; pin a role to a model slug. `automate-me` — draft a personal `-mode` skill from how the human actually works.
 
 **Reuse**
 

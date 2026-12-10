@@ -30,7 +30,7 @@ const REGISTRY_FILE = new URL('./assets/registry.json', import.meta.url)
 const MODE_SKILL = 'pstack'
 
 const DEFAULTS = {
-  alias: 'pstack-mode',
+  aliases: 'pstack-mode,poteto-mode',
   autoInvoke: false,
   decisionLog: 'decisions.tsv',
   verificationBar: 'standard',
@@ -78,10 +78,10 @@ const schema = await loadSchema()
 export const Config = schema === undefined
   ? undefined
   : schema.object({
-    alias: schema
+    aliases: schema
       .string()
-      .default(DEFAULTS.alias)
-      .description('备用指令名，与 /pstack 等价。留空则只保留 /pstack。修改后重载插件生效。'),
+      .default(DEFAULTS.aliases)
+      .description('备用指令名，逗号分隔，与 /pstack 等价。默认 pstack-mode,poteto-mode。留空则只保留 /pstack。'),
     autoInvoke: schema
       .boolean()
       .default(DEFAULTS.autoInvoke)
@@ -108,8 +108,13 @@ async function loadRegistry() {
 
 function normalizeConfig(config) {
   const merged = { ...DEFAULTS, ...(config ?? {}) }
+  // `alias` was the single-name field before the aliases list existed.
+  const rawAliases = typeof merged.aliases === 'string' ? merged.aliases : String(merged.alias ?? DEFAULTS.aliases)
   return {
-    alias: typeof merged.alias === 'string' ? merged.alias.trim() : DEFAULTS.alias,
+    aliases: rawAliases
+      .split(',')
+      .map((name) => name.trim())
+      .filter((name) => name !== '' && name !== MODE_SKILL),
     autoInvoke: merged.autoInvoke === true,
     decisionLog: typeof merged.decisionLog === 'string' && merged.decisionLog.trim() !== ''
       ? merged.decisionLog.trim()
@@ -124,7 +129,7 @@ function renderSettings(settings) {
     '',
     '## Active settings',
     '',
-    `- Command: \`/${MODE_SKILL}\`${settings.alias === '' ? '' : ` (also \`/${settings.alias}\`)`}.`,
+    `- Command: \`/${MODE_SKILL}\`${settings.aliases.length === 0 ? '' : ` (also ${settings.aliases.map((a) => `\`/${a}\``).join(', ')})`}.`,
     `- Decision log: \`${settings.decisionLog}\`. One row per decision, append only.`,
   ]
   if (settings.verificationBar === 'strict') {
@@ -133,6 +138,7 @@ function renderSettings(settings) {
     lines.push('- Verification bar: standard. State what you ran and what it showed.')
   }
   lines.push('- Auto-invoke: ' + (settings.autoInvoke ? 'on. This mode may be selected without the human typing it.' : 'off. The human starts it by name.'))
+  lines.push('- Model setup: none required. Delegate models inherit; run `/setup-pstack` only to pin a role to a specific slug.')
   lines.push('')
   return lines.join('\n')
 }
@@ -160,14 +166,11 @@ function buildCandidates(entries, settings) {
     })
   }
 
-  if (settings.alias !== '' && settings.alias !== MODE_SKILL && !byName.has(settings.alias)) {
-    const mode = byName.get(MODE_SKILL)
-    if (mode !== undefined) {
-      byName.set(settings.alias, {
-        ...mode,
-        name: settings.alias,
-        locator: { ...mode.locator, name: settings.alias },
-      })
+  const mode = byName.get(MODE_SKILL)
+  if (mode !== undefined) {
+    for (const alias of settings.aliases) {
+      if (byName.has(alias)) continue
+      byName.set(alias, { ...mode, name: alias, locator: { ...mode.locator, name: alias } })
     }
   }
 

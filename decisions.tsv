@@ -48,3 +48,4 @@ ts	phase	decision	why	evidence	result
 2026-12-10T19:50:00+08:00	scope	withdrew the retirement protocol and kept the repository as the spec	The user ruled that the upstream repo, not the author posts, decides what to port	assets/SKILL.md:1	PASS
 2026-12-10T20:20:00+08:00	fidelity	ported the upstream scripts and rebuilt the comparison as a full tree walk	Codex found the scripts directory and a reference file missing, and the earlier report only covered selected entries	docs/FIDELITY.md:1	PASS
 2026-12-10T20:40:00+08:00	fidelity	restored upstream guide text, ported the harness doc, and reverted the altered example rows	Cursor found the guides rewritten and the log examples changed away from upstream	docs/FIDELITY.md:1	PASS
+2026-12-10T20:55:00+08:00	mode	added poteto-mode as a second command and stated that no setup is required	The user wants the mode usable without running setup-pstack first	index.js aliases + SKILL.md Defaults	PASS

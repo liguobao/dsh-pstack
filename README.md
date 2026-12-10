@@ -26,7 +26,7 @@ Or as a linked package in a profile:
 
 The plugin page carries four fields, and saving one reloads the plugin:
 
-- **Alias** — a second command name for the mode. Default `pstack-mode`; empty it to keep only `/pstack`.
+- **Aliases** — comma-separated extra command names. Default `pstack-mode,poteto-mode`; empty it to keep only `/pstack`.
 - **Auto-invoke** — let the model select the mode without the human typing it. Off by default, because on costs one catalog line per turn.
 - **Decision log** — where long and unattended runs write their decision rows. Default `decisions.tsv`.
 - **Verification bar** — `standard` or `strict`. Strict refuses a completion claim that arrives without pasted command output.

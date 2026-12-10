@@ -26,7 +26,7 @@ plugin_manager install_bundle target=/Users/zhaozian/code/dsh-plugin/dsh-pstack
 
 插件页有四个字段，保存任一字段都会重载插件：
 
-- **别名** —— 模式的第二个指令名。默认 `pstack-mode`，清空后只保留 `/pstack`。
+- **别名** —— 逗号分隔的附加指令名。默认 `pstack-mode,poteto-mode`，清空后只保留 `/pstack`。
 - **允许模型自动调用** —— 打开后模型可以不经人点名选中该模式。默认关，因为打开会让模式说明每轮占一行 catalog。
 - **决策日志路径** —— 长任务与无人值守运行写决策行的位置，默认 `decisions.tsv`。
 - **验证门槛** —— `standard` 或 `strict`。strict 下，没有命令输出的「完成」声明一律按未验证处理。

@@ -169,10 +169,11 @@ What this bundle contains, and how faithfully each file behaves on DeepSeek Harn
 | [`09-make-it-yours.md`](../guides/09-make-it-yours.md) | as-is | No Cursor-specific instruction. |
 | [`10-recipes-and-pitfalls.md`](../guides/10-recipes-and-pitfalls.md) | as-is | No Cursor-specific instruction. |
 | [`README.md`](../guides/README.md) | as-is | No Cursor-specific instruction. |
+| [`harness/claude-code.md`](../guides/harness/claude-code.md) | as-is | No Cursor-specific instruction. |
 
 ## Totals
 
-- as-is: 93
+- as-is: 94
 - rewritten: 14
 - substitute: 15
 - preserved (not wired): 11

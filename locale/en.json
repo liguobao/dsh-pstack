@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "pstack",
-    "description": "Full pstack port: the /pstack command, 60 skills, 22 playbooks, 24 principles, and a settings page for the mode.",
+    "description": "Full pstack port: /pstack and /poteto-mode, 60 skills, 22 playbooks, no setup required.",
     "detail": "docs/DETAIL.md"
   }
 }
