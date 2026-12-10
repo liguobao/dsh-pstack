@@ -1,7 +1,7 @@
 {
   "version": 2,
   "generatedBy": "scripts/build-registry.mjs",
-  "count": 60,
+  "count": 61,
   "entries": [
     {
       "name": "pstack",
@@ -207,6 +207,15 @@
       "group": "skill",
       "body": "skills/poteto-help/SKILL.md",
       "resourceBase": "skills/poteto-help/",
+      "modelInvocable": false,
+      "userInvocable": true
+    },
+    {
+      "name": "pstack-off",
+      "description": "Leave pstack mode. The discipline, gates and delegation habits stop applying from the next request on. Use when the work no longer needs reproduction, verification evidence or a decision trail.",
+      "group": "skill",
+      "body": "skills/pstack-off/SKILL.md",
+      "resourceBase": "skills/pstack-off/",
       "modelInvocable": false,
       "userInvocable": true
     },

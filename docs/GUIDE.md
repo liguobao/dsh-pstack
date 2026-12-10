@@ -29,7 +29,7 @@ A linked package does not hot-reload: after editing, `remove_bundle` then `insta
 
 | | What it is |
 |---|---|
-| **`/pstack`** (skill `pstack`) | The mode body: non-negotiables, skill routing, playbooks, autonomy rules. Typing it declares the mode and puts the 土豆姐姐 mark at the left of the composer |
+| **`/pstack`** and **`/pstack-off`** (skills `pstack`, `pstack-off`) | The mode body: non-negotiables, skill routing, playbooks, autonomy rules. Typing it declares the mode and puts the 土豆姐姐 mark at the left of the composer |
 
 The command surface answers only `/pstack`. `Aliases` adds names if you want them.
 

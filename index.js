@@ -30,6 +30,8 @@ const REGISTRY_FILE = new URL('./assets/registry.json', import.meta.url)
 
 /** The skill whose body is the mode, and the command name it must answer to. */
 const MODE_SKILL = 'pstack'
+/** The one other command: the door out of the mode. */
+const MODE_OFF_SKILL = 'pstack-off'
 
 /** What this machine reports: model routes, credential names, and where that came from. */
 const DETECTED = detectModels()
@@ -331,7 +333,7 @@ function renderSettings(settings, health) {
     '',
     '## Active settings',
     '',
-    `- Command: \`/${MODE_SKILL}\`${settings.aliases.length === 0 ? '' : ` (also ${settings.aliases.map((a) => `\`/${a}\``).join(', ')})`}.`,
+    `- Command: \`/${MODE_SKILL}\` to enter, \`/${MODE_OFF_SKILL}\` to leave${settings.aliases.length === 0 ? '' : ` (also ${settings.aliases.map((a) => `\`/${a}\``).join(', ')})`}.`,
     `- Decision log: \`${settings.decisionLog}\`. One row per decision, append only.`,
   ]
   if (settings.verificationBar === 'strict') {
@@ -427,7 +429,7 @@ function buildCandidates(entries, settings) {
         // The mode is the only command. The rest are files the model reads from
         // resourceBase, so they never take a slot in the command palette.
         modelInvocable: isMode ? settings.autoInvoke : entry.modelInvocable === true,
-        userInvocable: isMode,
+        userInvocable: isMode || entry.name === MODE_OFF_SKILL,
       },
       provider: PROVIDER_NAME,
       source: 'bundled',

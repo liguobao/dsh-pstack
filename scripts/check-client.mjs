@@ -142,6 +142,8 @@ if (mark !== undefined) {
     ['typed command', { useInput: (select) => select({ draft: '\uFFFCpstack ' }), useChat: (select) => select({ nodes: [] }) }, true],
     ['empty composer', { useInput: (select) => select({ draft: '' }), useChat: (select) => select({ nodes: [] }) }, false],
     ['history only', { useInput: (select) => select({ draft: '' }), useChat: (select) => select({ nodes: [{ kind: 'command', data: { name: 'pstack' } }] }) }, true],
+    ['typed exit', { useInput: (select) => select({ draft: '\uFFFCpstack-off ' }), useChat: (select) => select({ nodes: [] }) }, false],
+    ['exited in history', { useInput: (select) => select({ draft: '' }), useChat: (select) => select({ nodes: [{ kind: 'user', data: { text: '/pstack-off' } }] }) }, false],
     ['hostile props', { useInput: () => { throw new Error('no input') }, useChat: () => { throw new Error('no chat') } }, false],
   ]
   for (const [label, props, shouldShow] of cases) {
