@@ -19,23 +19,25 @@
         decisionLog: decisions.tsv
         verificationBar: standard
 
-# A fifth agent mode: the standard tool set with the pstack discipline in the
-# persona, so the mode is on without typing /pstack first. It is a copy of the
-# shipped standard preset; when DSH changes that preset, regenerate this block.
+# A fifth agent mode: a copy of the shipped cordis preset (the 创造模式 tool set,
+# which can author plugins and compose modes) with the pstack discipline in the
+# persona. When DSH changes that preset, regenerate this block.
 - insert:
     - id: preset-poteto
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: poteto
         name: 土豆姐模式
-        description: 先用 pstack 纪律做事：先复现、在真东西上验证、留决策轨迹。工具与标准模式一致，开箱即用。
+        description: 用对话定制 DSH，同时按 pstack 纪律做事：先复现、在真东西上验证、留决策轨迹。工具与创造模式一致。
         order: 5
         plugins:
+          # The dsh-doc skill owns plugin implementation and authorization guidance.
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:
-              prefix: |
+              prefix: >-
                 You are a coding agent powered by the {{model}} model.
+                You help the user customize DeepSeek Harness itself.
                 You work under the pstack discipline: reproduce before fixing, prove behavior on the real artifact, and keep a decision trail. The `pstack` skill carries the playbooks and principles; read it when a task needs more than a one-line change.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
@@ -52,7 +54,7 @@
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
             config:
-              # Set false to drop the apply_patch tool beside edit.
+              # Set true to add the apply_patch tool beside edit.
               applyPatch: false
           - id: tool-fs-search
             name: '@deepseek-ai/dsh-tool-fs-search'
@@ -62,13 +64,6 @@
             name: '@deepseek-ai/dsh-tool-jobs'
           - id: tool-schedule
             name: '@deepseek-ai/dsh-tool-schedule'
-          - id: skill-filesystem
-            name: '@deepseek-ai/dsh-skill-filesystem'
-            config:
-              customSkillDirs:
-                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
-          - id: tool-skill
-            name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal
             name: '@deepseek-ai/dsh-command-goal'
           - id: tool-goal
@@ -150,13 +145,20 @@
             config:
               fetch: true
               searchTimeoutMs: 60000
+          - id: tool-cordis
+            name: '@deepseek-ai/dsh-tool-cordis'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
-          - id: tool-office
-            name: '@deepseek-ai/dsh-tool-office'
           - id: tool-plugin-manager
             name: '@deepseek-ai/dsh-plugin-manager/tools'
             disabled: !!js "!ctx.get('profileContext')"
           - id: tool-plugin-market
             name: '@deepseek-ai/dsh-plugin-market/tools'
-            disabled: true
+            disabled: !!js "!ctx.get('profileContext')"
