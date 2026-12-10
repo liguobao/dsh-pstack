@@ -89,7 +89,10 @@ const retired = new Set()
 if (existsSync(retirementsPath)) {
   const parsed = JSON.parse(await readFile(retirementsPath, 'utf8'))
   for (const entry of parsed.retired ?? []) {
-    if (typeof entry.skill === 'string') retired.add(entry.skill)
+    // A partial retirement keeps the skill live with fewer obligations.
+    if (typeof entry.skill === 'string' && (entry.scope === 'full' || entry.gate === 'R3')) {
+      retired.add(entry.skill)
+    }
   }
 }
 

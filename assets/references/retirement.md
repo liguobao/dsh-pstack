@@ -73,6 +73,10 @@ A disposition is one of `replaced:<check path>`, `retained`, `ablated` (R2 only)
 8. leaves a route: the root `SKILL.md`, a playbook, or another skill still links to `skills/<name>`. Upstream guides and the generated coverage index are exempt, because they record history rather than route work;
 9. has no `retire(<skill>): <gate>` row in `decisions.tsv`, has one that does not end in `PASS`, or one whose evidence does not name the register.
 
+Adding a skill works the other way round: a name that appears in `registry.json` but not in the manifest is treated as a silent change, so the manifest edit rides in the same commit as the skill.
+
+**What this cannot do.** The checker proves an entry is complete, that nothing vanished silently, and that no route survived. It cannot prove an ablation was honest or that a moved obligation actually moved. That is the reviewer's job, and a green check is not a substitute for reading the artifact.
+
 Two structural guards sit outside the entry. `assets/skills.manifest.json` is the frozen inventory: a name that leaves the tree or the registry without an entry is a silent deletion and fails. `scripts/build-registry.mjs` refuses to build a retired name, so a later build cannot resurrect it.
 
 ## What never qualifies

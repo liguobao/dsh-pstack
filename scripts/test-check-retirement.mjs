@@ -25,6 +25,12 @@ function seed() {
     const from = join(REPO, item)
     if (existsSync(from)) cpSync(from, join(scratch, item), { recursive: true })
   }
+  execFileSync('git', ['init', '-q'], { cwd: scratch })
+  execFileSync('git', ['add', '-A'], { cwd: scratch })
+  execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@local', 'commit', '-qm', 'seed'], { cwd: scratch })
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: scratch, encoding: 'utf8' }).trim()
+  writeFileSync(join(scratch, '.manifest-baseline'), `${head}\n`)
+  writeFileSync(join(scratch, '.decisions-baseline'), `${head}\n`)
 }
 
 function reset() {
@@ -60,6 +66,46 @@ function retire(entry, obligations) {
 }
 
 const CASES = [
+  {
+    name: 'partial retirement survives a rebuild',
+    expect: 0,
+    roundTrip: true,
+    apply: () => {
+      retire(
+        { skill: 'no-comments', gate: 'R1', scope: 'partial', approver: 'YG' },
+        [
+          { claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs' },
+          { claim: 'a suppression must name a faulty rule', disposition: 'retained' },
+        ],
+      )
+      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:30:00+08:00\tretirement\tretire(no-comments): R1\tx\tartifact:docs/retirement/no-comments.json\tPASS\n`)
+    },
+  },
+  {
+    name: 'manifest row deleted instead of retired',
+    expect: 1,
+    reason: 'dropped from the frozen manifest',
+    apply: () => {
+      const manifest = JSON.parse(read('assets/skills.manifest.json'))
+      manifest.skills = manifest.skills.filter((item) => item.name !== 'unslop')
+      write('assets/skills.manifest.json', `${JSON.stringify(manifest, null, 2)}\n`)
+      rmSync(join(scratch, 'assets', 'skills', 'unslop'), { recursive: true, force: true })
+      dropFromRegistry('unslop')
+    },
+  },
+  {
+    name: 'decision evidence pointing somewhere else',
+    expect: 1,
+    reason: 'must be artifact:docs/retirement/no-comments.json',
+    apply: () => {
+      rmSync(join(scratch, 'assets', 'skills', 'no-comments'), { recursive: true, force: true })
+      dropFromRegistry('no-comments')
+      retire({ skill: 'no-comments', gate: 'R1', scope: 'full', approver: 'YG' }, [
+        { claim: 'no commented-out code survives a diff', disposition: 'replaced:scripts/check-assets.mjs' },
+      ])
+      write('decisions.tsv', `${read('decisions.tsv')}2026-12-10T16:31:00+08:00\tretirement\tretire(no-comments): R1\tx\tartifact:assets/references/retirement.md\tPASS\n`)
+    },
+  },
   {
     name: 'legal full R1',
     expect: 0,
@@ -192,6 +238,26 @@ try {
   for (const testCase of CASES) {
     reset()
     testCase.apply()
+    if (testCase.roundTrip === true) {
+      const first = audit()
+      const build = (() => {
+        try {
+          return { code: 0, output: execFileSync(process.execPath, [join(scratch, 'scripts', 'build-registry.mjs')], { cwd: scratch, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }
+        } catch (error) {
+          return { code: error.status ?? 1, output: `${error.stdout ?? ''}${error.stderr ?? ''}` }
+        }
+      })()
+      const second = audit()
+      const passed = first.code === 0 && build.code === 0 && second.code === 0
+      if (!passed) {
+        failures += 1
+        report.push(`FAIL  ${testCase.name}: check ${first.code}, build ${build.code}, check ${second.code}`)
+        report.push(`${first.output}${build.output}${second.output}`.trimEnd())
+      } else {
+        report.push(`ok    ${testCase.name}: check 0, build 0, check 0`)
+      }
+      continue
+    }
     const result = audit()
     const wrongReason = testCase.reason !== undefined && !result.output.includes(testCase.reason)
     const passed = result.code === testCase.expect && !wrongReason

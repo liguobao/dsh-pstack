@@ -14,7 +14,8 @@
  * audit depends on are missing.
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -44,8 +45,26 @@ const manifest = readJson(join(ASSETS, 'skills.manifest.json'), 'assets/skills.m
 const pkg = readJson(join(REPO, 'package.json'), 'package.json')
 
 const checkScript = pkg.scripts?.check ?? ''
+
+function gitShow(spec) {
+  try {
+    return execFileSync('git', ['show', spec], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  } catch {
+    return undefined
+  }
+}
+
+const baselinePath = join(REPO, '.manifest-baseline')
+const baselineCommit = existsSync(baselinePath) ? readFileSync(baselinePath, 'utf8').trim() : ''
+if (baselineCommit === '') fail('missing .manifest-baseline: without a frozen inventory, deleting a manifest row hides a deletion')
+const baselineRaw = gitShow(`${baselineCommit}:assets/skills.manifest.json`)
+if (baselineRaw === undefined) fail(`baseline ${baselineCommit} does not contain assets/skills.manifest.json`)
+const baseline = JSON.parse(baselineRaw)
 const registered = new Set(registry.entries.map((entry) => entry.name))
 const shipped = new Map(manifest.skills.map((item) => [item.name, item]))
+
+// The manifest may grow; it may not shrink except through a retirement entry.
+const baselineNames = new Set((baseline.skills ?? []).map((item) => item.name))
 const decisionsPath = join(REPO, 'decisions.tsv')
 const decisions = existsSync(decisionsPath) ? readFileSync(decisionsPath, 'utf8') : ''
 const errors = []
@@ -222,10 +241,15 @@ for (const entry of entries) {
   } else {
     const cells = row.split('\t')
     if (cells[5] !== 'PASS') errors.push(`${at}: the retirement row must end in PASS, got ${cells[5]}`)
-    if (entry.gate === 'R2' && !cells[4].includes(`retirement/${skill}.json`)) {
-      errors.push(`${at}: the retirement row must point at docs/retirement/${skill}.json`)
+    if (cells[4] !== `artifact:docs/retirement/${skill}.json`) {
+      errors.push(`${at}: the retirement row evidence must be artifact:docs/retirement/${skill}.json, got ${cells[4]}`)
     }
   }
+}
+
+for (const name of baselineNames) {
+  if (shipped.has(name) || retiredNames.has(name)) continue
+  errors.push(`${name}: dropped from the frozen manifest without a retirement entry`)
 }
 
 // A name that vanished without a retirement is a silent deletion.
