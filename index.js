@@ -412,7 +412,8 @@ function registerConfigRoute(ctx, settings) {
       res.end(payload)
     }
 
-    if (url.pathname === `${ROUTE}/avatar.webp` || url.pathname === `${ROUTE}/avatar.png`) {
+    const sub = url.pathname.startsWith(`/api${ROUTE}`) ? url.pathname.slice(4) : url.pathname
+    if (sub === `${ROUTE}/avatar.webp` || sub === `${ROUTE}/avatar.png`) {
       try {
         const bytes = await readFile(new URL('./assets/avatar/potato-sister.webp', import.meta.url))
         res.writeHead(200, { 'content-type': 'image/webp', 'content-length': bytes.length, 'cache-control': 'max-age=3600' })
@@ -424,7 +425,7 @@ function registerConfigRoute(ctx, settings) {
       return
     }
 
-    if (url.pathname === `${ROUTE}/skills`) {
+    if (sub === `${ROUTE}/skills`) {
       const skills = ctx.get('skills')
       if (skills === undefined || typeof skills.list !== 'function') {
         send(503, { ok: false, reason: 'no skills service in this context' })
@@ -451,7 +452,7 @@ function registerConfigRoute(ctx, settings) {
       return
     }
 
-    if (url.pathname === `${ROUTE}/efforts`) {
+    if (sub === `${ROUTE}/efforts`) {
       const route = url.searchParams.get('route') ?? ''
       const cut = route.indexOf('/')
       if (cut === -1) {
@@ -472,7 +473,7 @@ function registerConfigRoute(ctx, settings) {
       return
     }
 
-    if (url.pathname !== `${ROUTE}/config`) {
+    if (sub !== `${ROUTE}/config`) {
       res.writeHead(404)
       res.end('not found')
       return
@@ -612,9 +613,16 @@ function registerConfigRoute(ctx, settings) {
     send(200, { ok: true })
   }
 
-  const dispose = webServer.register({ kind: 'prefix', path: ROUTE, auth: 'required', handler })
+  const mounts = []
+  for (const path of [ROUTE, `/api${ROUTE}`]) {
+    try {
+      mounts.push(webServer.register({ kind: 'prefix', path, auth: 'required', handler }))
+    } catch (error) {
+      console.error('[dsh-pstack] could not mount ' + path, error)
+    }
+  }
   ctx.effect(() => () => {
-    void dispose()
+    for (const dispose of mounts) void dispose()
   })
 }
 
