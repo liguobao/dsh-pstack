@@ -493,6 +493,24 @@ window.__ModuleLoader__.load({
         : ((picker[poolDialog.key] ?? {}).provider ?? '').startsWith('cli:')
           ? [h('option', { key: '', value: '' }, '由 CLI 决定')]
           : modelsOf((picker[poolDialog.key] ?? {}).provider).map((m) => h('option', { key: m, value: m }, m))),
+      h('select', {
+        style: { ...S.field },
+        value: (picker[poolDialog.key] ?? {}).effort ?? '',
+        disabled: ((picker[poolDialog.key] ?? {}).provider ?? '') === ''
+          || ((picker[poolDialog.key] ?? {}).provider ?? '').startsWith('cli:'),
+        onChange: (event) => setPicker({
+          ...picker,
+          [poolDialog.key]: { ...(picker[poolDialog.key] ?? {}), effort: event.target.value },
+        }),
+      }, [
+        h('option', { key: '', value: '' }, '推理强度：默认'),
+        ...effortsFor(
+          ((picker[poolDialog.key] ?? {}).provider ?? '') === ''
+            || ((picker[poolDialog.key] ?? {}).provider ?? '').startsWith('cli:')
+            ? null
+            : `${(picker[poolDialog.key] ?? {}).provider}/${(picker[poolDialog.key] ?? {}).model ?? ''}`,
+        ).map((id) => h('option', { key: id, value: id }, id)),
+      ]),
       h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8 } },
         h('button', { type: 'button', style: S.ghost, onClick: () => setPoolDialog(null) }, '取消'),
         h('button', {
@@ -500,12 +518,13 @@ window.__ModuleLoader__.load({
           style: S.primary,
           onClick: () => {
             const picked = picker[poolDialog.key] ?? {}
-            const route = (picked.provider ?? '').startsWith('cli:')
+            const base = (picked.provider ?? '').startsWith('cli:')
               ? picked.provider
               : picked.provider === undefined || picked.model === undefined || picked.provider === '' || picked.model === ''
                 ? ''
                 : `${picked.provider}/${picked.model}`
-            if (route === '') return
+            if (base === '') return
+            const route = (picked.effort ?? '') === '' ? base : `${base}@${picked.effort}`
             const parts = String(draft.pools?.[poolDialog.key] ?? '')
               .split(',').map((part) => part.trim()).filter(Boolean)
             if (!parts.includes(route)) {

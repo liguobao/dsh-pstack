@@ -225,6 +225,8 @@ if (card !== undefined) {
       addButtons[0].props.onClick()
       const opened = JSON.stringify(render(card, { view: 'page' }))
       if (!opened.includes('添加模型')) failures.push('pools: the add dialog did not open')
+      // the dialog must offer all three choices, not just provider and model
+      if (!opened.includes('推理强度')) failures.push('pools: the add dialog has no reasoning level select')
     }
   } catch (error) {
     failures.push(`pools: ${error.message}`)
