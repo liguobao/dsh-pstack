@@ -102,6 +102,48 @@ window.__ModuleLoader__.load({
       check: { gridColumn: '4 / span 5', display: 'flex', alignItems: 'center', gap: 6 },
     }
 
+    const AVATAR = '/dsh-pstack/avatar.png'
+
+    /** The preset id this bundle ships; the mode selector shows it as 土豆姐模式. */
+    const PRESET = 'poteto'
+
+    /**
+     * Reads the current session's agent preset, tolerating the shapes the client
+     * snapshot may use. Anything unknown reads as empty, so the mark never
+     * appears on a session this plugin cannot identify.
+     */
+    function readPreset(props) {
+      try {
+        const snapshot = typeof props?.useSession === 'function' ? props.useSession((value) => value) : undefined
+        const candidate = snapshot?.agentPreset ?? snapshot?.preset ?? snapshot?.agentPresetId ??
+          snapshot?.meta?.agentPreset ?? snapshot?.session?.agentPreset
+        const id = typeof candidate === 'string' ? candidate : candidate?.id
+        return typeof id === 'string' ? id : ''
+      } catch {
+        return ''
+      }
+    }
+
+    /**
+     * 土豆姐 beside the composer, only in a 土豆姐模式 session.
+     *
+     * This is a mode marker, not a spinner: it says which of the two behaviours
+     * this conversation runs under, and disappears without a word when the
+     * session is an ordinary single-model one.
+     */
+    // The attachment is a still, so the breathing is done in CSS: a slow scale
+    // that reads as alive without pretending to be an animation that is not there.
+    const MOTION = `
+@keyframes dsh-pstack-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+.dsh-pstack-mark { animation: dsh-pstack-breathe 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .dsh-pstack-mark { animation: none; }
+}
+`
+
     function split(route) {
       const cut = (route ?? '').indexOf('/')
       return cut === -1 ? ['', route] : [route.slice(0, cut), route.slice(cut + 1)]
@@ -249,7 +291,16 @@ window.__ModuleLoader__.load({
       })
 
       return h('div', { style: S.grid },
-        h('div', { style: S.title }, 'pstack 模型设置'),
+        h('div', { style: { ...S.title, display: 'flex', alignItems: 'center', gap: 8 } },
+          h('style', null, MOTION),
+          h('img', {
+            className: 'dsh-pstack-mark',
+            src: AVATAR,
+            alt: '土豆姐',
+            style: { width: 20, height: 20, borderRadius: '50%', objectFit: 'cover', display: 'block' },
+          }),
+          'pstack 模型设置',
+        ),
         h('div', { style: S.intro }, '每个步骤用哪个模型、哪个推理等级。值来自这台机器上能真正调用的 provider；保存后写进插件配置，并出现在 /pstack 的正文里。'),
 
         h('div', { style: S.divider }),
@@ -419,48 +470,6 @@ window.__ModuleLoader__.load({
         ),
       )
     }
-
-    const AVATAR = '/dsh-pstack/avatar.png'
-
-    /** The preset id this bundle ships; the mode selector shows it as 土豆姐模式. */
-    const PRESET = 'poteto'
-
-    /**
-     * Reads the current session's agent preset, tolerating the shapes the client
-     * snapshot may use. Anything unknown reads as empty, so the mark never
-     * appears on a session this plugin cannot identify.
-     */
-    function readPreset(props) {
-      try {
-        const snapshot = typeof props?.useSession === 'function' ? props.useSession((value) => value) : undefined
-        const candidate = snapshot?.agentPreset ?? snapshot?.preset ?? snapshot?.agentPresetId ??
-          snapshot?.meta?.agentPreset ?? snapshot?.session?.agentPreset
-        const id = typeof candidate === 'string' ? candidate : candidate?.id
-        return typeof id === 'string' ? id : ''
-      } catch {
-        return ''
-      }
-    }
-
-    /**
-     * 土豆姐 beside the composer, only in a 土豆姐模式 session.
-     *
-     * This is a mode marker, not a spinner: it says which of the two behaviours
-     * this conversation runs under, and disappears without a word when the
-     * session is an ordinary single-model one.
-     */
-    // The attachment is a still, so the breathing is done in CSS: a slow scale
-    // that reads as alive without pretending to be an animation that is not there.
-    const MOTION = `
-@keyframes dsh-pstack-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.09); }
-}
-.dsh-pstack-mark { animation: dsh-pstack-breathe 2.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .dsh-pstack-mark { animation: none; }
-}
-`
 
     function ModeMark(props) {
       if (readPreset(props) !== PRESET) return null
