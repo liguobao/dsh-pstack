@@ -21,7 +21,7 @@ window.__ModuleLoader__.load({
       ['code', '写代码', '改代码与调整结构'],
       ['judgment', '判断评审', '评审、文档与取舍'],
       ['verification', '验证复核', '复核别人写的代码'],
-      ['fanout', '扇出', '并行分给多个子代理'],
+      ['fanout', '任务分配', '并行分给多个子代理'],
     ]
 
     const S = {
@@ -31,7 +31,7 @@ window.__ModuleLoader__.load({
       section: { display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 14, borderTop: '1px solid var(--dsw-alias-border-l1)' },
       sectionTitle: { fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.8, color: 'var(--dsw-alias-label-secondary)' },
       row: { display: 'grid', gridTemplateColumns: '92px 1fr', alignItems: 'center', gap: 12 },
-      pair: { display: 'grid', gridTemplateColumns: 'minmax(120px, 200px) 1fr', gap: 8 },
+      pair: { display: 'grid', gridTemplateColumns: 'minmax(120px, 190px) minmax(140px, 1fr) 132px', gap: 8 },
       label: { color: 'var(--dsw-alias-label-secondary)' },
       field: {
         boxSizing: 'border-box',
@@ -62,6 +62,8 @@ window.__ModuleLoader__.load({
         cursor: 'pointer',
       },
       ghost: {
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
         background: 'transparent',
         color: 'var(--dsw-alias-label-secondary)',
         border: '1px solid var(--dsw-alias-border-l1)',
@@ -80,10 +82,12 @@ window.__ModuleLoader__.load({
     function SettingsCard(props) {
       const view = props?.view === 'summary' ? 'summary' : 'page'
       const [state, setState] = React.useState({ status: 'loading' })
-      const [draft, setDraft] = React.useState({ models: {}, cliPaths: {}, verificationCli: '', extraClis: '' })
+      const [draft, setDraft] = React.useState({ models: {}, efforts: {}, cliPaths: {}, verificationCli: '', extraClis: '' })
+      const [effortCache, setEffortCache] = React.useState({})
       const [filter, setFilter] = React.useState('')
       const [save, setSave] = React.useState('idle')
       const [adding, setAdding] = React.useState({ id: '', path: '' })
+      const [showMissing, setShowMissing] = React.useState(false)
 
       React.useEffect(() => {
         let alive = true
@@ -94,6 +98,7 @@ window.__ModuleLoader__.load({
             setState({ status: 'ready', ...data })
             setDraft({
               models: { ...(data.config?.models ?? {}) },
+              efforts: { ...(data.config?.efforts ?? {}) },
               cliPaths: { ...(data.config?.cliPaths ?? {}) },
               verificationCli: data.config?.verificationCli ?? '',
               extraClis: data.config?.extraClis ?? '',
@@ -125,6 +130,17 @@ window.__ModuleLoader__.load({
         setDraft({ ...draft, models: { ...draft.models, [role]: value } })
       }
 
+      const effortsFor = (route) => {
+        if (route === null || route === '') return []
+        if (effortCache[route] !== undefined) return effortCache[route]
+        setEffortCache((cache) => ({ ...cache, [route]: [] }))
+        fetch(`${ROUTE}/efforts?route=${encodeURIComponent(route)}`, { credentials: 'same-origin' })
+          .then((r) => r.json())
+          .then((data) => setEffortCache((cache) => ({ ...cache, [route]: data.efforts ?? [] })))
+          .catch(() => setEffortCache((cache) => ({ ...cache, [route]: [] })))
+        return []
+      }
+
       const cliLines = draft.extraClis.split('\n').map((line) => line.trim()).filter(Boolean)
 
       const commit = () => {
@@ -135,6 +151,7 @@ window.__ModuleLoader__.load({
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
             models: draft.models,
+            efforts: draft.efforts,
             cliPaths: draft.cliPaths,
             verificationCli: draft.verificationCli,
             extraClis: cliLines.join('\n'),
@@ -188,6 +205,16 @@ window.__ModuleLoader__.load({
                 }, provider === ''
                   ? [h('option', { key: '', value: '' }, '—')]
                   : modelsOf(provider).map((m) => h('option', { key: m, value: m }, m))),
+                h('select', {
+                  style: S.field,
+                  value: draft.efforts?.[role] ?? '',
+                  disabled: provider === '',
+                  title: '推理等级',
+                  onChange: (event) => setDraft({ ...draft, efforts: { ...draft.efforts, [role]: event.target.value } }),
+                }, [
+                  h('option', { key: '', value: '' }, provider === '' ? '—' : '默认等级'),
+                  ...effortsFor(provider === '' ? null : `${provider}/${model}`).map((id) => h('option', { key: id, value: id }, id)),
+                ]),
               ),
             )
           }),
@@ -196,7 +223,15 @@ window.__ModuleLoader__.load({
         h('div', { style: S.section },
           h('div', { style: S.sectionTitle }, '本地 CLI'),
           h('div', { style: S.hint }, '用于「验证用 CLI」的独立评审。扫描到的是这台机器上找到的；ACP 的是 ds-harness-remote 配的；也可以自己加一条。'),
-          ...(state.acp ?? []).map((cli) => h('div', { key: cli.id, style: { ...S.row, gridTemplateColumns: '150px 1fr' } },
+          h('label', { style: { ...S.muted, display: 'flex', alignItems: 'center', gap: 6 } },
+            h('input', {
+              type: 'checkbox',
+              checked: showMissing,
+              onChange: (event) => setShowMissing(event.target.checked),
+            }),
+            `显示未安装的（${(state.acp ?? []).filter((cli) => !cli.available).length}）`,
+          ),
+          ...(state.acp ?? []).filter((cli) => cli.available || showMissing).map((cli) => h('div', { key: cli.id, style: { ...S.row, gridTemplateColumns: '150px 1fr' } },
             h('div', { style: { display: 'flex', alignItems: 'center' } },
               h('span', { style: S.dot(cli.available) }),
               h('span', null, cli.id),
@@ -211,7 +246,7 @@ window.__ModuleLoader__.load({
                 onChange: (event) => setDraft({ ...draft, cliPaths: { ...draft.cliPaths, [cli.id]: event.target.value } }),
               }),
           )),
-          h('div', { style: { ...S.row, gridTemplateColumns: '150px 1fr' } },
+          h('div', { style: { ...S.row, gridTemplateColumns: '150px 1fr auto' } },
             h('input', {
               style: S.field,
               placeholder: '名称，例如 mine-claude',

@@ -41,7 +41,7 @@ const ROLES = [
   ['code', '写代码与改结构'],
   ['judgment', '判断、评审与文档'],
   ['verification', '验证与复核，必须与作者不同'],
-  ['fanout', '扇出与批量任务'],
+  ['fanout', '任务分配（并行分给多个子代理）'],
 ]
 
 const DEFAULTS = {
@@ -51,6 +51,7 @@ const DEFAULTS = {
   verificationBar: 'standard',
   verificationCli: '',
   extraClis: '',
+  efforts: {},
 }
 
 /**
@@ -107,6 +108,13 @@ export const Config = schema === undefined
       .string()
       .default(DEFAULTS.decisionLog)
       .description('决策日志路径。长任务与无人值守运行时，模式按这个路径写 decisions.tsv。'),
+    efforts: schema
+      .object(
+        Object.fromEntries(
+          ROLES.map(([role, label]) => [role, schema.string().default('').description(`${label} 的推理等级；留空跟随模型默认`)]),
+        ),
+      )
+      .description('每个角色的推理等级。可选值来自模型的适配器；留空表示不指定。'),
     extraClis: schema
       .string()
       .default('')
@@ -174,6 +182,12 @@ function normalizeConfig(config) {
       }),
     ),
     extraClis: typeof merged.extraClis === 'string' ? merged.extraClis : '',
+    efforts: Object.fromEntries(
+      ROLES.map(([role]) => {
+        const value = merged.efforts?.[role]
+        return [role, typeof value === 'string' ? value.trim() : '']
+      }),
+    ),
     verificationCli: typeof merged.verificationCli === 'string' && LOCAL_CLIS.some((cli) => cli.id === merged.verificationCli)
       ? merged.verificationCli
       : '',
@@ -203,7 +217,11 @@ function renderSettings(settings) {
   lines.push('- Auto-invoke: ' + (settings.autoInvoke ? 'on. This mode may be selected without the human typing it.' : 'off. The human starts it by name.'))
   lines.push('- Model setup: none required. Delegate models inherit; run `/setup-pstack` only to pin a role to a specific slug.')
   if (settings.models !== undefined) {
-    const chosen = ROLES.map(([role, label]) => `${label} → \`${settings.models[role] ?? 'inherit'}\``).join('; ')
+    const chosen = ROLES.map(([role, label]) => {
+      const model = settings.models[role] ?? 'inherit'
+      const effort = settings.efforts?.[role]
+      return `${label} → \`${model}\`${effort ? ` (${effort})` : ''}`
+    }).join('; ')
     lines.push(`- Roles: ${chosen}.`)
   }
   if (settings.verificationCli !== '') {
@@ -355,6 +373,27 @@ function registerConfigRoute(ctx, settings) {
 
   const handler = async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://dsh.internal')
+    if (url.pathname === `${ROUTE}/efforts`) {
+      const route = url.searchParams.get('route') ?? ''
+      const cut = route.indexOf('/')
+      if (cut === -1) {
+        send(400, { ok: false, reason: 'route must be provider/model' })
+        return
+      }
+      const llm = ctx.get('llm')
+      if (llm === undefined) {
+        send(200, { ok: true, efforts: [] })
+        return
+      }
+      try {
+        const info = await llm.resolveModelInfo(route.slice(0, cut), route.slice(cut + 1))
+        send(200, { ok: true, efforts: (info.reasoning?.efforts ?? []).map((e) => e.id), default: info.reasoning?.defaultEffort ?? '' })
+      } catch (error) {
+        send(200, { ok: false, efforts: [], reason: String(error?.message ?? error) })
+      }
+      return
+    }
+
     if (url.pathname !== `${ROUTE}/config`) {
       res.writeHead(404)
       res.end('not found')
@@ -427,6 +466,20 @@ function registerConfigRoute(ctx, settings) {
       patch.cliPaths = paths
     }
 
+    if (body?.efforts !== undefined) {
+      const efforts = {}
+      for (const [role] of ROLES) {
+        const value = body.efforts[role]
+        if (value === undefined) continue
+        if (typeof value !== 'string') {
+          send(400, { ok: false, reason: `efforts.${role} must be a string` })
+          return
+        }
+        efforts[role] = value.trim()
+      }
+      patch.efforts = efforts
+    }
+
     if (body?.extraClis !== undefined) {
       if (typeof body.extraClis !== 'string') {
         send(400, { ok: false, reason: 'extraClis must be a string of id=/path lines' })
@@ -458,6 +511,7 @@ function registerConfigRoute(ctx, settings) {
         ...current,
         ...patch,
         models: { ...(current?.models ?? {}), ...patch.models },
+        efforts: { ...(current?.efforts ?? {}), ...(patch.efforts ?? {}) },
         cliPaths: { ...(current?.cliPaths ?? {}), ...(patch.cliPaths ?? {}) },
       }))
     } catch (error) {
