@@ -34,20 +34,20 @@ const MODE_SKILL = 'pstack'
 /** What this machine reports: model routes, credential names, and where that came from. */
 const DETECTED = detectModels()
 
-/** When the mode body was last served, and for which skill. The host knows this
- * even when the browser cannot see the session's state, so it is the reliable
- * half of "is the mode on". */
-let LAST_SERVED = null
-
 /** Local coding-agent CLIs DSH is configured to drive over ACP. */
 const LOCAL_CLIS = detectLocalClis()
 
+/** A route list role holds several routes; a single role holds exactly one. */
 const ROLES = [
-  ['code', '写代码与改结构'],
-  ['judgment', '判断、评审与文档'],
-  ['verification', '验证与复核，必须与作者不同'],
-  ['requirements', '需求评审（拆解需求并评审）'],
-  ['fanout', '任务分配（并行分给多个子代理）'],
+  { key: 'code', label: '写代码与改结构', shape: 'single' },
+  { key: 'judgment', label: '判断、评审与文档', shape: 'single' },
+  { key: 'verification', label: '验证与复核，必须与作者不同', shape: 'single' },
+  { key: 'requirements', label: '需求评审（拆解需求并评审）', shape: 'single' },
+  { key: 'fanout', label: '任务分配（并行分给多个子代理）', shape: 'single' },
+  { key: 'arena-runners', label: '竞速候选（同题多解）', shape: 'list' },
+  { key: 'arena-cross-judge', label: '跨裁判池（换厂商打分）', shape: 'list' },
+  { key: 'swarm-workers', label: '扇出工人（批量分片）', shape: 'list' },
+  { key: 'interrogate-reviewers', label: '对抗评审（多方挑错）', shape: 'list' },
 ]
 
 const DEFAULTS = {
@@ -127,7 +127,7 @@ export const Config = schema === undefined
     efforts: schema
       .object(
         Object.fromEntries(
-          ROLES.map(([role, label]) => [role, schema.string().default('').description(`${label} 的推理等级；留空跟随模型默认`)]),
+          ROLES.map(({ key, label }) => [key, schema.string().default('').description(`${label} 的推理等级；留空跟随模型默认`)]),
         ),
       )
       .description('每个角色的推理等级。可选值来自模型的适配器；留空表示不指定。'),
@@ -149,10 +149,10 @@ export const Config = schema === undefined
     models: schema
       .object(
         Object.fromEntries(
-          ROLES.map(([role, label]) => [
-            role,
+          ROLES.map(({ key, label, shape }) => [
+            key,
             schema.string().default('inherit')
-              .description(`${label}。可选：${['inherit', ...DETECTED.routes].join(' / ')}`),
+              .description(`${label}。${shape === 'list' ? '可逗号分隔多条路由。' : '只允许一条路由。'}可选：inherit 或 provider/model。`),
           ]),
         ),
       )
@@ -201,18 +201,18 @@ function normalizeConfig(config) {
     reviewPanel: typeof merged.reviewPanel === 'string' ? merged.reviewPanel : '',
     collaboration: merged.collaboration === 'always' ? 'always' : 'gated',
     efforts: Object.fromEntries(
-      ROLES.map(([role]) => {
-        const value = merged.efforts?.[role]
-        return [role, typeof value === 'string' ? value.trim() : '']
+      ROLES.map(({ key }) => {
+        const value = merged.efforts?.[key]
+        return [key, typeof value === 'string' ? value.trim() : '']
       }),
     ),
     verificationCli: typeof merged.verificationCli === 'string' && LOCAL_CLIS.some((cli) => cli.id === merged.verificationCli)
       ? merged.verificationCli
       : '',
     models: Object.fromEntries(
-      ROLES.map(([role]) => {
-        const value = merged.models?.[role]
-        return [role, typeof value === 'string' && value !== '' ? value : 'inherit']
+      ROLES.map(({ key }) => {
+        const value = merged.models?.[key]
+        return [key, typeof value === 'string' && value !== '' ? value : 'inherit']
       }),
     ),
   }
@@ -234,12 +234,28 @@ function renderSettings(settings) {
   }
   lines.push('- Auto-invoke: ' + (settings.autoInvoke ? 'on. This mode may be selected without the human typing it.' : 'off. The human starts it by name.'))
   if (settings.models !== undefined) {
-    const chosen = ROLES.map(([role, label]) => {
-      const model = settings.models[role] ?? 'inherit'
-      const effort = settings.efforts?.[role]
-      return `${label} → \`${model}\`${effort ? ` (${effort})` : ''}`
+    // Each route is named by its three parts, which is the shape a delegation
+    // takes: a joined `provider/model` string hides whether the effort was
+    // chosen or inherited, and hides when two routes were meant.
+    const one = (route, effort) => {
+      if (route === 'inherit') return 'inherit (the session model, no override)'
+      if (route.startsWith('cli:')) return `local CLI \`${route.slice(4)}\``
+      const cut = route.indexOf('/')
+      if (cut === -1) return `\`${route}\``
+      const suffix = effort === undefined || effort === '' ? '' : ` reasoningEffort=${effort}`
+      return `provider=${route.slice(0, cut)} model=${route.slice(cut + 1)}${suffix}`
+    }
+    const chosen = ROLES.map(({ key, label }) => {
+      const value = settings.models[key] ?? 'inherit'
+      const parts = value.split(',').map((part) => part.trim()).filter((part) => part !== '')
+      const effort = settings.efforts?.[key]
+      const described = parts.length > 1
+        ? parts.map((part) => one(part, '')).join(' + ')
+        : one(value, effort)
+      return `${label} → ${described}`
     }).join('; ')
     lines.push(`- Roles: ${chosen}.`)
+    lines.push('- Passing a role to a delegation means naming `provider`, `model` and, when set, `reasoning_effort`; omitting all three is what inheritance means. A role holding several routes is run route by route, and its answer is the comparison, not an average.')
   }
   if (settings.collaboration === 'gated') {
     lines.push('- Collaboration gate: single-model until `/pstack` is declared in this session. Once it is, the roles, the review panel and the verification CLI above are live. Without that declaration, work as one model and do not fan out.')
@@ -249,11 +265,11 @@ function renderSettings(settings) {
   if (settings.reviewPanel !== '') {
     lines.push(`- Review panel: ${String(settings.reviewPanel).split(',').map((r) => `\`${r}\``).join(', ')}. When a requirement has to be taken apart or a plan judged, ask each of these to answer separately, then compare. Different vendors disagree usefully; the same vendor twice does not.`)
   }
-  const cliRoles = ROLES.filter(([role]) => String(settings.models[role] ?? '').startsWith('cli:'))
+  const cliRoles = ROLES.filter(({ key }) => String(settings.models[key] ?? '').startsWith('cli:'))
   if (cliRoles.length > 0) {
-    const names = cliRoles.map(([role, label]) => {
-      const cli = mergedClis(settings).find((c) => `cli:${c.id}` === settings.models[role])
-      return `${label} → \`${cli?.id ?? settings.models[role].slice(4)}\` (${cli?.path ?? 'not on PATH'})`
+    const names = cliRoles.map(({ key, label }) => {
+      const cli = mergedClis(settings).find((c) => `cli:${c.id}` === settings.models[key])
+      return `${label} → \`${cli?.id ?? String(settings.models[key]).slice(4)}\` (${cli?.path ?? 'not on PATH'})`
     }).join('; ')
     lines.push(`- Delegated to a local CLI: ${names}. Run that binary with its own non-interactive flags instead of \`subagent(model=…)\`; ask the human once if a flag is unclear.`)
   }
@@ -321,7 +337,6 @@ function createProvider(settings) {
         throw new Error(`pstack does not serve a skill named ${String(candidate.name)}`)
       }
       const body = await readFile(known.locator.body, 'utf8')
-      if (known.name === MODE_SKILL) LAST_SERVED = { skill: known.name, at: Date.now() }
       return {
         name: known.name,
         description: known.description,
@@ -375,25 +390,90 @@ function mergedClis(settings) {
  * @param ctx - Cordis context.
  * @returns {Promise<string[]>} `provider/model` routes, or the file-detected ones.
  */
-async function liveRoutes(ctx) {
+/**
+ * What this host can actually call, asked of the `llm` service.
+ *
+ * Each provider answers separately so one unreachable provider cannot erase the
+ * others, and a provider that fails is reported instead of being silently
+ * dropped - an empty model list and a broken provider look identical in a
+ * dropdown, and only one of them is the user's fault.
+ *
+ * @param ctx - Cordis context.
+ * @returns {Promise<{providers: object[], errors: object[]}>}
+ */
+async function collectCatalogue(ctx) {
   const llm = ctx.get('llm')
-  if (llm === undefined) return DETECTED.routes
-  try {
-    const providers = llm.listProviders()
-    const routes = []
-    for (const provider of providers) {
-      const id = typeof provider === 'string' ? provider : provider.id
-      try {
-        const models = await llm.listModels(id)
-        for (const model of models) routes.push(`${id}/${model.id}`)
-      } catch {
-        routes.push(`${id}/*`)
-      }
-    }
-    return routes.length === 0 ? DETECTED.routes : routes
-  } catch {
-    return DETECTED.routes
+  const providers = []
+  const errors = []
+  if (llm === undefined) {
+    return { providers: [], errors: [{ provider: '*', message: 'this profile exposes no llm service' }] }
   }
+  let declared
+  try {
+    declared = llm.listProviders()
+  } catch (error) {
+    return { providers: [], errors: [{ provider: '*', message: String(error?.message ?? error) }] }
+  }
+  for (const entry of declared) {
+    const provider = typeof entry === 'string' ? entry : entry.id
+    try {
+      const models = await llm.listModels(provider)
+      providers.push({
+        provider,
+        models: models.map((model) => (typeof model === 'string' ? model : model.id)),
+      })
+    } catch (error) {
+      errors.push({ provider, message: String(error?.message ?? error) })
+    }
+  }
+  return { providers, errors }
+}
+
+/** Flatten a catalogue into `provider/model` routes. */
+function routesOf(catalogue) {
+  const routes = []
+  for (const entry of catalogue.providers) {
+    for (const model of entry.models) routes.push(`${entry.provider}/${model}`)
+  }
+  return routes
+}
+
+/**
+ * What one model advertises for reasoning effort, or why it could not say.
+ * @param ctx - Cordis context.
+ * @param route - `provider/model`.
+ */
+async function routeEfforts(ctx, route) {
+  const llm = ctx.get('llm')
+  const cut = route.indexOf('/')
+  if (llm === undefined || cut === -1) return { efforts: [], defaultEffort: '', error: 'no llm service' }
+  try {
+    const info = await llm.resolveModelInfo(route.slice(0, cut), route.slice(cut + 1))
+    return {
+      efforts: (info.reasoning?.efforts ?? []).map((effort) => effort.id),
+      defaultEffort: info.reasoning?.defaultEffort ?? '',
+      error: '',
+    }
+  } catch (error) {
+    return { efforts: [], defaultEffort: '', error: String(error?.message ?? error) }
+  }
+}
+
+/** Routes the current settings actually name, so effort lookups stay bounded. */
+function routesInUse(settings) {
+  const found = new Set()
+  for (const [role, value] of Object.entries(settings.models ?? {})) {
+    if (typeof value !== 'string' || value === 'inherit' || value.startsWith('cli:')) continue
+    for (const part of value.split(',')) {
+      const route = part.trim()
+      if (route.includes('/')) found.add(route)
+    }
+  }
+  for (const part of String(settings.reviewPanel ?? '').split(',')) {
+    const route = part.trim()
+    if (route.includes('/')) found.add(route)
+  }
+  return [...found]
 }
 
 /**
@@ -486,12 +566,19 @@ function registerConfigRoute(ctx, settings) {
     }
 
     if (req.method === 'GET') {
+      const catalogue = await collectCatalogue(ctx)
+      const annotations = {}
+      for (const route of routesInUse(settings)) {
+        annotations[route] = await routeEfforts(ctx, route)
+      }
       send(200, {
         ok: true,
-        routes: await liveRoutes(ctx),
+        routes: routesOf(catalogue),
+        catalogue: catalogue.providers,
+        discoveryErrors: catalogue.errors,
+        annotations: annotations,
         keys: DETECTED.keys,
         acp: mergedClis(settings),
-        served: LAST_SERVED,
 
         config: settings,
       })
@@ -520,16 +607,28 @@ function registerConfigRoute(ctx, settings) {
     }
 
     const cliIds = mergedClis(settings).filter((cli) => cli.available).map((cli) => `cli:${cli.id}`)
-    const allowed = new Set(['inherit', ...(await liveRoutes(ctx)), ...cliIds])
+    const liveCatalogue = await collectCatalogue(ctx)
+    const allowed = new Set(['inherit', ...routesOf(liveCatalogue), ...cliIds])
     const models = {}
-    for (const [role] of ROLES) {
-      const value = body?.models?.[role]
+    for (const { key, shape } of ROLES) {
+      const value = body?.models?.[key]
       if (value === undefined) continue
-      if (typeof value !== 'string' || !allowed.has(value)) {
-        send(400, { ok: false, reason: `${role}: ${String(value)} is not one of ${[...allowed].join(', ')}` })
+      if (typeof value !== 'string') {
+        send(400, { ok: false, reason: `models.${key} must be a string` })
         return
       }
-      models[role] = value
+      const parts = value.split(',').map((part) => part.trim()).filter((part) => part !== '')
+      if (shape === 'single' && parts.length > 1) {
+        send(400, { ok: false, reason: `models.${key}: a single-route role cannot hold a comma-separated list` })
+        return
+      }
+      for (const part of parts) {
+        if (!allowed.has(part)) {
+          send(400, { ok: false, reason: `models.${key}: ${part} is not one of ${[...allowed].join(', ')}` })
+          return
+        }
+      }
+      models[key] = shape === 'list' ? parts.join(',') : value
     }
 
     const patch = { models: { ...(body?.models ?? {}) } }
@@ -553,7 +652,7 @@ function registerConfigRoute(ctx, settings) {
         send(400, { ok: false, reason: 'reviewPanel must be a comma-separated string' })
         return
       }
-      const known = new Set([...(await liveRoutes(ctx)), ...mergedClis(settings).filter((c) => c.available).map((c) => `cli:${c.id}`)])
+      const known = new Set([...routesOf(liveCatalogue), ...mergedClis(settings).filter((c) => c.available).map((c) => `cli:${c.id}`)])
       const entries = body.reviewPanel.split(',').map((v) => v.trim()).filter((v) => v !== '')
       for (const entry of entries) {
         if (!known.has(entry)) {
@@ -566,14 +665,31 @@ function registerConfigRoute(ctx, settings) {
 
     if (body?.efforts !== undefined) {
       const efforts = {}
-      for (const [role] of ROLES) {
-        const value = body.efforts[role]
+      for (const { key, shape } of ROLES) {
+        const value = body.efforts[key]
         if (value === undefined) continue
         if (typeof value !== 'string') {
-          send(400, { ok: false, reason: `efforts.${role} must be a string` })
+          send(400, { ok: false, reason: `efforts.${key} must be a string` })
           return
         }
-        efforts[role] = value.trim()
+        const trimmed = value.trim()
+        // An effort is only meaningful against a model that advertises it. The
+        // model's own adapter is the authority, so ask it rather than trusting
+        // a hand-written list that drifts when a provider changes.
+        if (trimmed !== '' && shape === 'single') {
+          const route = models[key] ?? settings.models[key]
+          if (typeof route === 'string' && route.includes('/') && route !== 'inherit') {
+            const info = await routeEfforts(ctx, route)
+            if (info.error === '' && info.efforts.length > 0 && !info.efforts.includes(trimmed)) {
+              send(400, {
+                ok: false,
+                reason: `efforts.${key}: ${trimmed} is not offered by ${route} (${info.efforts.join(', ')})`,
+              })
+              return
+            }
+          }
+        }
+        efforts[key] = trimmed
       }
       patch.efforts = efforts
     }

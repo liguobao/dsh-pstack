@@ -39,7 +39,19 @@ The plugin page carries a card with every value the provider injects into the mo
 
 ### Roles
 
-Five roles, each one **provider → model → reasoning effort**:
+Nine roles. Five hold one route; four hold a list:
+
+| Role | Shape | What it decides |
+|---|---|---|
+| code | single | Writes and restructures code |
+| judgment | single | Reviews, writes docs, makes the call |
+| verification | single | Checks someone else's work; must differ from the author |
+| requirements | single | Takes a requirement apart before code exists |
+| fanout | single | Hands slices to parallel subagents |
+| arena-runners | list | Same task, several independent answers to compare |
+| arena-cross-judge | list | Scores those answers from other vendors |
+| swarm-workers | list | Bulk slices of one change |
+| interrogate-reviewers | list | Adversarial reviewers, each asked to break it |
 
 | Role | What it decides |
 |---|---|

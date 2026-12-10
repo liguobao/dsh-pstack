@@ -26,11 +26,15 @@ window.__ModuleLoader__.load({
     const ROUTE = '/api/dsh-pstack/config'
 
     const ROLES = [
-      ['code', '写代码', '改代码与结构'],
-      ['judgment', '判断评审', '评审与文档'],
-      ['verification', '验证复核', '复核他人代码'],
-      ['requirements', '需求评审', '拆解需求并评审'],
-      ['fanout', '任务分配', '并行分给子代理'],
+      { key: 'code', label: '写代码', hint: '改代码与结构', shape: 'single' },
+      { key: 'judgment', label: '判断评审', hint: '评审与文档', shape: 'single' },
+      { key: 'verification', label: '验证复核', hint: '复核他人代码', shape: 'single' },
+      { key: 'requirements', label: '需求评审', hint: '拆解需求并评审', shape: 'single' },
+      { key: 'fanout', label: '任务分配', hint: '并行分给子代理', shape: 'single' },
+      { key: 'arena-runners', label: '竞速候选', hint: '同题多解', shape: 'list' },
+      { key: 'arena-cross-judge', label: '跨裁判池', hint: '换厂商打分', shape: 'list' },
+      { key: 'swarm-workers', label: '扇出工人', hint: '批量分片', shape: 'list' },
+      { key: 'interrogate-reviewers', label: '对抗评审', hint: '多方挑错', shape: 'list' },
     ]
 
     const S = {
@@ -209,6 +213,7 @@ window.__ModuleLoader__.load({
       const [save, setSave] = React.useState('idle')
       const [adding, setAdding] = React.useState({ id: '', path: '' })
       const [panelPick, setPanelPick] = React.useState({ provider: '', model: '' })
+      const [picker, setPicker] = React.useState({})
 
       React.useEffect(() => {
         let alive = true
@@ -240,16 +245,25 @@ window.__ModuleLoader__.load({
       if (state.status === 'loading') return h('div', { style: S.muted }, '读取中…')
       if (state.status === 'error') return h('div', { style: { ...S.muted, color: 'var(--dsw-alias-state-error-primary)' } }, state.error)
 
-      const routes = state.routes ?? []
-      const providers = [...new Set(routes.map((route) => split(route)[0]))].sort()
+      const catalogue = Array.isArray(state.catalogue) ? state.catalogue : []
+      const discoveryErrors = state.discoveryErrors ?? []
+      const annotations = state.annotations ?? {}
+      const providers = catalogue.length > 0
+        ? catalogue.map((entry) => entry.provider).sort()
+        : [...new Set((state.routes ?? []).map((route) => split(route)[0]))].sort()
       const needle = filter.trim().toLowerCase()
-      const modelsOf = (provider) => routes
-        .filter((route) => split(route)[0] === provider)
-        .map((route) => split(route)[1])
-        .filter((model) => needle === '' || model.toLowerCase().includes(needle))
+      const modelsOf = (provider) => {
+        const hit = catalogue.find((entry) => entry.provider === provider)
+        const models = hit === undefined
+          ? (state.routes ?? []).filter((route) => split(route)[0] === provider).map((route) => split(route)[1])
+          : hit.models
+        return models.filter((model) => needle === '' || model.toLowerCase().includes(needle))
+      }
 
       const effortsFor = (route) => {
         if (route === null || route === '') return []
+        const annotated = annotations[route]?.efforts
+        if (Array.isArray(annotated) && annotated.length > 0) return annotated
         if (effortCache[route] !== undefined) return effortCache[route]
         setEffortCache((cache) => ({ ...cache, [route]: [] }))
         fetch(`${ROUTE}/efforts?route=${encodeURIComponent(route)}`, { credentials: 'same-origin' })
@@ -289,7 +303,74 @@ window.__ModuleLoader__.load({
           .catch((error) => setSave(`error:${String(error)}`))
       }
 
-      const roleRows = ROLES.map(([role, name, why]) => {
+      const setRouteList = (key, parts) => {
+        setDraft({ ...draft, models: { ...draft.models, [key]: parts.length === 0 ? 'inherit' : parts.join(',') } })
+      }
+
+      // A list role collects routes; a single role holds exactly one. Both draw
+      // the same two selects, but the list role appends and the single replaces.
+      const listRow = ({ key, label, hint }) => {
+        const current = draft.models[key] ?? 'inherit'
+        const parts = current === 'inherit' || current.startsWith('cli:')
+          ? []
+          : current.split(',').map((part) => part.trim()).filter(Boolean)
+        const pick = picker[key] ?? { provider: '', model: '' }
+        const setPick = (next) => setPicker({ ...picker, [key]: next })
+        const add = () => {
+          const route = pick.provider.startsWith('cli:')
+            ? pick.provider
+            : pick.provider === '' || pick.model === '' ? '' : `${pick.provider}/${pick.model}`
+          if (route === '' || parts.includes(route)) return
+          setRouteList(key, [...parts, route])
+          setPick({ provider: '', model: '' })
+        }
+        return [
+          h('div', { key: `${key}-label`, style: S.name },
+            h('div', null, label),
+            h('span', { style: S.nameSmall }, hint),
+          ),
+          h('select', {
+            key: `${key}-pick-provider`,
+            style: { ...S.field, ...S.provider },
+            value: pick.provider,
+            onChange: (event) => {
+              const provider = event.target.value
+              setPick(provider.startsWith('cli:') ? { provider, model: '' } : { provider, model: modelsOf(provider)[0] ?? '' })
+            },
+          }, [
+            h('option', { key: '', value: '' }, '选择厂商'),
+            ...providers.map((p) => h('option', { key: p, value: p }, p)),
+            ...visibleClis.length === 0
+              ? []
+              : [h('optgroup', { key: 'cli', label: '本地 CLI' },
+                visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
+          ]),
+          h('select', {
+            key: `${key}-pick-model`,
+            style: { ...S.field, ...S.model },
+            value: pick.model,
+            disabled: pick.provider === '' || pick.provider.startsWith('cli:'),
+            onChange: (event) => setPick({ ...pick, model: event.target.value }),
+          }, pick.provider === ''
+            ? [h('option', { key: '', value: '' }, '选择模型')]
+            : pick.provider.startsWith('cli:')
+              ? [h('option', { key: '', value: '' }, '由 CLI 决定')]
+              : modelsOf(pick.provider).map((m) => h('option', { key: m, value: m }, m))),
+          h('div', { key: `${key}-add`, style: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end' } },
+            h('button', { type: 'button', style: S.ghost, onClick: add }, '添加'),
+          ),
+          ...parts.map((route) => h('div', { key: `${key}-${route}`, style: { gridColumn: '1 / span 10', display: 'flex', alignItems: 'center', gap: 8, ...S.muted } },
+            h('span', null, route),
+            h('button', {
+              type: 'button',
+              style: { ...S.ghost, height: 24, padding: '0 8px' },
+              onClick: () => setRouteList(key, parts.filter((part) => part !== route)),
+            }, '移除'),
+          )),
+        ]
+      }
+
+      const roleRows = ROLES.filter((role) => role.shape === 'single').map(({ key: role, label: name, hint: why }) => {
         const current = draft.models[role] ?? 'inherit'
         const isCli = current.startsWith('cli:')
         const [provider, model] = current === 'inherit' ? ['', ''] : isCli ? [current, ''] : split(current)
@@ -354,6 +435,10 @@ window.__ModuleLoader__.load({
 
         h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '角色'),
+        discoveryErrors.length === 0
+          ? null
+          : h('div', { style: { gridColumn: '1 / -1', color: 'var(--dsw-alias-state-error-primary)', fontSize: 12 } },
+            `发现失败：${discoveryErrors.map((e) => `${e.provider}（${e.message}）`).join('；')}`),
         h('input', {
           style: { ...S.field, ...S.filter },
           placeholder: '筛选模型，例如 gpt-5 或 mimo',
@@ -362,6 +447,7 @@ window.__ModuleLoader__.load({
         }),
         h('div', { style: { gridColumn: '1 / span 3' } }),
         ...roleRows.flat(),
+        ...ROLES.filter((role) => role.shape === 'list').flatMap(listRow),
 
         h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '本地 CLI'),
@@ -583,28 +669,13 @@ window.__ModuleLoader__.load({
     }
 
     function ModeMark(props) {
-      // Ask the host once whether it has served the mode body recently. The host
-      // sees the skill being read; the browser often cannot see the session
-      // state at all, which is why typing and local memory alone kept losing it.
-      const [served, setServed] = React.useState(false)
-      React.useEffect(() => {
-        let alive = true
-        fetch(ROUTE)
-          .then((response) => response.json())
-          .then((data) => {
-            const at = data?.served?.at
-            if (alive && typeof at === 'number' && Date.now() - at < 24 * 3600 * 1000) setServed(true)
-          })
-          .catch(() => {})
-        return () => { alive = false }
-      }, [])
       const typed = readTyped(props)
       // Remember the declaration the moment it is typed, so later turns - and a
       // reload - still know this conversation is in the mode.
       React.useEffect(() => {
         if (typed) remember(props)
       }, [typed, props.sessionId])
-      const active = served || typed || readRemembered(props) || readDeclared(props)
+      const active = typed || readRemembered(props) || readDeclared(props)
       if (!active) return null
       const busy = readAlwaysAnimate() || readBusy(props)
       return h('div', {
