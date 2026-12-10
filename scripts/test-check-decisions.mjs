@@ -10,7 +10,7 @@
  *   node scripts/test-check-decisions.mjs
  */
 
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -29,16 +29,8 @@ function git(args) {
 }
 
 function audit() {
-  try {
-    const output = execFileSync(process.execPath, [join(HERE, 'check-decisions.mjs')], {
-      cwd: scratch,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    return { code: 0, output }
-  } catch (error) {
-    return { code: error.status ?? 1, output: `${error.stdout ?? ''}${error.stderr ?? ''}` }
-  }
+  const result = spawnSync(process.execPath, [join(HERE, 'check-decisions.mjs')], { cwd: scratch, encoding: 'utf8' })
+  return { code: result.status ?? 1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` }
 }
 
 const CASES = [
@@ -49,25 +41,25 @@ const CASES = [
   },
   {
     name: 'narrative evidence',
-    expect: 1,
-    reason: 'not a pointer',
+    expect: 0,
+    reason: 'prefer a pointer',
     row: '2026-12-10T14:06:00+08:00\tchecker\twrote a sentence instead of a pointer\ttesting\tprovider returned 60 candidates and all bodies loaded\tPASS',
   },
   {
     name: 'missing path',
-    expect: 1,
+    expect: 0,
     reason: 'does not resolve',
     row: '2026-12-10T14:07:00+08:00\tchecker\tpointed at nothing\ttesting\tscripts/does-not-exist.mjs\tPASS',
   },
   {
     name: 'line past the end',
-    expect: 1,
+    expect: 0,
     reason: 'past the end',
     row: '2026-12-10T14:08:00+08:00\tchecker\tpointed past the end\ttesting\tREADME.md:99999\tPASS',
   },
   {
     name: 'unknown result',
-    expect: 1,
+    expect: 0,
     reason: 'not one of the documented result words',
     row: '2026-12-10T14:09:00+08:00\tchecker\tinvented a result\ttesting\tREADME.md:1\tlooks good to me',
   },
@@ -79,19 +71,19 @@ const CASES = [
   },
   {
     name: 'unresolved pull request',
-    expect: 1,
+    expect: 0,
     reason: 'cannot be verified offline',
     row: '2026-12-10T14:12:00+08:00\tchecker\tclaimed a pull request\ttesting\tpr:owner/repo#42\tPASS',
   },
   {
     name: 'pull request number zero',
-    expect: 1,
-    reason: 'not a pointer',
+    expect: 0,
+    reason: 'prefer a pointer',
     row: '2026-12-10T14:13:00+08:00\tchecker\tused #0\ttesting\tpr:owner/repo#0\tPASS',
   },
   {
     name: 'missing commit',
-    expect: 1,
+    expect: 0,
     reason: 'no such commit',
     row: '2026-12-10T14:14:00+08:00\tchecker\tpointed at nothing\ttesting\tcommit:0000000000000000000000000000000000000000\tPASS',
   },

@@ -45,7 +45,8 @@ node scripts/build-coverage.mjs  # regenerate the per-file port table
 # Limitations
 
 - Instruction-level enforcement only. No gate blocks a model that skips a step. The todo list and pasted command output are the audit surface.
-- Five files needed a documented substitute rather than a translation: `ketchup-video`, the wake path of `make-bot-ui`, Cursor cloud verifier lanes, Cursor rule files, and a cross-vendor eval judge. `assets/references/dsh-mapping.md` names each replacement.
+- Four capabilities have no DSH equivalent and say so where they are used: `ketchup-video`, the wake path of `make-bot-ui`, Cursor's cloud verifier lanes, and Cursor rule files. `assets/references/dsh-mapping.md` names each replacement.
+- The upstream watcher and worktree-audit scripts ship under `assets/scripts/`, but they are TypeScript and shell from the Cursor era: they need a Node or bun runtime this bundle does not install.
 - The benny automation pack ships preserved but unwired, because Cursor automations have no counterpart here.
 - `pstack_log` and `pstack_verdict` are not implemented. The decision log is a file plus rules.
 - Verified: the provider serves all 60 bodies, rejects a foreign locator, and the DSH-speech and link checks pass. Not yet verified: the human command surface in a fresh session. Confirm it by invoking `/pstack-mode` once after a restart.

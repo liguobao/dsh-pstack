@@ -46,3 +46,4 @@ ts	phase	decision	why	evidence	result
 2026-12-10T19:15:00+08:00	retirement	collapse dot segments until the path stops changing	Codex reproduced a doubled dot segment surviving one pass	assets/references/retirement.md:1	PASS
 2026-12-10T19:30:00+08:00	retirement	resolve link targets instead of pattern matching route spellings	Codex kept finding new spellings of the same path, so the scan now resolves them	assets/references/retirement.md:1	PASS
 2026-12-10T19:50:00+08:00	scope	withdrew the retirement protocol and kept the repository as the spec	The user ruled that the upstream repo, not the author posts, decides what to port	assets/SKILL.md:1	PASS
+2026-12-10T20:20:00+08:00	fidelity	ported the upstream scripts and rebuilt the comparison as a full tree walk	Codex found the scripts directory and a reference file missing, and the earlier report only covered selected entries	docs/FIDELITY.md:1	PASS

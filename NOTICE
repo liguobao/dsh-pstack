@@ -13,10 +13,13 @@ What was adapted from upstream with minimal edits: `assets/worker.md`, which
 keeps upstream's standing orders and adds the DSH tool names.
 
 What was rewritten for DeepSeek Harness: the routing skill (`assets/SKILL.md`),
-every playbook under `assets/playbooks/`, the principle index, the model-role
-policy, and the decision-log reference. Playbooks that depended on Cursor-only
-primitives were dropped rather than copied, as listed in
-`assets/references/dsh-mapping.md`.
+eighteen of the twenty-two playbooks, fourteen of the thirty-five capability
+skills, the principle index, the model-role policy, and the decision-log
+reference. Every rewrite replaces a Cursor primitive with the DSH equivalent and
+nothing else; `assets/references/dsh-mapping.md` lists the substitutions.
+
+Every upstream file is present: `docs/FIDELITY.md` compares both trees, and
+`scripts/report-fidelity.mjs` regenerates that comparison.
 
 The provider code (`index.js`) and the bundle metadata are original to this
 project.

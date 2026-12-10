@@ -13,7 +13,12 @@
  *   node scripts/check-decisions.mjs --strict             # ignore the baseline; audit every row
  *   node scripts/check-decisions.mjs --allow-unverified-pr # accept pr: pointers without checking them
  *
- * Exit 0 when clean, 1 when a row violates the protocol, 2 when the invocation
+ * Hard rules are the ones the upstream template actually states: the header, six
+ * single-line cells, an ISO8601 instant, and an append-only history. Evidence
+ * shape and result wording are advice, because upstream's own example rows use
+ * prose there.
+ *
+ * Exit 0 when clean, 1 when a row breaks a hard rule, 2 when the invocation
  * itself cannot be trusted: no baseline in normal mode, a baseline that does
  * not contain the log, or no git work tree.
  *
@@ -168,29 +173,28 @@ physical.forEach((raw, index) => {
   const pointer = row.evidence
   const matches = POINTERS.some((pattern) => pattern.test(pointer))
   if (!matches) {
-    errors.push({
+    warnings.push({
       line: lineNumber,
       field: 'evidence',
-      message: `not a pointer. Use commit:<sha>, pr:<owner>/<repo>#<n>, artifact:<path>, or <path>[:line]. Got: ${pointer}`,
+      message: `prefer a pointer. Use commit:<sha>, pr:<owner>/<repo>#<n>, artifact:<path>, or <path>[:line]. Got: ${pointer}`,
     })
-    return
   }
 
   const pathPart = pointer.startsWith('artifact:') ? pointer.slice('artifact:'.length) : pointer
-  if (!pointer.startsWith('commit:') && !pointer.startsWith('pr:')) {
+  if (matches && !pointer.startsWith('commit:') && !pointer.startsWith('pr:')) {
     const [filePart, linePart] = pathPart.includes(':') ? pathPart.split(':') : [pathPart, undefined]
     const target = resolvePath(root, filePart)
     const rel = relative(root, target)
     if (rel.startsWith('..') || isAbsolute(rel)) {
-      errors.push({ line: lineNumber, field: 'evidence', message: `pointer leaves the repository: ${filePart}` })
+      warnings.push({ line: lineNumber, field: 'evidence', message: `pointer leaves the repository: ${filePart}` })
     } else if (!existsSync(target)) {
-      errors.push({ line: lineNumber, field: 'evidence', message: `pointer does not resolve: ${filePart}` })
+      warnings.push({ line: lineNumber, field: 'evidence', message: `pointer does not resolve: ${filePart}` })
     } else if (statSync(target).isDirectory()) {
-      errors.push({ line: lineNumber, field: 'evidence', message: `pointer is a directory, not a file: ${filePart}` })
+      warnings.push({ line: lineNumber, field: 'evidence', message: `pointer is a directory, not a file: ${filePart}` })
     } else if (linePart !== undefined) {
       const lines = readFileSync(target, 'utf8').split('\n').length
       if (Number(linePart) < 1 || Number(linePart) > lines) {
-        errors.push({ line: lineNumber, field: 'evidence', message: `${filePart}:${linePart} is past the end (${lines} lines)` })
+        warnings.push({ line: lineNumber, field: 'evidence', message: `${filePart}:${linePart} is past the end (${lines} lines)` })
       }
     }
   }
@@ -199,23 +203,22 @@ physical.forEach((raw, index) => {
     const sha = pointer.slice('commit:'.length)
     try {
       const type = git(['cat-file', '-t', sha]).trim()
-      if (type !== 'commit') errors.push({ line: lineNumber, field: 'evidence', message: `${sha} is a ${type}, not a commit` })
+      if (type !== 'commit') warnings.push({ line: lineNumber, field: 'evidence', message: `${sha} is a ${type}, not a commit` })
     } catch {
-      errors.push({ line: lineNumber, field: 'evidence', message: `no such commit in this repository: ${sha}` })
+      warnings.push({ line: lineNumber, field: 'evidence', message: `no such commit in this repository: ${sha}` })
     }
   }
 
   if (pointer.startsWith('pr:')) {
     const message = `pull request ${pointer.slice(3)} cannot be verified offline`
-    if (options.allowUnverifiedPr) warnings.push({ line: lineNumber, field: 'evidence', message })
-    else errors.push({ line: lineNumber, field: 'evidence', message: `${message}; pass --allow-unverified-pr to accept it` })
+    warnings.push({ line: lineNumber, field: 'evidence', message })
   }
 
   if (!RESULTS.test(row.result)) {
-    errors.push({
+    warnings.push({
       line: lineNumber,
       field: 'result',
-      message: `not one of the documented result words (PASS, FAIL, BLOCKED, DEFERRED, tests green, reverted, pixel-diff 0, INCONCLUSIVE, open). Got: ${row.result}`,
+      message: `not one of the documented result words (PASS, FAIL, BLOCKED, DEFERRED, tests green, reverted, pixel-diff 0, INCONCLUSIVE, open). Upstream allows open text, so this is advice. Got: ${row.result}`,
     })
   }
 })

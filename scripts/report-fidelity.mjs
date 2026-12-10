@@ -1,108 +1,144 @@
 #!/usr/bin/env node
 /**
- * Reports how this bundle compares with the upstream pstack checkout.
+ * Compares this bundle with the upstream pstack checkout, file by file.
  *
- * The repository is the standard. This script is how that claim stays checkable
- * after the fact: it walks both trees and records, per file, whether the copy is
- * byte-identical, changed, missing, or extra.
+ * The repository is the standard, so the claim "we ported it" needs a table
+ * rather than an assertion. This walks the upstream tree, maps every path to
+ * where this bundle keeps it, and records identical / changed / missing. Files
+ * this bundle adds on its own are listed as extra.
  *
- *   node scripts/report-fidelity.mjs /path/to/pstack-upstream
+ *   node scripts/report-fidelity.mjs /path/to/pstack        # a checkout
  *   PSTACK_UPSTREAM=/path/to/pstack node scripts/report-fidelity.mjs
  *
- * Exit 0 always; the report is the product, not a gate. A gate would need a
- * decision about which differences are allowed, and that decision belongs in
- * docs/FIDELITY.md where a reviewer can argue with it.
+ * Exit 0 always: the report is the product. Enforcement would need a decision
+ * about which differences are allowed, and that belongs to a reviewer reading
+ * docs/FIDELITY.md.
  */
 
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..')
 const ASSETS = join(REPO, 'assets')
-const UPSTREAM = process.argv[2] ?? process.env.PSTACK_UPSTREAM
+const ROOT = process.argv[2] ?? process.env.PSTACK_UPSTREAM
 
-if (UPSTREAM === undefined || !existsSync(join(UPSTREAM, 'skills'))) {
+if (ROOT === undefined || !existsSync(join(ROOT, 'skills'))) {
   console.error('usage: node scripts/report-fidelity.mjs <path to a pstack checkout>')
-  console.error('       the checkout must contain a skills/ directory')
   process.exit(2)
 }
 
-function same(a, b) {
-  if (!existsSync(a) || !existsSync(b)) return false
-  return readFileSync(a).equals(readFileSync(b))
+function upstreamCommit() {
+  try {
+    return execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  } catch {
+    return undefined
+  }
 }
 
-function lines(path) {
-  return existsSync(path) ? readFileSync(path, 'utf8').split('\n').length : 0
+/** Map an upstream-relative path to this bundle's path, or undefined when unported. */
+function map(rel) {
+  if (rel.startsWith('skills/principle-')) {
+    const name = rel.slice('skills/principle-'.length).split('/')[0]
+    return rel.endsWith('/SKILL.md') ? `references/principles/${name}.md` : undefined
+  }
+  if (rel.startsWith('skills/poteto-mode/')) {
+    const rest = rel.slice('skills/poteto-mode/'.length)
+    if (rest === 'SKILL.md') return 'SKILL.md'
+    if (rest === 'worker.md') return 'worker.md'
+    if (rest.startsWith('playbooks/')) return rest
+    if (rest.startsWith('scripts/')) return rest
+    if (rest.startsWith('references/')) return rest
+    return undefined
+  }
+  if (rel.startsWith('skills/')) {
+    const [name, ...rest] = rel.slice('skills/'.length).split('/')
+    return `skills/${name}/${rest.join('/')}`
+  }
+  if (rel === 'agents/poteto-agent.md') return 'agents/pstack-agent.md'
+  if (rel.startsWith('agents/')) return rel
+  if (rel.startsWith('docs/guide/')) return `guides/${rel.slice('docs/guide/'.length)}`
+  if (rel.startsWith('automations/')) return rel
+  if (rel === 'README.md') return '../README.md'
+  if (rel === 'LICENSE') return '../LICENSES/pstack-MIT.txt'
+  return undefined
 }
+
+function walk(dir, out = []) {
+  for (const item of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, item.name)
+    if (item.isDirectory()) walk(path, out)
+    else out.push(path)
+  }
+  return out
+}
+
+const upstreamFiles = walk(join(ROOT, 'skills'))
+  .concat(existsSync(join(ROOT, 'agents')) ? walk(join(ROOT, 'agents')) : [])
+  .concat(existsSync(join(ROOT, 'docs/guide')) ? walk(join(ROOT, 'docs/guide')) : [])
+  .concat(existsSync(join(ROOT, 'automations')) ? walk(join(ROOT, 'automations')) : [])
+  .map((path) => relative(ROOT, path))
+  .sort()
 
 const rows = []
-function compare(label, ours, theirs) {
-  const oursExists = existsSync(ours)
-  const theirsExists = existsSync(theirs)
-  if (!oursExists && !theirsExists) return
-  if (!oursExists) return rows.push({ label, status: 'missing (upstream has it, we do not)', lines: lines(theirs) })
-  if (!theirsExists) return rows.push({ label, status: 'extra (we ship it, upstream does not)', lines: lines(ours) })
-  if (same(ours, theirs)) return rows.push({ label, status: 'identical', lines: lines(ours) })
-  const delta = lines(ours) - lines(theirs)
-  rows.push({ label, status: `changed (${delta >= 0 ? '+' : ''}${delta} lines)`, lines: lines(ours) })
+const covered = new Set()
+
+for (const rel of upstreamFiles) {
+  const target = map(rel)
+  if (target === undefined) {
+    rows.push({ upstream: rel, ours: '—', status: 'not ported' })
+    continue
+  }
+  covered.add(target)
+  const ours = join(ASSETS, target)
+  const theirs = join(ROOT, rel)
+  if (!existsSync(ours)) {
+    rows.push({ upstream: rel, ours: target, status: 'missing' })
+    continue
+  }
+  const same = statSync(ours).isFile() && readFileSync(ours).equals(readFileSync(theirs))
+  rows.push({ upstream: rel, ours: target, status: same ? 'identical' : 'changed' })
 }
 
-compare('SKILL.md (the mode body)', join(ASSETS, 'SKILL.md'), join(UPSTREAM, 'skills/poteto-mode/SKILL.md'))
-
-for (const name of readdirSync(join(ASSETS, 'playbooks')).sort()) {
-  compare(`playbooks/${name}`, join(ASSETS, 'playbooks', name), join(UPSTREAM, 'skills/poteto-mode/playbooks', name))
-}
-
-for (const name of readdirSync(join(ASSETS, 'skills')).sort()) {
-  compare(`skills/${name}`, join(ASSETS, 'skills', name, 'SKILL.md'), join(UPSTREAM, 'skills', name, 'SKILL.md'))
-}
-
-for (const name of readdirSync(join(ASSETS, 'references/principles')).sort()) {
-  compare(
-    `references/principles/${name}`,
-    join(ASSETS, 'references/principles', name),
-    join(UPSTREAM, 'skills', `principle-${name.replace(/\.md$/, '')}`, 'SKILL.md'),
-  )
-}
-
-for (const name of readdirSync(join(ASSETS, 'agents')).sort()) {
-  compare(`agents/${name}`, join(ASSETS, 'agents', name), join(UPSTREAM, 'agents', name))
-}
+const extras = walk(ASSETS)
+  .map((path) => relative(ASSETS, path))
+  .filter((rel) => !covered.has(rel))
+  .sort()
+for (const rel of extras) rows.push({ upstream: '—', ours: rel, status: 'extra' })
 
 const counts = rows.reduce((acc, row) => {
-  const key = row.status.split(' (')[0]
-  acc[key] = (acc[key] ?? 0) + 1
+  acc[row.status] = (acc[row.status] ?? 0) + 1
   return acc
 }, {})
 
 const md = []
 md.push('# Fidelity against the upstream checkout')
 md.push('')
-md.push('The repository is the standard. This table is the audit surface: every file this bundle ships, compared with the pstack checkout it came from.')
+md.push('The repository is the standard. This is the claim, file by file, so a reviewer can check a line instead of trusting a summary.')
 md.push('')
-md.push(`Upstream: \`${UPSTREAM}\``)
+md.push(`- Upstream: \`${ROOT}\``)
+const commit = upstreamCommit()
+if (commit !== undefined) md.push(`- Commit: \`${commit}\``)
 md.push('')
 md.push('## Counts')
 md.push('')
 for (const [key, value] of Object.entries(counts).sort()) md.push(`- **${key}**: ${value}`)
 md.push('')
-md.push('## Per file')
+md.push('## Files')
 md.push('')
-md.push('| File | Status |')
-md.push('|---|---|')
-for (const row of rows) md.push(`| \`${row.label}\` | ${row.status} |`)
+md.push('| Upstream | This bundle | Status |')
+md.push('|---|---|---|')
+for (const row of rows) md.push(`| \`${row.upstream}\` | \`${row.ours}\` | ${row.status} |`)
 md.push('')
-md.push('## What a change means')
+md.push('## Reading the statuses')
 md.push('')
-md.push('A changed file is one of two things, and both are deliberate:')
-md.push('')
-md.push('- **Translation.** Cursor primitives replaced with the DSH equivalent, so the instruction can actually run here. `assets/references/dsh-mapping.md` lists the substitutions.')
-md.push('- **Port scaffolding.** Files the upstream checkout does not have, such as the provider, the registry, and the checks.')
-md.push('')
-md.push('Anything else is a defect. Regenerate this report after changing a bundled file:')
+md.push('- **identical** — byte for byte the same file. Nothing to review.')
+md.push('- **changed** — translated so the instruction can run on this host. `assets/references/dsh-mapping.md` lists the substitutions; a change that is not on that list is a defect.')
+md.push('- **extra** — port scaffolding the upstream checkout does not have: the provider, the registry, the checks, the settings, the reference documents.')
+md.push('- **missing** — should not appear. Regenerate after every ported change.')
+md.push('- **not ported** — upstream ships a file whose capability this host cannot reach. `assets/references/coverage.md` records why.')
 md.push('')
 md.push('```')
 md.push('node scripts/report-fidelity.mjs /path/to/pstack')

@@ -1,112 +1,670 @@
 # Fidelity against the upstream checkout
 
-The repository is the standard. This table is the audit surface: every file this bundle ships, compared with the pstack checkout it came from.
+The repository is the standard. This is the claim, file by file, so a reviewer can check a line instead of trusting a summary.
 
-Upstream: `/tmp/pstack-repo/pstack`
+- Upstream: `/tmp/pstack-repo/pstack`
+- Commit: `ea36ce9a157adb2d05bcf9b7aa757e5c4b259edc`
 
 ## Counts
 
-- **changed**: 35
-- **extra**: 1
-- **identical**: 48
+- **changed**: 50
+- **extra**: 6
+- **identical**: 586
 
-## Per file
+## Files
 
-| File | Status |
-|---|---|
-| `SKILL.md (the mode body)` | changed (+34 lines) |
-| `playbooks/authoring-a-skill.md` | changed (+0 lines) |
-| `playbooks/autonomous-run.md` | changed (+1 lines) |
-| `playbooks/autopilot-full.md` | changed (+0 lines) |
-| `playbooks/autopilot-stack.md` | identical |
-| `playbooks/babysit.md` | changed (+0 lines) |
-| `playbooks/bug-fix.md` | changed (+0 lines) |
-| `playbooks/eval.md` | changed (+0 lines) |
-| `playbooks/feature.md` | changed (-2 lines) |
-| `playbooks/hillclimb.md` | changed (-1 lines) |
-| `playbooks/investigation.md` | changed (-2 lines) |
-| `playbooks/multi-phase-plan.md` | changed (+2 lines) |
-| `playbooks/opening-a-pr.md` | changed (+0 lines) |
-| `playbooks/pause-safely.md` | identical |
-| `playbooks/perf-issue.md` | changed (-3 lines) |
-| `playbooks/prototype.md` | changed (+0 lines) |
-| `playbooks/refactoring.md` | changed (-1 lines) |
-| `playbooks/runtime-forensics.md` | identical |
-| `playbooks/session-pickup.md` | changed (+0 lines) |
-| `playbooks/shipping.md` | changed (+0 lines) |
-| `playbooks/trace-forensics.md` | identical |
-| `playbooks/visual-parity.md` | changed (+0 lines) |
-| `playbooks/worktree-cleanup.md` | changed (+0 lines) |
-| `skills/architect` | identical |
-| `skills/arena` | changed (+0 lines) |
-| `skills/automate-me` | changed (-1 lines) |
-| `skills/benchmark-checklist` | identical |
-| `skills/blast-radius` | identical |
-| `skills/bro` | identical |
-| `skills/correct` | identical |
-| `skills/create-formal-verification-skill` | identical |
-| `skills/create-verification-skill` | changed (+0 lines) |
-| `skills/figure-it-out` | changed (+0 lines) |
-| `skills/how` | changed (+0 lines) |
-| `skills/in-your-own-words` | identical |
-| `skills/interrogate` | identical |
-| `skills/ketchup` | identical |
-| `skills/ketchup-video` | identical |
-| `skills/maintain-formal-verification-skill` | identical |
-| `skills/maintain-verification-skill` | changed (+0 lines) |
-| `skills/make-bot-ui` | identical |
-| `skills/no-comments` | changed (+0 lines) |
-| `skills/no-prose` | changed (+0 lines) |
-| `skills/poteto-help` | changed (-8 lines) |
-| `skills/recall` | changed (+0 lines) |
-| `skills/reflect` | changed (+0 lines) |
-| `skills/reframe` | identical |
-| `skills/setup-pstack` | changed (-3 lines) |
-| `skills/sharpen` | identical |
-| `skills/show-me-your-work` | changed (+0 lines) |
-| `skills/statechart` | identical |
-| `skills/swarm` | changed (-2 lines) |
-| `skills/tdd` | identical |
-| `skills/teach` | identical |
-| `skills/technical-writing` | identical |
-| `skills/typescript-best-practices` | identical |
-| `skills/unslop` | identical |
-| `skills/why` | identical |
-| `references/principles/attack-the-premise.md` | identical |
-| `references/principles/boundary-discipline.md` | identical |
-| `references/principles/build-the-lever.md` | identical |
-| `references/principles/encode-lessons-in-structure.md` | identical |
-| `references/principles/exhaust-the-design-space.md` | identical |
-| `references/principles/experience-first.md` | identical |
-| `references/principles/explain-the-number.md` | changed (+0 lines) |
-| `references/principles/fix-root-causes.md` | identical |
-| `references/principles/foundational-thinking.md` | identical |
-| `references/principles/guard-the-context-window.md` | changed (+7 lines) |
-| `references/principles/laziness-protocol.md` | identical |
-| `references/principles/make-operations-idempotent.md` | identical |
-| `references/principles/migrate-callers-then-delete-legacy-apis.md` | identical |
-| `references/principles/minimize-reader-load.md` | identical |
-| `references/principles/model-the-domain.md` | identical |
-| `references/principles/never-block-on-the-human.md` | identical |
-| `references/principles/outcome-oriented-execution.md` | identical |
-| `references/principles/prove-it-works.md` | identical |
-| `references/principles/redesign-from-first-principles.md` | identical |
-| `references/principles/separate-before-serializing-shared-state.md` | identical |
-| `references/principles/sequence-verifiable-units.md` | identical |
-| `references/principles/subtract-before-you-add.md` | identical |
-| `references/principles/test-behavior-not-implementation.md` | identical |
-| `references/principles/type-system-discipline.md` | identical |
-| `agents/comment-sicko.md` | identical |
-| `agents/pstack-agent.md` | extra (we ship it, upstream does not) |
+| Upstream | This bundle | Status |
+|---|---|---|
+| `agents/comment-sicko.md` | `agents/comment-sicko.md` | identical |
+| `agents/poteto-agent.md` | `agents/pstack-agent.md` | changed |
+| `automations/benny/FOR_AGENTS.md` | `automations/benny/FOR_AGENTS.md` | identical |
+| `automations/benny/README.md` | `automations/benny/README.md` | identical |
+| `automations/benny/skills/reproduce-and-fix-issues/SKILL.md` | `automations/benny/skills/reproduce-and-fix-issues/SKILL.md` | identical |
+| `automations/benny/skills/reproduce-and-fix-issues/references/control-adapter.md` | `automations/benny/skills/reproduce-and-fix-issues/references/control-adapter.md` | identical |
+| `automations/benny/skills/reproduce-and-fix-issues/references/feature-map.example.md` | `automations/benny/skills/reproduce-and-fix-issues/references/feature-map.example.md` | identical |
+| `automations/benny/skills/reproduce-and-fix-issues/references/verify-existing-fix.md` | `automations/benny/skills/reproduce-and-fix-issues/references/verify-existing-fix.md` | identical |
+| `automations/benny/skills/setup-benny/SKILL.md` | `automations/benny/skills/setup-benny/SKILL.md` | identical |
+| `automations/benny/skills/triage-issue-reports/SKILL.md` | `automations/benny/skills/triage-issue-reports/SKILL.md` | identical |
+| `automations/benny/skills/triage-issue-reports/references/routing.example.md` | `automations/benny/skills/triage-issue-reports/references/routing.example.md` | identical |
+| `automations/benny/templates/configuration.example.yaml` | `automations/benny/templates/configuration.example.yaml` | identical |
+| `automations/benny/templates/reproduce-automation-prompt.md` | `automations/benny/templates/reproduce-automation-prompt.md` | identical |
+| `automations/benny/templates/triage-automation-prompt.md` | `automations/benny/templates/triage-automation-prompt.md` | identical |
+| `docs/guide/01-setup.md` | `guides/01-setup.md` | changed |
+| `docs/guide/02-poteto-mode.md` | `guides/02-poteto-mode.md` | changed |
+| `docs/guide/03-understand.md` | `guides/03-understand.md` | changed |
+| `docs/guide/04-design.md` | `guides/04-design.md` | changed |
+| `docs/guide/05-build-and-clean.md` | `guides/05-build-and-clean.md` | changed |
+| `docs/guide/06-verify-and-ship.md` | `guides/06-verify-and-ship.md` | changed |
+| `docs/guide/07-overnight.md` | `guides/07-overnight.md` | changed |
+| `docs/guide/08-principles.md` | `guides/08-principles.md` | changed |
+| `docs/guide/09-make-it-yours.md` | `guides/09-make-it-yours.md` | changed |
+| `docs/guide/10-recipes-and-pitfalls.md` | `guides/10-recipes-and-pitfalls.md` | changed |
+| `docs/guide/README.md` | `guides/README.md` | changed |
+| `docs/guide/images/design.jpg` | `guides/images/design.jpg` | identical |
+| `docs/guide/images/overnight.jpg` | `guides/images/overnight.jpg` | identical |
+| `docs/guide/images/recipes.jpg` | `guides/images/recipes.jpg` | identical |
+| `docs/guide/images/router.jpg` | `guides/images/router.jpg` | identical |
+| `docs/guide/images/understanding.jpg` | `guides/images/understanding.jpg` | identical |
+| `docs/guide/images/verification.jpg` | `guides/images/verification.jpg` | identical |
+| `skills/architect/SKILL.md` | `skills/architect/SKILL.md` | identical |
+| `skills/arena/SKILL.md` | `skills/arena/SKILL.md` | changed |
+| `skills/automate-me/SKILL.md` | `skills/automate-me/SKILL.md` | changed |
+| `skills/benchmark-checklist/SKILL.md` | `skills/benchmark-checklist/SKILL.md` | identical |
+| `skills/blast-radius/SKILL.md` | `skills/blast-radius/SKILL.md` | identical |
+| `skills/bro/SKILL.md` | `skills/bro/SKILL.md` | identical |
+| `skills/correct/SKILL.md` | `skills/correct/SKILL.md` | identical |
+| `skills/create-formal-verification-skill/SKILL.md` | `skills/create-formal-verification-skill/SKILL.md` | identical |
+| `skills/create-verification-skill/SKILL.md` | `skills/create-verification-skill/SKILL.md` | changed |
+| `skills/create-verification-skill/references/feature-map-example/README.md` | `skills/create-verification-skill/references/feature-map-example/README.md` | identical |
+| `skills/create-verification-skill/references/feature-map-example/create-note.md` | `skills/create-verification-skill/references/feature-map-example/create-note.md` | identical |
+| `skills/create-verification-skill/references/feature-map-example/search.md` | `skills/create-verification-skill/references/feature-map-example/search.md` | identical |
+| `skills/figure-it-out/SKILL.md` | `skills/figure-it-out/SKILL.md` | changed |
+| `skills/how/SKILL.md` | `skills/how/SKILL.md` | changed |
+| `skills/in-your-own-words/SKILL.md` | `skills/in-your-own-words/SKILL.md` | identical |
+| `skills/interrogate/SKILL.md` | `skills/interrogate/SKILL.md` | identical |
+| `skills/ketchup-video/SKILL.md` | `skills/ketchup-video/SKILL.md` | identical |
+| `skills/ketchup/SKILL.md` | `skills/ketchup/SKILL.md` | identical |
+| `skills/maintain-formal-verification-skill/SKILL.md` | `skills/maintain-formal-verification-skill/SKILL.md` | identical |
+| `skills/maintain-verification-skill/SKILL.md` | `skills/maintain-verification-skill/SKILL.md` | changed |
+| `skills/make-bot-ui/SKILL.md` | `skills/make-bot-ui/SKILL.md` | identical |
+| `skills/no-comments/SKILL.md` | `skills/no-comments/SKILL.md` | changed |
+| `skills/no-prose/SKILL.md` | `skills/no-prose/SKILL.md` | changed |
+| `skills/poteto-help/SKILL.md` | `skills/poteto-help/SKILL.md` | changed |
+| `skills/poteto-help/references/prompting.md` | `skills/poteto-help/references/prompting.md` | changed |
+| `skills/poteto-help/references/recipes.md` | `skills/poteto-help/references/recipes.md` | changed |
+| `skills/poteto-mode/SKILL.md` | `SKILL.md` | changed |
+| `skills/poteto-mode/playbooks/authoring-a-skill.md` | `playbooks/authoring-a-skill.md` | changed |
+| `skills/poteto-mode/playbooks/autonomous-run.md` | `playbooks/autonomous-run.md` | changed |
+| `skills/poteto-mode/playbooks/autopilot-full.md` | `playbooks/autopilot-full.md` | changed |
+| `skills/poteto-mode/playbooks/autopilot-stack.md` | `playbooks/autopilot-stack.md` | identical |
+| `skills/poteto-mode/playbooks/babysit.md` | `playbooks/babysit.md` | changed |
+| `skills/poteto-mode/playbooks/bug-fix.md` | `playbooks/bug-fix.md` | changed |
+| `skills/poteto-mode/playbooks/eval.md` | `playbooks/eval.md` | changed |
+| `skills/poteto-mode/playbooks/feature.md` | `playbooks/feature.md` | changed |
+| `skills/poteto-mode/playbooks/hillclimb.md` | `playbooks/hillclimb.md` | changed |
+| `skills/poteto-mode/playbooks/investigation.md` | `playbooks/investigation.md` | changed |
+| `skills/poteto-mode/playbooks/multi-phase-plan.md` | `playbooks/multi-phase-plan.md` | changed |
+| `skills/poteto-mode/playbooks/opening-a-pr.md` | `playbooks/opening-a-pr.md` | changed |
+| `skills/poteto-mode/playbooks/pause-safely.md` | `playbooks/pause-safely.md` | identical |
+| `skills/poteto-mode/playbooks/perf-issue.md` | `playbooks/perf-issue.md` | changed |
+| `skills/poteto-mode/playbooks/prototype.md` | `playbooks/prototype.md` | changed |
+| `skills/poteto-mode/playbooks/refactoring.md` | `playbooks/refactoring.md` | changed |
+| `skills/poteto-mode/playbooks/runtime-forensics.md` | `playbooks/runtime-forensics.md` | identical |
+| `skills/poteto-mode/playbooks/session-pickup.md` | `playbooks/session-pickup.md` | changed |
+| `skills/poteto-mode/playbooks/shipping.md` | `playbooks/shipping.md` | changed |
+| `skills/poteto-mode/playbooks/trace-forensics.md` | `playbooks/trace-forensics.md` | identical |
+| `skills/poteto-mode/playbooks/visual-parity.md` | `playbooks/visual-parity.md` | changed |
+| `skills/poteto-mode/playbooks/worktree-cleanup.md` | `playbooks/worktree-cleanup.md` | changed |
+| `skills/poteto-mode/references/bugbot-triage.md` | `references/bugbot-triage.md` | identical |
+| `skills/poteto-mode/scripts/bootstrap.ts` | `scripts/bootstrap.ts` | identical |
+| `skills/poteto-mode/scripts/bun.lock` | `scripts/bun.lock` | identical |
+| `skills/poteto-mode/scripts/package.json` | `scripts/package.json` | identical |
+| `skills/poteto-mode/scripts/watch-pr/cli.test.ts` | `scripts/watch-pr/cli.test.ts` | identical |
+| `skills/poteto-mode/scripts/watch-pr/cli.ts` | `scripts/watch-pr/cli.ts` | identical |
+| `skills/poteto-mode/scripts/watch-pr/fakes.test-helper.ts` | `scripts/watch-pr/fakes.test-helper.ts` | identical |
+| `skills/poteto-mode/scripts/watch-pr/github.test.ts` | `scripts/watch-pr/github.test.ts` | identical |
+| `skills/poteto-mode/scripts/watch-pr/github.ts` | `scripts/watch-pr/github.ts` | identical |
+| `skills/poteto-mode/scripts/watch-pr/policy.test.ts` | `scripts/watch-pr/policy.test.ts` | identical |
+| `skills/poteto-mode/scripts/watch-pr/policy.ts` | `scripts/watch-pr/policy.ts` | identical |
+| `skills/poteto-mode/scripts/watch-pr/render.ts` | `scripts/watch-pr/render.ts` | identical |
+| `skills/poteto-mode/scripts/watch-pr/tsconfig.json` | `scripts/watch-pr/tsconfig.json` | identical |
+| `skills/poteto-mode/scripts/watch-pr/types.compile.ts` | `scripts/watch-pr/types.compile.ts` | identical |
+| `skills/poteto-mode/scripts/watch-pr/types.ts` | `scripts/watch-pr/types.ts` | identical |
+| `skills/poteto-mode/scripts/watch-pr/watch-pr` | `scripts/watch-pr/watch-pr` | identical |
+| `skills/poteto-mode/scripts/worktree-audit.sh` | `scripts/worktree-audit.sh` | identical |
+| `skills/poteto-mode/worker.md` | `worker.md` | changed |
+| `skills/principle-attack-the-premise/SKILL.md` | `references/principles/attack-the-premise.md` | identical |
+| `skills/principle-boundary-discipline/SKILL.md` | `references/principles/boundary-discipline.md` | identical |
+| `skills/principle-build-the-lever/SKILL.md` | `references/principles/build-the-lever.md` | identical |
+| `skills/principle-encode-lessons-in-structure/SKILL.md` | `references/principles/encode-lessons-in-structure.md` | identical |
+| `skills/principle-exhaust-the-design-space/SKILL.md` | `references/principles/exhaust-the-design-space.md` | identical |
+| `skills/principle-experience-first/SKILL.md` | `references/principles/experience-first.md` | identical |
+| `skills/principle-explain-the-number/SKILL.md` | `references/principles/explain-the-number.md` | changed |
+| `skills/principle-fix-root-causes/SKILL.md` | `references/principles/fix-root-causes.md` | identical |
+| `skills/principle-foundational-thinking/SKILL.md` | `references/principles/foundational-thinking.md` | identical |
+| `skills/principle-guard-the-context-window/SKILL.md` | `references/principles/guard-the-context-window.md` | changed |
+| `skills/principle-laziness-protocol/SKILL.md` | `references/principles/laziness-protocol.md` | identical |
+| `skills/principle-make-operations-idempotent/SKILL.md` | `references/principles/make-operations-idempotent.md` | identical |
+| `skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md` | `references/principles/migrate-callers-then-delete-legacy-apis.md` | identical |
+| `skills/principle-minimize-reader-load/SKILL.md` | `references/principles/minimize-reader-load.md` | identical |
+| `skills/principle-model-the-domain/SKILL.md` | `references/principles/model-the-domain.md` | identical |
+| `skills/principle-never-block-on-the-human/SKILL.md` | `references/principles/never-block-on-the-human.md` | identical |
+| `skills/principle-outcome-oriented-execution/SKILL.md` | `references/principles/outcome-oriented-execution.md` | identical |
+| `skills/principle-prove-it-works/SKILL.md` | `references/principles/prove-it-works.md` | identical |
+| `skills/principle-redesign-from-first-principles/SKILL.md` | `references/principles/redesign-from-first-principles.md` | identical |
+| `skills/principle-separate-before-serializing-shared-state/SKILL.md` | `references/principles/separate-before-serializing-shared-state.md` | identical |
+| `skills/principle-sequence-verifiable-units/SKILL.md` | `references/principles/sequence-verifiable-units.md` | identical |
+| `skills/principle-subtract-before-you-add/SKILL.md` | `references/principles/subtract-before-you-add.md` | identical |
+| `skills/principle-test-behavior-not-implementation/SKILL.md` | `references/principles/test-behavior-not-implementation.md` | identical |
+| `skills/principle-type-system-discipline/SKILL.md` | `references/principles/type-system-discipline.md` | identical |
+| `skills/recall/SKILL.md` | `skills/recall/SKILL.md` | changed |
+| `skills/reflect/SKILL.md` | `skills/reflect/SKILL.md` | changed |
+| `skills/reframe/SKILL.md` | `skills/reframe/SKILL.md` | identical |
+| `skills/setup-pstack/SKILL.md` | `skills/setup-pstack/SKILL.md` | changed |
+| `skills/sharpen/SKILL.md` | `skills/sharpen/SKILL.md` | identical |
+| `skills/show-me-your-work/SKILL.md` | `skills/show-me-your-work/SKILL.md` | changed |
+| `skills/show-me-your-work/references/decision-log-template.tsv` | `skills/show-me-your-work/references/decision-log-template.tsv` | identical |
+| `skills/show-me-your-work/scripts/log.sh` | `skills/show-me-your-work/scripts/log.sh` | identical |
+| `skills/statechart/SKILL.md` | `skills/statechart/SKILL.md` | identical |
+| `skills/statechart/references/render.md` | `skills/statechart/references/render.md` | identical |
+| `skills/statechart/scripts/backends/cfg.ts` | `skills/statechart/scripts/backends/cfg.ts` | identical |
+| `skills/statechart/scripts/backends/mermaid.ts` | `skills/statechart/scripts/backends/mermaid.ts` | identical |
+| `skills/statechart/scripts/backends/plain-text.ts` | `skills/statechart/scripts/backends/plain-text.ts` | identical |
+| `skills/statechart/scripts/backends/report.ts` | `skills/statechart/scripts/backends/report.ts` | identical |
+| `skills/statechart/scripts/frontends/config.ts` | `skills/statechart/scripts/frontends/config.ts` | identical |
+| `skills/statechart/scripts/frontends/dot.ts` | `skills/statechart/scripts/frontends/dot.ts` | identical |
+| `skills/statechart/scripts/frontends/marks.ts` | `skills/statechart/scripts/frontends/marks.ts` | identical |
+| `skills/statechart/scripts/frontends/messages.ts` | `skills/statechart/scripts/frontends/messages.ts` | identical |
+| `skills/statechart/scripts/frontends/spec.ts` | `skills/statechart/scripts/frontends/spec.ts` | identical |
+| `skills/statechart/scripts/frontends/trace.ts` | `skills/statechart/scripts/frontends/trace.ts` | identical |
+| `skills/statechart/scripts/frontends/value.ts` | `skills/statechart/scripts/frontends/value.ts` | identical |
+| `skills/statechart/scripts/frontends/verdict.ts` | `skills/statechart/scripts/frontends/verdict.ts` | identical |
+| `skills/statechart/scripts/frontends/view.ts` | `skills/statechart/scripts/frontends/view.ts` | identical |
+| `skills/statechart/scripts/ir.ts` | `skills/statechart/scripts/ir.ts` | identical |
+| `skills/statechart/scripts/janitor.ts` | `skills/statechart/scripts/janitor.ts` | identical |
+| `skills/statechart/scripts/kill.ts` | `skills/statechart/scripts/kill.ts` | identical |
+| `skills/statechart/scripts/lean/Extract.lean` | `skills/statechart/scripts/lean/Extract.lean` | identical |
+| `skills/statechart/scripts/lean/backends/lemma-chart.ts` | `skills/statechart/scripts/lean/backends/lemma-chart.ts` | identical |
+| `skills/statechart/scripts/lean/backends/mermaid.ts` | `skills/statechart/scripts/lean/backends/mermaid.ts` | identical |
+| `skills/statechart/scripts/lean/backends/proof-chart.ts` | `skills/statechart/scripts/lean/backends/proof-chart.ts` | identical |
+| `skills/statechart/scripts/lean/backends/report.ts` | `skills/statechart/scripts/lean/backends/report.ts` | identical |
+| `skills/statechart/scripts/lean/frontends/facts.ts` | `skills/statechart/scripts/lean/frontends/facts.ts` | identical |
+| `skills/statechart/scripts/lean/frontends/view.ts` | `skills/statechart/scripts/lean/frontends/view.ts` | identical |
+| `skills/statechart/scripts/lean/ir.ts` | `skills/statechart/scripts/lean/ir.ts` | identical |
+| `skills/statechart/scripts/lean/passes/attribute.ts` | `skills/statechart/scripts/lean/passes/attribute.ts` | identical |
+| `skills/statechart/scripts/lean/passes/blocks.ts` | `skills/statechart/scripts/lean/passes/blocks.ts` | identical |
+| `skills/statechart/scripts/lean/passes/budget.ts` | `skills/statechart/scripts/lean/passes/budget.ts` | identical |
+| `skills/statechart/scripts/lean/passes/check.ts` | `skills/statechart/scripts/lean/passes/check.ts` | identical |
+| `skills/statechart/scripts/lean/passes/contract.ts` | `skills/statechart/scripts/lean/passes/contract.ts` | identical |
+| `skills/statechart/scripts/lean/passes/fold.ts` | `skills/statechart/scripts/lean/passes/fold.ts` | identical |
+| `skills/statechart/scripts/lean/passes/inline.ts` | `skills/statechart/scripts/lean/passes/inline.ts` | identical |
+| `skills/statechart/scripts/lean/passes/mark.ts` | `skills/statechart/scripts/lean/passes/mark.ts` | identical |
+| `skills/statechart/scripts/lean/passes/reduce.ts` | `skills/statechart/scripts/lean/passes/reduce.ts` | identical |
+| `skills/statechart/scripts/lean/passes/trust.ts` | `skills/statechart/scripts/lean/passes/trust.ts` | identical |
+| `skills/statechart/scripts/lean/passes/view-lemmas.ts` | `skills/statechart/scripts/lean/passes/view-lemmas.ts` | identical |
+| `skills/statechart/scripts/lean/pipeline.ts` | `skills/statechart/scripts/lean/pipeline.ts` | identical |
+| `skills/statechart/scripts/lean/run.ts` | `skills/statechart/scripts/lean/run.ts` | identical |
+| `skills/statechart/scripts/lean/toolchain.ts` | `skills/statechart/scripts/lean/toolchain.ts` | identical |
+| `skills/statechart/scripts/package.json` | `skills/statechart/scripts/package.json` | identical |
+| `skills/statechart/scripts/passes/annotate.ts` | `skills/statechart/scripts/passes/annotate.ts` | identical |
+| `skills/statechart/scripts/passes/label.ts` | `skills/statechart/scripts/passes/label.ts` | identical |
+| `skills/statechart/scripts/passes/lift.ts` | `skills/statechart/scripts/passes/lift.ts` | identical |
+| `skills/statechart/scripts/passes/loop-check.ts` | `skills/statechart/scripts/passes/loop-check.ts` | identical |
+| `skills/statechart/scripts/passes/paths.ts` | `skills/statechart/scripts/passes/paths.ts` | identical |
+| `skills/statechart/scripts/passes/reach.ts` | `skills/statechart/scripts/passes/reach.ts` | identical |
+| `skills/statechart/scripts/passes/region-check.ts` | `skills/statechart/scripts/passes/region-check.ts` | identical |
+| `skills/statechart/scripts/passes/regions.ts` | `skills/statechart/scripts/passes/regions.ts` | identical |
+| `skills/statechart/scripts/pipeline.ts` | `skills/statechart/scripts/pipeline.ts` | identical |
+| `skills/statechart/scripts/run.ts` | `skills/statechart/scripts/run.ts` | identical |
+| `skills/statechart/scripts/statechart` | `skills/statechart/scripts/statechart` | identical |
+| `skills/statechart/scripts/statechart.ts` | `skills/statechart/scripts/statechart.ts` | identical |
+| `skills/statechart/scripts/test/ConfigOracle.java` | `skills/statechart/scripts/test/ConfigOracle.java` | identical |
+| `skills/statechart/scripts/test/chart.test.ts` | `skills/statechart/scripts/test/chart.test.ts` | identical |
+| `skills/statechart/scripts/test/charts/Braces.mmd` | `skills/statechart/scripts/test/charts/Braces.mmd` | identical |
+| `skills/statechart/scripts/test/charts/Escapes.mmd` | `skills/statechart/scripts/test/charts/Escapes.mmd` | identical |
+| `skills/statechart/scripts/test/charts/Phases.mmd` | `skills/statechart/scripts/test/charts/Phases.mmd` | identical |
+| `skills/statechart/scripts/test/cli.test.ts` | `skills/statechart/scripts/test/cli.test.ts` | identical |
+| `skills/statechart/scripts/test/config-fuzz.test.ts` | `skills/statechart/scripts/test/config-fuzz.test.ts` | identical |
+| `skills/statechart/scripts/test/corpus.test.ts` | `skills/statechart/scripts/test/corpus.test.ts` | identical |
+| `skills/statechart/scripts/test/corpus/Counter/ChartRun.out` | `skills/statechart/scripts/test/corpus/Counter/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/Counter/Counter.cfg` | `skills/statechart/scripts/test/corpus/Counter/Counter.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/Counter/Counter.tla` | `skills/statechart/scripts/test/corpus/Counter/Counter.tla` | identical |
+| `skills/statechart/scripts/test/corpus/Counter/chart.mmd` | `skills/statechart/scripts/test/corpus/Counter/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/Counter/graph.dot` | `skills/statechart/scripts/test/corpus/Counter/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/Counter/report.md` | `skills/statechart/scripts/test/corpus/Counter/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/Counter/sany.out` | `skills/statechart/scripts/test/corpus/Counter/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/Counter/verdict-1.out` | `skills/statechart/scripts/test/corpus/Counter/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterAction/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/CounterAction.cfg` | `skills/statechart/scripts/test/corpus/CounterAction/CounterAction.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/CounterAction.tla` | `skills/statechart/scripts/test/corpus/CounterAction/CounterAction.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterAction/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/graph.dot` | `skills/statechart/scripts/test/corpus/CounterAction/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/report.md` | `skills/statechart/scripts/test/corpus/CounterAction/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/sany.out` | `skills/statechart/scripts/test/corpus/CounterAction/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterAction/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterAction/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/verdict-2.exit` | `skills/statechart/scripts/test/corpus/CounterAction/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterAction/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterAction/verdict-3.out` | `skills/statechart/scripts/test/corpus/CounterAction/verdict-3.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterDeadlock/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/CounterDeadlock.cfg` | `skills/statechart/scripts/test/corpus/CounterDeadlock/CounterDeadlock.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/CounterDeadlock.tla` | `skills/statechart/scripts/test/corpus/CounterDeadlock/CounterDeadlock.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterDeadlock/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/graph.dot` | `skills/statechart/scripts/test/corpus/CounterDeadlock/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/report.md` | `skills/statechart/scripts/test/corpus/CounterDeadlock/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/sany.out` | `skills/statechart/scripts/test/corpus/CounterDeadlock/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-2.exit` | `skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterFan/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterFan/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterFan/CounterFan.cfg` | `skills/statechart/scripts/test/corpus/CounterFan/CounterFan.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterFan/CounterFan.tla` | `skills/statechart/scripts/test/corpus/CounterFan/CounterFan.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterFan/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterFan/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterFan/graph.dot` | `skills/statechart/scripts/test/corpus/CounterFan/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterFan/report.md` | `skills/statechart/scripts/test/corpus/CounterFan/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterFan/sany.out` | `skills/statechart/scripts/test/corpus/CounterFan/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterFan/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterFan/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterFan/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterFan/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterFan/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterFan/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/ChartRun.exit` | `skills/statechart/scripts/test/corpus/CounterGuard/ChartRun.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterGuard/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/CounterGuard.cfg` | `skills/statechart/scripts/test/corpus/CounterGuard/CounterGuard.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/CounterGuard.tla` | `skills/statechart/scripts/test/corpus/CounterGuard/CounterGuard.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterGuard/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/graph.dot` | `skills/statechart/scripts/test/corpus/CounterGuard/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/report.md` | `skills/statechart/scripts/test/corpus/CounterGuard/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/sany.out` | `skills/statechart/scripts/test/corpus/CounterGuard/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterGuard/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterGuard/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/verdict-2.exit` | `skills/statechart/scripts/test/corpus/CounterGuard/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterGuard/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterGuard/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPast/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterInitPast/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPast/CounterInitPast.cfg` | `skills/statechart/scripts/test/corpus/CounterInitPast/CounterInitPast.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPast/CounterInitPast.tla` | `skills/statechart/scripts/test/corpus/CounterInitPast/CounterInitPast.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPast/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterInitPast/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPast/graph.dot` | `skills/statechart/scripts/test/corpus/CounterInitPast/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPast/report.md` | `skills/statechart/scripts/test/corpus/CounterInitPast/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPast/sany.out` | `skills/statechart/scripts/test/corpus/CounterInitPast/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPast/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterInitPast/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPast/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterInitPast/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPast/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterInitPast/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPastHolds/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterInitPastHolds/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPastHolds/CounterInitPastHolds.cfg` | `skills/statechart/scripts/test/corpus/CounterInitPastHolds/CounterInitPastHolds.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPastHolds/CounterInitPastHolds.tla` | `skills/statechart/scripts/test/corpus/CounterInitPastHolds/CounterInitPastHolds.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPastHolds/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterInitPastHolds/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPastHolds/graph.dot` | `skills/statechart/scripts/test/corpus/CounterInitPastHolds/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPastHolds/report.md` | `skills/statechart/scripts/test/corpus/CounterInitPastHolds/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPastHolds/sany.out` | `skills/statechart/scripts/test/corpus/CounterInitPastHolds/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInitPastHolds/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterInitPastHolds/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInstance/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterInstance/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInstance/CounterInstance.cfg` | `skills/statechart/scripts/test/corpus/CounterInstance/CounterInstance.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInstance/CounterInstance.tla` | `skills/statechart/scripts/test/corpus/CounterInstance/CounterInstance.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInstance/CounterSteps.tla` | `skills/statechart/scripts/test/corpus/CounterInstance/CounterSteps.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInstance/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterInstance/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInstance/graph.dot` | `skills/statechart/scripts/test/corpus/CounterInstance/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInstance/report.md` | `skills/statechart/scripts/test/corpus/CounterInstance/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInstance/sany.out` | `skills/statechart/scripts/test/corpus/CounterInstance/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInstance/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterInstance/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterInstance/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterInstance/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterJump/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterJump/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterJump/CounterJump.cfg` | `skills/statechart/scripts/test/corpus/CounterJump/CounterJump.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterJump/CounterJump.tla` | `skills/statechart/scripts/test/corpus/CounterJump/CounterJump.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterJump/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterJump/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterJump/graph.dot` | `skills/statechart/scripts/test/corpus/CounterJump/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterJump/report.md` | `skills/statechart/scripts/test/corpus/CounterJump/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterJump/sany.out` | `skills/statechart/scripts/test/corpus/CounterJump/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterJump/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterJump/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterJump/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterJump/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterJump/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterJump/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterLoop/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterLoop/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterLoop/CounterLoop.cfg` | `skills/statechart/scripts/test/corpus/CounterLoop/CounterLoop.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterLoop/CounterLoop.tla` | `skills/statechart/scripts/test/corpus/CounterLoop/CounterLoop.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterLoop/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterLoop/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterLoop/graph.dot` | `skills/statechart/scripts/test/corpus/CounterLoop/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterLoop/report.md` | `skills/statechart/scripts/test/corpus/CounterLoop/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterLoop/sany.out` | `skills/statechart/scripts/test/corpus/CounterLoop/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterLoop/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterLoop/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterLoop/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterLoop/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterOrder/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/CounterOrder.cfg` | `skills/statechart/scripts/test/corpus/CounterOrder/CounterOrder.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/CounterOrder.tla` | `skills/statechart/scripts/test/corpus/CounterOrder/CounterOrder.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterOrder/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/graph.dot` | `skills/statechart/scripts/test/corpus/CounterOrder/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/report.md` | `skills/statechart/scripts/test/corpus/CounterOrder/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/sany.out` | `skills/statechart/scripts/test/corpus/CounterOrder/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterOrder/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterOrder/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/verdict-2.exit` | `skills/statechart/scripts/test/corpus/CounterOrder/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterOrder/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterOrder/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterRules/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/CounterRules.cfg` | `skills/statechart/scripts/test/corpus/CounterRules/CounterRules.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/CounterRules.tla` | `skills/statechart/scripts/test/corpus/CounterRules/CounterRules.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/Moves.tla` | `skills/statechart/scripts/test/corpus/CounterRules/Moves.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterRules/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/graph.dot` | `skills/statechart/scripts/test/corpus/CounterRules/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/report.md` | `skills/statechart/scripts/test/corpus/CounterRules/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/sany.out` | `skills/statechart/scripts/test/corpus/CounterRules/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterRules/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterRules/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/verdict-2.exit` | `skills/statechart/scripts/test/corpus/CounterRules/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterRules/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/verdict-3.exit` | `skills/statechart/scripts/test/corpus/CounterRules/verdict-3.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/verdict-3.out` | `skills/statechart/scripts/test/corpus/CounterRules/verdict-3.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterRules/verdict-4.out` | `skills/statechart/scripts/test/corpus/CounterRules/verdict-4.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStart/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterStart/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStart/CounterStart.cfg` | `skills/statechart/scripts/test/corpus/CounterStart/CounterStart.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStart/CounterStart.tla` | `skills/statechart/scripts/test/corpus/CounterStart/CounterStart.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStart/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterStart/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStart/graph.dot` | `skills/statechart/scripts/test/corpus/CounterStart/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStart/report.md` | `skills/statechart/scripts/test/corpus/CounterStart/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStart/sany.out` | `skills/statechart/scripts/test/corpus/CounterStart/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStart/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterStart/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStart/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterStart/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStart/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterStart/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStop/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterStop/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStop/CounterStop.cfg` | `skills/statechart/scripts/test/corpus/CounterStop/CounterStop.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStop/CounterStop.tla` | `skills/statechart/scripts/test/corpus/CounterStop/CounterStop.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStop/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterStop/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStop/graph.dot` | `skills/statechart/scripts/test/corpus/CounterStop/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStop/report.md` | `skills/statechart/scripts/test/corpus/CounterStop/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStop/sany.out` | `skills/statechart/scripts/test/corpus/CounterStop/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterStop/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterStop/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterTie/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/CounterTie.cfg` | `skills/statechart/scripts/test/corpus/CounterTie/CounterTie.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/CounterTie.tla` | `skills/statechart/scripts/test/corpus/CounterTie/CounterTie.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterTie/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/graph.dot` | `skills/statechart/scripts/test/corpus/CounterTie/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/report.md` | `skills/statechart/scripts/test/corpus/CounterTie/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/sany.out` | `skills/statechart/scripts/test/corpus/CounterTie/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterTie/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterTie/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/verdict-2.exit` | `skills/statechart/scripts/test/corpus/CounterTie/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterTie/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/verdict-3.exit` | `skills/statechart/scripts/test/corpus/CounterTie/verdict-3.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/verdict-3.out` | `skills/statechart/scripts/test/corpus/CounterTie/verdict-3.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTie/verdict-4.out` | `skills/statechart/scripts/test/corpus/CounterTie/verdict-4.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTieInGraph/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterTieInGraph/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTieInGraph/CounterTieInGraph.cfg` | `skills/statechart/scripts/test/corpus/CounterTieInGraph/CounterTieInGraph.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTieInGraph/CounterTieInGraph.tla` | `skills/statechart/scripts/test/corpus/CounterTieInGraph/CounterTieInGraph.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTieInGraph/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterTieInGraph/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTieInGraph/graph.dot` | `skills/statechart/scripts/test/corpus/CounterTieInGraph/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTieInGraph/report.md` | `skills/statechart/scripts/test/corpus/CounterTieInGraph/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTieInGraph/sany.out` | `skills/statechart/scripts/test/corpus/CounterTieInGraph/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/ChartRun.out` | `skills/statechart/scripts/test/corpus/CounterView/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/CounterView.cfg` | `skills/statechart/scripts/test/corpus/CounterView/CounterView.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/CounterView.tla` | `skills/statechart/scripts/test/corpus/CounterView/CounterView.tla` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/chart.mmd` | `skills/statechart/scripts/test/corpus/CounterView/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/graph.dot` | `skills/statechart/scripts/test/corpus/CounterView/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/report.md` | `skills/statechart/scripts/test/corpus/CounterView/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/sany.out` | `skills/statechart/scripts/test/corpus/CounterView/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/verdict-1.exit` | `skills/statechart/scripts/test/corpus/CounterView/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/verdict-1.out` | `skills/statechart/scripts/test/corpus/CounterView/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/verdict-2.exit` | `skills/statechart/scripts/test/corpus/CounterView/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/verdict-2.out` | `skills/statechart/scripts/test/corpus/CounterView/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/verdict-3.exit` | `skills/statechart/scripts/test/corpus/CounterView/verdict-3.exit` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/verdict-3.out` | `skills/statechart/scripts/test/corpus/CounterView/verdict-3.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/verdict-4.out` | `skills/statechart/scripts/test/corpus/CounterView/verdict-4.out` | identical |
+| `skills/statechart/scripts/test/corpus/CounterView/view.mjs` | `skills/statechart/scripts/test/corpus/CounterView/view.mjs` | identical |
+| `skills/statechart/scripts/test/corpus/DieHard/ChartRun.out` | `skills/statechart/scripts/test/corpus/DieHard/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/DieHard/DieHard.cfg` | `skills/statechart/scripts/test/corpus/DieHard/DieHard.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/DieHard/DieHard.tla` | `skills/statechart/scripts/test/corpus/DieHard/DieHard.tla` | identical |
+| `skills/statechart/scripts/test/corpus/DieHard/chart.mmd` | `skills/statechart/scripts/test/corpus/DieHard/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/DieHard/graph.dot` | `skills/statechart/scripts/test/corpus/DieHard/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/DieHard/report.md` | `skills/statechart/scripts/test/corpus/DieHard/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/DieHard/sany.out` | `skills/statechart/scripts/test/corpus/DieHard/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/DieHard/verdict-1.exit` | `skills/statechart/scripts/test/corpus/DieHard/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/DieHard/verdict-1.out` | `skills/statechart/scripts/test/corpus/DieHard/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/DieHard/verdict-2.out` | `skills/statechart/scripts/test/corpus/DieHard/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/ChartRun.out` | `skills/statechart/scripts/test/corpus/FirstRule/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/FirstRule.cfg` | `skills/statechart/scripts/test/corpus/FirstRule/FirstRule.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/FirstRule.tla` | `skills/statechart/scripts/test/corpus/FirstRule/FirstRule.tla` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/chart.mmd` | `skills/statechart/scripts/test/corpus/FirstRule/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/graph.dot` | `skills/statechart/scripts/test/corpus/FirstRule/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/report.md` | `skills/statechart/scripts/test/corpus/FirstRule/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/sany.out` | `skills/statechart/scripts/test/corpus/FirstRule/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/verdict-1.exit` | `skills/statechart/scripts/test/corpus/FirstRule/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/verdict-1.out` | `skills/statechart/scripts/test/corpus/FirstRule/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/verdict-2.exit` | `skills/statechart/scripts/test/corpus/FirstRule/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/verdict-2.out` | `skills/statechart/scripts/test/corpus/FirstRule/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/verdict-3.exit` | `skills/statechart/scripts/test/corpus/FirstRule/verdict-3.exit` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/verdict-3.out` | `skills/statechart/scripts/test/corpus/FirstRule/verdict-3.out` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/verdict-4.exit` | `skills/statechart/scripts/test/corpus/FirstRule/verdict-4.exit` | identical |
+| `skills/statechart/scripts/test/corpus/FirstRule/verdict-4.out` | `skills/statechart/scripts/test/corpus/FirstRule/verdict-4.out` | identical |
+| `skills/statechart/scripts/test/corpus/HiddenClock/ChartRun.out` | `skills/statechart/scripts/test/corpus/HiddenClock/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/HiddenClock/HiddenClock.cfg` | `skills/statechart/scripts/test/corpus/HiddenClock/HiddenClock.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/HiddenClock/HiddenClock.tla` | `skills/statechart/scripts/test/corpus/HiddenClock/HiddenClock.tla` | identical |
+| `skills/statechart/scripts/test/corpus/HiddenClock/chart.mmd` | `skills/statechart/scripts/test/corpus/HiddenClock/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/HiddenClock/graph.dot` | `skills/statechart/scripts/test/corpus/HiddenClock/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/HiddenClock/report.md` | `skills/statechart/scripts/test/corpus/HiddenClock/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/HiddenClock/sany.out` | `skills/statechart/scripts/test/corpus/HiddenClock/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/HiddenClock/verdict-1.exit` | `skills/statechart/scripts/test/corpus/HiddenClock/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/HiddenClock/verdict-1.out` | `skills/statechart/scripts/test/corpus/HiddenClock/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/Login/ChartRun.out` | `skills/statechart/scripts/test/corpus/Login/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/Login/Login.cfg` | `skills/statechart/scripts/test/corpus/Login/Login.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/Login/Login.tla` | `skills/statechart/scripts/test/corpus/Login/Login.tla` | identical |
+| `skills/statechart/scripts/test/corpus/Login/chart.mmd` | `skills/statechart/scripts/test/corpus/Login/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/Login/graph.dot` | `skills/statechart/scripts/test/corpus/Login/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/Login/report.md` | `skills/statechart/scripts/test/corpus/Login/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/Login/sany.out` | `skills/statechart/scripts/test/corpus/Login/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/Login/verdict-1.out` | `skills/statechart/scripts/test/corpus/Login/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/Login/view.mjs` | `skills/statechart/scripts/test/corpus/Login/view.mjs` | identical |
+| `skills/statechart/scripts/test/corpus/LoginGuarded/ChartRun.out` | `skills/statechart/scripts/test/corpus/LoginGuarded/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/LoginGuarded/LoginGuarded.cfg` | `skills/statechart/scripts/test/corpus/LoginGuarded/LoginGuarded.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/LoginGuarded/LoginGuarded.tla` | `skills/statechart/scripts/test/corpus/LoginGuarded/LoginGuarded.tla` | identical |
+| `skills/statechart/scripts/test/corpus/LoginGuarded/chart.mmd` | `skills/statechart/scripts/test/corpus/LoginGuarded/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/LoginGuarded/graph.dot` | `skills/statechart/scripts/test/corpus/LoginGuarded/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/LoginGuarded/report.md` | `skills/statechart/scripts/test/corpus/LoginGuarded/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/LoginGuarded/sany.out` | `skills/statechart/scripts/test/corpus/LoginGuarded/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/LoginGuarded/verdict-1.out` | `skills/statechart/scripts/test/corpus/LoginGuarded/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/LoginGuarded/view.mjs` | `skills/statechart/scripts/test/corpus/LoginGuarded/view.mjs` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/ChartRun.out` | `skills/statechart/scripts/test/corpus/LoginParallel/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/LoginParallel.cfg` | `skills/statechart/scripts/test/corpus/LoginParallel/LoginParallel.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/LoginParallel.tla` | `skills/statechart/scripts/test/corpus/LoginParallel/LoginParallel.tla` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/chart.mmd` | `skills/statechart/scripts/test/corpus/LoginParallel/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/graph.dot` | `skills/statechart/scripts/test/corpus/LoginParallel/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/report.md` | `skills/statechart/scripts/test/corpus/LoginParallel/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/sany.out` | `skills/statechart/scripts/test/corpus/LoginParallel/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/verdict-1.exit` | `skills/statechart/scripts/test/corpus/LoginParallel/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/verdict-1.out` | `skills/statechart/scripts/test/corpus/LoginParallel/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/verdict-2.out` | `skills/statechart/scripts/test/corpus/LoginParallel/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/LoginParallel/view.mjs` | `skills/statechart/scripts/test/corpus/LoginParallel/view.mjs` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/ChartRun.out` | `skills/statechart/scripts/test/corpus/MediaPlayer/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/MediaPlayer.cfg` | `skills/statechart/scripts/test/corpus/MediaPlayer/MediaPlayer.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/MediaPlayer.tla` | `skills/statechart/scripts/test/corpus/MediaPlayer/MediaPlayer.tla` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/chart.mmd` | `skills/statechart/scripts/test/corpus/MediaPlayer/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/graph.dot` | `skills/statechart/scripts/test/corpus/MediaPlayer/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/report.md` | `skills/statechart/scripts/test/corpus/MediaPlayer/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/sany.out` | `skills/statechart/scripts/test/corpus/MediaPlayer/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/verdict-1.exit` | `skills/statechart/scripts/test/corpus/MediaPlayer/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/verdict-1.out` | `skills/statechart/scripts/test/corpus/MediaPlayer/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/verdict-2.out` | `skills/statechart/scripts/test/corpus/MediaPlayer/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayer/view.mjs` | `skills/statechart/scripts/test/corpus/MediaPlayer/view.mjs` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerFixed/ChartRun.out` | `skills/statechart/scripts/test/corpus/MediaPlayerFixed/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerFixed/MediaPlayerFixed.cfg` | `skills/statechart/scripts/test/corpus/MediaPlayerFixed/MediaPlayerFixed.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerFixed/MediaPlayerFixed.tla` | `skills/statechart/scripts/test/corpus/MediaPlayerFixed/MediaPlayerFixed.tla` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerFixed/chart.mmd` | `skills/statechart/scripts/test/corpus/MediaPlayerFixed/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerFixed/graph.dot` | `skills/statechart/scripts/test/corpus/MediaPlayerFixed/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerFixed/report.md` | `skills/statechart/scripts/test/corpus/MediaPlayerFixed/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerFixed/sany.out` | `skills/statechart/scripts/test/corpus/MediaPlayerFixed/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerFixed/verdict-1.out` | `skills/statechart/scripts/test/corpus/MediaPlayerFixed/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerFixed/view.mjs` | `skills/statechart/scripts/test/corpus/MediaPlayerFixed/view.mjs` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/ChartRun.out` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayer.tla` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayer.tla` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayerProps.cfg` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayerProps.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayerProps.tla` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayerProps.tla` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/chart.mmd` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/graph.dot` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/report.md` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/sany.out` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-1.exit` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-1.out` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-2.out` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-3.out` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-3.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-4.exit` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-4.exit` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-4.out` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-4.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-5.exit` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-5.exit` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-5.out` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-5.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-6.out` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-6.out` | identical |
+| `skills/statechart/scripts/test/corpus/MediaPlayerProps/view.mjs` | `skills/statechart/scripts/test/corpus/MediaPlayerProps/view.mjs` | identical |
+| `skills/statechart/scripts/test/corpus/PickWorker/ChartRun.out` | `skills/statechart/scripts/test/corpus/PickWorker/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/PickWorker/PickWorker.cfg` | `skills/statechart/scripts/test/corpus/PickWorker/PickWorker.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/PickWorker/PickWorker.tla` | `skills/statechart/scripts/test/corpus/PickWorker/PickWorker.tla` | identical |
+| `skills/statechart/scripts/test/corpus/PickWorker/chart.mmd` | `skills/statechart/scripts/test/corpus/PickWorker/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/PickWorker/graph.dot` | `skills/statechart/scripts/test/corpus/PickWorker/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/PickWorker/report.md` | `skills/statechart/scripts/test/corpus/PickWorker/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/PickWorker/sany.out` | `skills/statechart/scripts/test/corpus/PickWorker/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/PickWorker/verdict-1.out` | `skills/statechart/scripts/test/corpus/PickWorker/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/Shadow/ChartRun.out` | `skills/statechart/scripts/test/corpus/Shadow/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/Shadow/Shadow.cfg` | `skills/statechart/scripts/test/corpus/Shadow/Shadow.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/Shadow/Shadow.tla` | `skills/statechart/scripts/test/corpus/Shadow/Shadow.tla` | identical |
+| `skills/statechart/scripts/test/corpus/Shadow/ShadowLib.tla` | `skills/statechart/scripts/test/corpus/Shadow/ShadowLib.tla` | identical |
+| `skills/statechart/scripts/test/corpus/Shadow/ShadowSub.tla` | `skills/statechart/scripts/test/corpus/Shadow/ShadowSub.tla` | identical |
+| `skills/statechart/scripts/test/corpus/Shadow/chart.mmd` | `skills/statechart/scripts/test/corpus/Shadow/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/Shadow/graph.dot` | `skills/statechart/scripts/test/corpus/Shadow/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/Shadow/report.md` | `skills/statechart/scripts/test/corpus/Shadow/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/Shadow/sany.out` | `skills/statechart/scripts/test/corpus/Shadow/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/Shadow/verdict-1.out` | `skills/statechart/scripts/test/corpus/Shadow/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/ChartRun.out` | `skills/statechart/scripts/test/corpus/SpacedNames/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/SpacedNames.cfg` | `skills/statechart/scripts/test/corpus/SpacedNames/SpacedNames.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/SpacedNames.tla` | `skills/statechart/scripts/test/corpus/SpacedNames/SpacedNames.tla` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/chart.mmd` | `skills/statechart/scripts/test/corpus/SpacedNames/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/graph.dot` | `skills/statechart/scripts/test/corpus/SpacedNames/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/report.md` | `skills/statechart/scripts/test/corpus/SpacedNames/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/sany.out` | `skills/statechart/scripts/test/corpus/SpacedNames/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/verdict-1.exit` | `skills/statechart/scripts/test/corpus/SpacedNames/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/verdict-1.out` | `skills/statechart/scripts/test/corpus/SpacedNames/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/verdict-2.exit` | `skills/statechart/scripts/test/corpus/SpacedNames/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/SpacedNames/verdict-2.out` | `skills/statechart/scripts/test/corpus/SpacedNames/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/ChartRun.out` | `skills/statechart/scripts/test/corpus/TwoPhase/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/TwoPhase.cfg` | `skills/statechart/scripts/test/corpus/TwoPhase/TwoPhase.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/TwoPhase.tla` | `skills/statechart/scripts/test/corpus/TwoPhase/TwoPhase.tla` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/chart.mmd` | `skills/statechart/scripts/test/corpus/TwoPhase/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/graph.dot` | `skills/statechart/scripts/test/corpus/TwoPhase/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/report.md` | `skills/statechart/scripts/test/corpus/TwoPhase/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/sany.out` | `skills/statechart/scripts/test/corpus/TwoPhase/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/verdict-1.exit` | `skills/statechart/scripts/test/corpus/TwoPhase/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/verdict-1.out` | `skills/statechart/scripts/test/corpus/TwoPhase/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/verdict-2.out` | `skills/statechart/scripts/test/corpus/TwoPhase/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhase/view.mjs` | `skills/statechart/scripts/test/corpus/TwoPhase/view.mjs` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhaseFixed/ChartRun.out` | `skills/statechart/scripts/test/corpus/TwoPhaseFixed/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhaseFixed/TwoPhaseFixed.cfg` | `skills/statechart/scripts/test/corpus/TwoPhaseFixed/TwoPhaseFixed.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhaseFixed/TwoPhaseFixed.tla` | `skills/statechart/scripts/test/corpus/TwoPhaseFixed/TwoPhaseFixed.tla` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhaseFixed/chart.mmd` | `skills/statechart/scripts/test/corpus/TwoPhaseFixed/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhaseFixed/graph.dot` | `skills/statechart/scripts/test/corpus/TwoPhaseFixed/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhaseFixed/report.md` | `skills/statechart/scripts/test/corpus/TwoPhaseFixed/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhaseFixed/sany.out` | `skills/statechart/scripts/test/corpus/TwoPhaseFixed/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhaseFixed/verdict-1.out` | `skills/statechart/scripts/test/corpus/TwoPhaseFixed/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/TwoPhaseFixed/view.mjs` | `skills/statechart/scripts/test/corpus/TwoPhaseFixed/view.mjs` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/ChartRun.exit` | `skills/statechart/scripts/test/corpus/TypeGuard/ChartRun.exit` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/ChartRun.out` | `skills/statechart/scripts/test/corpus/TypeGuard/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/TypeGuard.cfg` | `skills/statechart/scripts/test/corpus/TypeGuard/TypeGuard.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/TypeGuard.tla` | `skills/statechart/scripts/test/corpus/TypeGuard/TypeGuard.tla` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/chart.mmd` | `skills/statechart/scripts/test/corpus/TypeGuard/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/graph.dot` | `skills/statechart/scripts/test/corpus/TypeGuard/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/report.md` | `skills/statechart/scripts/test/corpus/TypeGuard/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/sany.out` | `skills/statechart/scripts/test/corpus/TypeGuard/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/verdict-1.exit` | `skills/statechart/scripts/test/corpus/TypeGuard/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/verdict-1.out` | `skills/statechart/scripts/test/corpus/TypeGuard/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/verdict-2.exit` | `skills/statechart/scripts/test/corpus/TypeGuard/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/TypeGuard/verdict-2.out` | `skills/statechart/scripts/test/corpus/TypeGuard/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/ChartRun.out` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/ChartRun.out` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/UserNoDeadlock.cfg` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/UserNoDeadlock.cfg` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/UserNoDeadlock.tla` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/UserNoDeadlock.tla` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/chart.mmd` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/chart.mmd` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/graph.dot` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/graph.dot` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/report.md` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/report.md` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/sany.out` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/sany.out` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-1.exit` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-1.exit` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-1.out` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-1.out` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-2.exit` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-2.exit` | identical |
+| `skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-2.out` | `skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-2.out` | identical |
+| `skills/statechart/scripts/test/differential.test.ts` | `skills/statechart/scripts/test/differential.test.ts` | identical |
+| `skills/statechart/scripts/test/drawn.ts` | `skills/statechart/scripts/test/drawn.ts` | identical |
+| `skills/statechart/scripts/test/grid/Grid.cfg` | `skills/statechart/scripts/test/grid/Grid.cfg` | identical |
+| `skills/statechart/scripts/test/grid/Grid.tla` | `skills/statechart/scripts/test/grid/Grid.tla` | identical |
+| `skills/statechart/scripts/test/grid/sany.out` | `skills/statechart/scripts/test/grid/sany.out` | identical |
+| `skills/statechart/scripts/test/java.ts` | `skills/statechart/scripts/test/java.ts` | identical |
+| `skills/statechart/scripts/test/labels.ts` | `skills/statechart/scripts/test/labels.ts` | identical |
+| `skills/statechart/scripts/test/lean-attribute.test.ts` | `skills/statechart/scripts/test/lean-attribute.test.ts` | identical |
+| `skills/statechart/scripts/test/lean-cli.test.ts` | `skills/statechart/scripts/test/lean-cli.test.ts` | identical |
+| `skills/statechart/scripts/test/lean-corpus/BranchFold/BranchFold.lean` | `skills/statechart/scripts/test/lean-corpus/BranchFold/BranchFold.lean` | identical |
+| `skills/statechart/scripts/test/lean-corpus/BranchFold/expected.exit` | `skills/statechart/scripts/test/lean-corpus/BranchFold/expected.exit` | identical |
+| `skills/statechart/scripts/test/lean-corpus/BranchFold/facts.json` | `skills/statechart/scripts/test/lean-corpus/BranchFold/facts.json` | identical |
+| `skills/statechart/scripts/test/lean-corpus/BranchFold/lemmas.mmd` | `skills/statechart/scripts/test/lean-corpus/BranchFold/lemmas.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/BranchFold/proof.mmd` | `skills/statechart/scripts/test/lean-corpus/BranchFold/proof.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/BranchFold/report.md` | `skills/statechart/scripts/test/lean-corpus/BranchFold/report.md` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Clean/Clean.lean` | `skills/statechart/scripts/test/lean-corpus/Clean/Clean.lean` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Clean/expected.exit` | `skills/statechart/scripts/test/lean-corpus/Clean/expected.exit` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Clean/facts.json` | `skills/statechart/scripts/test/lean-corpus/Clean/facts.json` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Clean/lemmas.mmd` | `skills/statechart/scripts/test/lean-corpus/Clean/lemmas.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Clean/proof.mmd` | `skills/statechart/scripts/test/lean-corpus/Clean/proof.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Clean/report.md` | `skills/statechart/scripts/test/lean-corpus/Clean/report.md` | identical |
+| `skills/statechart/scripts/test/lean-corpus/CustomAxiom/CustomAxiom.lean` | `skills/statechart/scripts/test/lean-corpus/CustomAxiom/CustomAxiom.lean` | identical |
+| `skills/statechart/scripts/test/lean-corpus/CustomAxiom/expected.exit` | `skills/statechart/scripts/test/lean-corpus/CustomAxiom/expected.exit` | identical |
+| `skills/statechart/scripts/test/lean-corpus/CustomAxiom/facts.json` | `skills/statechart/scripts/test/lean-corpus/CustomAxiom/facts.json` | identical |
+| `skills/statechart/scripts/test/lean-corpus/CustomAxiom/lemmas.mmd` | `skills/statechart/scripts/test/lean-corpus/CustomAxiom/lemmas.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/CustomAxiom/proof.mmd` | `skills/statechart/scripts/test/lean-corpus/CustomAxiom/proof.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/CustomAxiom/report.md` | `skills/statechart/scripts/test/lean-corpus/CustomAxiom/report.md` | identical |
+| `skills/statechart/scripts/test/lean-corpus/EquationArms/EquationArms.lean` | `skills/statechart/scripts/test/lean-corpus/EquationArms/EquationArms.lean` | identical |
+| `skills/statechart/scripts/test/lean-corpus/EquationArms/expected.exit` | `skills/statechart/scripts/test/lean-corpus/EquationArms/expected.exit` | identical |
+| `skills/statechart/scripts/test/lean-corpus/EquationArms/facts.json` | `skills/statechart/scripts/test/lean-corpus/EquationArms/facts.json` | identical |
+| `skills/statechart/scripts/test/lean-corpus/EquationArms/lemmas.mmd` | `skills/statechart/scripts/test/lean-corpus/EquationArms/lemmas.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/EquationArms/proof.mmd` | `skills/statechart/scripts/test/lean-corpus/EquationArms/proof.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/EquationArms/report.md` | `skills/statechart/scripts/test/lean-corpus/EquationArms/report.md` | identical |
+| `skills/statechart/scripts/test/lean-corpus/ErrorTactic/ErrorTactic.lean` | `skills/statechart/scripts/test/lean-corpus/ErrorTactic/ErrorTactic.lean` | identical |
+| `skills/statechart/scripts/test/lean-corpus/ErrorTactic/expected.exit` | `skills/statechart/scripts/test/lean-corpus/ErrorTactic/expected.exit` | identical |
+| `skills/statechart/scripts/test/lean-corpus/ErrorTactic/facts.json` | `skills/statechart/scripts/test/lean-corpus/ErrorTactic/facts.json` | identical |
+| `skills/statechart/scripts/test/lean-corpus/ErrorTactic/lemmas.mmd` | `skills/statechart/scripts/test/lean-corpus/ErrorTactic/lemmas.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/ErrorTactic/proof.mmd` | `skills/statechart/scripts/test/lean-corpus/ErrorTactic/proof.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/ErrorTactic/report.md` | `skills/statechart/scripts/test/lean-corpus/ErrorTactic/report.md` | identical |
+| `skills/statechart/scripts/test/lean-corpus/InlineSubproof/InlineSubproof.lean` | `skills/statechart/scripts/test/lean-corpus/InlineSubproof/InlineSubproof.lean` | identical |
+| `skills/statechart/scripts/test/lean-corpus/InlineSubproof/expected.exit` | `skills/statechart/scripts/test/lean-corpus/InlineSubproof/expected.exit` | identical |
+| `skills/statechart/scripts/test/lean-corpus/InlineSubproof/facts.json` | `skills/statechart/scripts/test/lean-corpus/InlineSubproof/facts.json` | identical |
+| `skills/statechart/scripts/test/lean-corpus/InlineSubproof/lemmas.mmd` | `skills/statechart/scripts/test/lean-corpus/InlineSubproof/lemmas.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/InlineSubproof/proof.mmd` | `skills/statechart/scripts/test/lean-corpus/InlineSubproof/proof.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/InlineSubproof/report.md` | `skills/statechart/scripts/test/lean-corpus/InlineSubproof/report.md` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Mutual/Mutual.lean` | `skills/statechart/scripts/test/lean-corpus/Mutual/Mutual.lean` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Mutual/expected.exit` | `skills/statechart/scripts/test/lean-corpus/Mutual/expected.exit` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Mutual/facts.json` | `skills/statechart/scripts/test/lean-corpus/Mutual/facts.json` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Mutual/lemmas.mmd` | `skills/statechart/scripts/test/lean-corpus/Mutual/lemmas.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Mutual/proof.mmd` | `skills/statechart/scripts/test/lean-corpus/Mutual/proof.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/Mutual/report.md` | `skills/statechart/scripts/test/lean-corpus/Mutual/report.md` | identical |
+| `skills/statechart/scripts/test/lean-corpus/NativeDecide/NativeDecide.lean` | `skills/statechart/scripts/test/lean-corpus/NativeDecide/NativeDecide.lean` | identical |
+| `skills/statechart/scripts/test/lean-corpus/NativeDecide/expected.exit` | `skills/statechart/scripts/test/lean-corpus/NativeDecide/expected.exit` | identical |
+| `skills/statechart/scripts/test/lean-corpus/NativeDecide/facts.json` | `skills/statechart/scripts/test/lean-corpus/NativeDecide/facts.json` | identical |
+| `skills/statechart/scripts/test/lean-corpus/NativeDecide/lemmas.mmd` | `skills/statechart/scripts/test/lean-corpus/NativeDecide/lemmas.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/NativeDecide/proof.mmd` | `skills/statechart/scripts/test/lean-corpus/NativeDecide/proof.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/NativeDecide/report.md` | `skills/statechart/scripts/test/lean-corpus/NativeDecide/report.md` | identical |
+| `skills/statechart/scripts/test/lean-corpus/TermMode/TermMode.lean` | `skills/statechart/scripts/test/lean-corpus/TermMode/TermMode.lean` | identical |
+| `skills/statechart/scripts/test/lean-corpus/TermMode/expected.exit` | `skills/statechart/scripts/test/lean-corpus/TermMode/expected.exit` | identical |
+| `skills/statechart/scripts/test/lean-corpus/TermMode/facts.json` | `skills/statechart/scripts/test/lean-corpus/TermMode/facts.json` | identical |
+| `skills/statechart/scripts/test/lean-corpus/TermMode/lemmas.mmd` | `skills/statechart/scripts/test/lean-corpus/TermMode/lemmas.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/TermMode/report.md` | `skills/statechart/scripts/test/lean-corpus/TermMode/report.md` | identical |
+| `skills/statechart/scripts/test/lean-corpus/WithSorry/WithSorry.lean` | `skills/statechart/scripts/test/lean-corpus/WithSorry/WithSorry.lean` | identical |
+| `skills/statechart/scripts/test/lean-corpus/WithSorry/expected.exit` | `skills/statechart/scripts/test/lean-corpus/WithSorry/expected.exit` | identical |
+| `skills/statechart/scripts/test/lean-corpus/WithSorry/facts.json` | `skills/statechart/scripts/test/lean-corpus/WithSorry/facts.json` | identical |
+| `skills/statechart/scripts/test/lean-corpus/WithSorry/lemmas.mmd` | `skills/statechart/scripts/test/lean-corpus/WithSorry/lemmas.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/WithSorry/proof.mmd` | `skills/statechart/scripts/test/lean-corpus/WithSorry/proof.mmd` | identical |
+| `skills/statechart/scripts/test/lean-corpus/WithSorry/report.md` | `skills/statechart/scripts/test/lean-corpus/WithSorry/report.md` | identical |
+| `skills/statechart/scripts/test/lean-deps.test.ts` | `skills/statechart/scripts/test/lean-deps.test.ts` | identical |
+| `skills/statechart/scripts/test/lean-live.test.ts` | `skills/statechart/scripts/test/lean-live.test.ts` | identical |
+| `skills/statechart/scripts/test/lean-render.test.ts` | `skills/statechart/scripts/test/lean-render.test.ts` | identical |
+| `skills/statechart/scripts/test/lean-steps.test.ts` | `skills/statechart/scripts/test/lean-steps.test.ts` | identical |
+| `skills/statechart/scripts/test/lean-view.test.ts` | `skills/statechart/scripts/test/lean-view.test.ts` | identical |
+| `skills/statechart/scripts/test/messages.test.ts` | `skills/statechart/scripts/test/messages.test.ts` | identical |
+| `skills/statechart/scripts/test/pipeline.test.ts` | `skills/statechart/scripts/test/pipeline.test.ts` | identical |
+| `skills/statechart/scripts/test/plain-tlc.test.ts` | `skills/statechart/scripts/test/plain-tlc.test.ts` | identical |
+| `skills/statechart/scripts/test/render.test.ts` | `skills/statechart/scripts/test/render.test.ts` | identical |
+| `skills/statechart/scripts/test/tlc-out.test.ts` | `skills/statechart/scripts/test/tlc-out.test.ts` | identical |
+| `skills/statechart/scripts/test/tlc.ts` | `skills/statechart/scripts/test/tlc.ts` | identical |
+| `skills/statechart/scripts/tsconfig.json` | `skills/statechart/scripts/tsconfig.json` | identical |
+| `skills/statechart/scripts/worker.ts` | `skills/statechart/scripts/worker.ts` | identical |
+| `skills/swarm/SKILL.md` | `skills/swarm/SKILL.md` | changed |
+| `skills/tdd/SKILL.md` | `skills/tdd/SKILL.md` | identical |
+| `skills/teach/SKILL.md` | `skills/teach/SKILL.md` | identical |
+| `skills/technical-writing/SKILL.md` | `skills/technical-writing/SKILL.md` | identical |
+| `skills/typescript-best-practices/SKILL.md` | `skills/typescript-best-practices/SKILL.md` | identical |
+| `skills/typescript-best-practices/references/patterns.md` | `skills/typescript-best-practices/references/patterns.md` | identical |
+| `skills/unslop/SKILL.md` | `skills/unslop/SKILL.md` | identical |
+| `skills/why/SKILL.md` | `skills/why/SKILL.md` | identical |
+| `—` | `references/coverage.md` | extra |
+| `—` | `references/decision-log.md` | extra |
+| `—` | `references/dsh-mapping.md` | extra |
+| `—` | `references/models.md` | extra |
+| `—` | `references/principles.md` | extra |
+| `—` | `registry.json` | extra |
 
-## What a change means
+## Reading the statuses
 
-A changed file is one of two things, and both are deliberate:
-
-- **Translation.** Cursor primitives replaced with the DSH equivalent, so the instruction can actually run here. `assets/references/dsh-mapping.md` lists the substitutions.
-- **Port scaffolding.** Files the upstream checkout does not have, such as the provider, the registry, and the checks.
-
-Anything else is a defect. Regenerate this report after changing a bundled file:
+- **identical** — byte for byte the same file. Nothing to review.
+- **changed** — translated so the instruction can run on this host. `assets/references/dsh-mapping.md` lists the substitutions; a change that is not on that list is a defect.
+- **extra** — port scaffolding the upstream checkout does not have: the provider, the registry, the checks, the settings, the reference documents.
+- **missing** — should not appear. Regenerate after every ported change.
+- **not ported** — upstream ships a file whose capability this host cannot reach. `assets/references/coverage.md` records why.
 
 ```
 node scripts/report-fidelity.mjs /path/to/pstack
