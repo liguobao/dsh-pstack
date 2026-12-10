@@ -140,28 +140,18 @@ window.__ModuleLoader__.load({
       inject: ['slots'],
       apply(ctx) {
         const shared = { locale: 'pstack' }
-        // Report progress to the Host, so "not loaded", "applied and failed to
-        // seat", and "seated" are three distinguishable facts instead of one.
-        const report = (stage, detail) => {
-          try {
-            fetch('/dsh-pstack/client-log', {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ stage, detail: detail === undefined ? '' : String(detail) }),
-            }).catch(() => {})
-          } catch {}
-        }
-        report('apply', 'entered')
+        // A relative fetch cannot reach the Host here: the shell serves this
+        // bundle from dsh-app://app, so /dsh-pstack/* 404s. Stay off the network
+        // and leave a breadcrumb in the console instead.
+        console.info('[dsh-pstack] client half applied')
         const seat = (slot, registration, component) => {
           try {
             ctx.slots.inject(slot, () => ctx.slots.register(registration, component))
           } catch (error) {
             console.error('[dsh-pstack] could not seat ' + slot, error)
-            report('seat-failed', slot + ': ' + (error?.message ?? error))
           }
         }
         seat('conversation.composer.dock', { name: 'conversation.composer.dock', id: 'dsh-pstack-mode-mark', order: 90, ...shared }, ModeMark)
-        report('seats', 'mark seated')
         ctx.slots.inject('plugins.row.config', () =>
           ctx.slots.register({ name: 'plugins.row.config', key: 'dsh-pstack#skill-pstack', ...shared, inject: () => ({}) }, SettingsCard))
         ctx.slots.inject('plugins.bundle.config', () =>
