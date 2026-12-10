@@ -1,6 +1,6 @@
 {
   "name": "dsh-pstack",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "private": true,
   "description": "Full pstack port for DeepSeek Harness: 60 registered skills, 22 playbooks, 24 citable principles, and a bundled skill provider with no build step.",
   "type": "module",

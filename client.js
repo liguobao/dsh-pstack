@@ -115,6 +115,7 @@ window.__ModuleLoader__.load({
       const [filter, setFilter] = React.useState('')
       const [save, setSave] = React.useState('idle')
       const [adding, setAdding] = React.useState({ id: '', path: '' })
+      const [panelPick, setPanelPick] = React.useState({ provider: '', model: '' })
 
       React.useEffect(() => {
         let alive = true
@@ -335,21 +336,63 @@ window.__ModuleLoader__.load({
         h('div', { style: { ...S.intro, marginBottom: 0 } }, '拆解需求或评审方案时，让这些不同的模型各答一遍再比较。选它俩以上才有意义。'),
         h('div', { style: S.name }, h('span', { style: S.muted }, '评审面板')),
         h('select', {
-          multiple: true,
-          size: 5,
-          style: { ...S.field, gridColumn: '4 / span 9', height: 'auto', padding: '6px 9px' },
-          value: draft.reviewPanel.split(',').map((v) => v.trim()).filter(Boolean),
+          style: { ...S.field, gridColumn: '4 / span 3' },
+          value: panelPick.provider,
           onChange: (event) => {
-            const picked = [...event.target.selectedOptions].map((option) => option.value)
-            setDraft({ ...draft, reviewPanel: picked.join(',') })
+            const provider = event.target.value
+            if (provider.startsWith('cli:')) {
+              setPanelPick({ provider, model: '' })
+              return
+            }
+            setPanelPick({ provider, model: modelsOf(provider)[0] ?? '' })
           },
         }, [
-          ...providers.map((provider) => h('optgroup', { key: provider, label: provider },
-            modelsOf(provider).map((model) => h('option', { key: `${provider}/${model}`, value: `${provider}/${model}` }, model)))),
+          h('option', { key: '', value: '' }, '选择厂商'),
+          ...providers.map((p) => h('option', { key: p, value: p }, p)),
           ...visibleClis.length === 0
             ? []
             : [h('optgroup', { key: 'cli', label: '本地 CLI' },
               visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
+        ]),
+        h('select', {
+          style: { ...S.field, gridColumn: '7 / span 3' },
+          value: panelPick.model,
+          disabled: panelPick.provider === '' || panelPick.provider.startsWith('cli:'),
+          onChange: (event) => setPanelPick({ ...panelPick, model: event.target.value }),
+        }, panelPick.provider === ''
+          ? [h('option', { key: '', value: '' }, '选择模型')]
+          : panelPick.provider.startsWith('cli:')
+            ? [h('option', { key: '', value: '' }, '由 CLI 自己决定')]
+            : modelsOf(panelPick.provider).map((m) => h('option', { key: m, value: m }, m))),
+        h('div', { style: { gridColumn: '10 / span 3', display: 'flex', justifyContent: 'flex-end' } },
+          h('button', {
+            type: 'button',
+            style: S.ghost,
+            onClick: () => {
+              const entry = panelPick.provider.startsWith('cli:')
+                ? panelPick.provider
+                : panelPick.provider === '' || panelPick.model === '' ? '' : `${panelPick.provider}/${panelPick.model}`
+              if (entry === '') return
+              const current = draft.reviewPanel.split(',').map((v) => v.trim()).filter(Boolean)
+              if (current.includes(entry)) return
+              setDraft({ ...draft, reviewPanel: [...current, entry].join(',') })
+              setPanelPick({ provider: '', model: '' })
+            },
+          }, '添加'),
+        ),
+        ...draft.reviewPanel.split(',').map((v) => v.trim()).filter(Boolean).flatMap((entry) => [
+          h('div', { key: `${entry}-name`, style: { gridColumn: '1 / span 3', ...S.muted } }, entry.startsWith('cli:') ? `${entry.slice(4)}（CLI）` : entry),
+          h('div', { key: `${entry}-hint`, style: { gridColumn: '4 / span 7', ...S.muted } }, entry.startsWith('cli:') ? '本地命令行' : '一个独立意见'),
+          h('div', { key: `${entry}-remove`, style: S.cliAction },
+            h('button', {
+              type: 'button',
+              style: S.ghost,
+              onClick: () => {
+                const next = draft.reviewPanel.split(',').map((x) => x.trim()).filter((x) => x && x !== entry)
+                setDraft({ ...draft, reviewPanel: next.join(',') })
+              },
+            }, '移除'),
+          ),
         ]),
 
         h('div', { style: S.status }, `${routes.length} 条路由 · ${providers.length} 个 provider · 凭据：${(state.keys ?? []).join(', ') || '无'}`),
