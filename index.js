@@ -48,15 +48,15 @@ const LOCAL_CLIS = detectLocalClis()
  * carries the upstream name.
  */
 const ROLES = [
-  { key: 'feature-refactoring', label: '写代码与重构', shape: 'single', upstream: 'feature, refactoring' },
-  { key: 'bug-fix', label: '修缺陷', shape: 'single', upstream: 'bug-fix' },
-  { key: 'perf-issue', label: '性能问题', shape: 'single', upstream: 'perf-issue' },
-  { key: 'hillclimb', label: '持续逼近（爬坡）', shape: 'single', upstream: 'hillclimb' },
-  { key: 'judgment-and-prose', label: '判断与文字', shape: 'single', upstream: 'judgment and prose' },
-  { key: 'arena-runners', label: '竞速候选（同题多解）', shape: 'list', upstream: 'arena runners' },
-  { key: 'arena-cross-judge', label: '跨裁判池（换厂商打分）', shape: 'list', upstream: 'arena cross-judge pool' },
-  { key: 'swarm-workers', label: '扇出工人（批量分片）', shape: 'list', upstream: 'swarm workers' },
-  { key: 'interrogate-reviewers', label: '对抗评审（多方挑错）', shape: 'list', upstream: 'interrogate reviewers' },
+  { key: 'feature-refactoring', label: '开发重构', shape: 'single', upstream: 'feature, refactoring' },
+  { key: 'bug-fix', label: '缺陷修复', shape: 'single', upstream: 'bug-fix' },
+  { key: 'perf-issue', label: '性能优化', shape: 'single', upstream: 'perf-issue' },
+  { key: 'hillclimb', label: '持续优化', shape: 'single', upstream: 'hillclimb' },
+  { key: 'judgment-and-prose', label: '评审撰文', shape: 'single', upstream: 'judgment and prose' },
+  { key: 'arena-runners', label: '方案竞选', shape: 'list', upstream: 'arena runners' },
+  { key: 'arena-cross-judge', label: '交叉评审', shape: 'list', upstream: 'arena cross-judge pool' },
+  { key: 'swarm-workers', label: '并行执行', shape: 'list', upstream: 'swarm workers' },
+  { key: 'interrogate-reviewers', label: '对抗评审', shape: 'list', upstream: 'interrogate reviewers' },
 ]
 
 /** Keys a profile written before this rename may still carry, and where they land. */

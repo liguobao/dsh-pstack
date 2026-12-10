@@ -27,14 +27,14 @@ window.__ModuleLoader__.load({
     const BASE = '/api/dsh-pstack'
 
     const ROLES = [
-      { key: 'feature-refactoring', label: '写代码与重构', hint: '改代码与结构', shape: 'single' },
-      { key: 'bug-fix', label: '修缺陷', hint: '定位并修一个 bug', shape: 'single' },
-      { key: 'perf-issue', label: '性能问题', hint: '先测量再优化', shape: 'single' },
-      { key: 'hillclimb', label: '持续逼近', hint: '一步步爬到目标', shape: 'single' },
-      { key: 'judgment-and-prose', label: '判断与文字', hint: '评审与文档', shape: 'single' },
-      { key: 'arena-runners', label: '竞速候选', hint: '同题多解', shape: 'list' },
-      { key: 'arena-cross-judge', label: '跨裁判池', hint: '换厂商打分', shape: 'list' },
-      { key: 'swarm-workers', label: '扇出工人', hint: '批量分片', shape: 'list' },
+      { key: 'feature-refactoring', label: '开发重构', hint: '改代码与结构', shape: 'single' },
+      { key: 'bug-fix', label: '缺陷修复', hint: '定位并修一个 bug', shape: 'single' },
+      { key: 'perf-issue', label: '性能优化', hint: '先测量再优化', shape: 'single' },
+      { key: 'hillclimb', label: '持续优化', hint: '一步步爬到目标', shape: 'single' },
+      { key: 'judgment-and-prose', label: '评审撰文', hint: '评审与文档', shape: 'single' },
+      { key: 'arena-runners', label: '方案竞选', hint: '同题多解', shape: 'list' },
+      { key: 'arena-cross-judge', label: '交叉评审', hint: '换厂商打分', shape: 'list' },
+      { key: 'swarm-workers', label: '并行执行', hint: '批量分片', shape: 'list' },
       { key: 'interrogate-reviewers', label: '对抗评审', hint: '多方挑错', shape: 'list' },
     ]
 
@@ -84,7 +84,6 @@ window.__ModuleLoader__.load({
       addName: { gridColumn: '1 / span 3' },
       addPath: { gridColumn: '4 / span 5' },
       verdict: { gridColumn: '4 / span 9' },
-      status: { gridColumn: '1 / -1', color: 'var(--dsw-alias-label-secondary)', fontSize: 12, marginTop: 2 },
       actions: { gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 },
       dot: (ok) => ({
         width: 7, height: 7, borderRadius: 4, flexShrink: 0,
@@ -435,37 +434,39 @@ window.__ModuleLoader__.load({
               ? [h('option', { key: '', value: '' }, '由 CLI 决定')]
               : modelsOf(primaryProvider).map((m) => h('option', { key: m, value: m }, m))),
           h('div', { key: `${key}-tools`, style: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end', gap: 6 } },
-            h('button', { type: 'button', style: { ...S.ghost, height: 26, padding: '0 8px' }, title: '再添加一条路由', onClick: add }, '+'),
             extra.length === 0
               ? null
               : h('span', { style: { ...S.muted, alignSelf: 'center' } }, `共 ${parts.length} 条`),
           ),
-          h('div', { key: `${key}-addpick`, style: { gridColumn: '4 / span 5', display: 'flex', gap: 6 } },
-            h('select', {
-              style: { ...S.field },
-              value: pick.provider,
-              onChange: (event) => {
-                const provider = event.target.value
-                setPick(provider.startsWith('cli:') ? { provider, model: '' } : { provider, model: modelsOf(provider)[0] ?? '' })
-              },
-            }, [
-              h('option', { key: '', value: '' }, '追加一条：选择厂商'),
-              ...providers.map((p) => h('option', { key: p, value: p }, p)),
-              ...visibleClis.length === 0
-                ? []
-                : [h('optgroup', { key: 'cli', label: '本地 CLI' },
-                  visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
-            ]),
-            h('select', {
-              style: { ...S.field },
-              value: pick.model,
-              disabled: pick.provider === '' || pick.provider.startsWith('cli:'),
-              onChange: (event) => setPick({ ...pick, model: event.target.value }),
-            }, pick.provider === ''
-              ? [h('option', { key: '', value: '' }, '选择模型')]
-              : pick.provider.startsWith('cli:')
-                ? [h('option', { key: '', value: '' }, '由 CLI 决定')]
-                : modelsOf(pick.provider).map((m) => h('option', { key: m, value: m }, m))),
+          h('select', {
+            key: `${key}-add-provider`,
+            style: { ...S.field, ...S.provider },
+            value: pick.provider,
+            onChange: (event) => {
+              const provider = event.target.value
+              setPick(provider.startsWith('cli:') ? { provider, model: '' } : { provider, model: modelsOf(provider)[0] ?? '' })
+            },
+          }, [
+            h('option', { key: '', value: '' }, '追加一条：选择厂商'),
+            ...providers.map((p) => h('option', { key: p, value: p }, p)),
+            ...visibleClis.length === 0
+              ? []
+              : [h('optgroup', { key: 'cli', label: '本地 CLI' },
+                visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
+          ]),
+          h('select', {
+            key: `${key}-add-model`,
+            style: { ...S.field, ...S.model },
+            value: pick.model,
+            disabled: pick.provider === '' || pick.provider.startsWith('cli:'),
+            onChange: (event) => setPick({ ...pick, model: event.target.value }),
+          }, pick.provider === ''
+            ? [h('option', { key: '', value: '' }, '选择模型')]
+            : pick.provider.startsWith('cli:')
+              ? [h('option', { key: '', value: '' }, '由 CLI 决定')]
+              : modelsOf(pick.provider).map((m) => h('option', { key: m, value: m }, m))),
+          h('div', { key: `${key}-add-action`, style: { ...S.effort, display: 'flex', justifyContent: 'flex-end' } },
+            h('button', { type: 'button', style: { ...S.ghost, height: 26, padding: '0 8px' }, title: '再添加一条路由', onClick: add }, '+'),
           ),
           ...extra.map((route) => h('div', { key: `${key}-${route}`, style: { gridColumn: '4 / span 7', display: 'flex', alignItems: 'center', gap: 8, ...S.muted } },
             h('span', null, route),
@@ -557,9 +558,10 @@ window.__ModuleLoader__.load({
                 const plan = planFromCapability(data.models ?? [], visibleClis)
                 if (plan === null) return
                 const { note, ...models } = plan
-                setDraft({ ...draft, models: { ...draft.models, ...models }, suggestNote: note })
+                void note
+                setDraft({ ...draft, models: { ...draft.models, ...models } })
               } catch (error) {
-                setDraft({ ...draft, suggestNote: `评估失败：${String(error?.message ?? error)}` })
+                setSave(`error:评估失败 ${String(error?.message ?? error)}`)
               } finally {
                 setSuggesting(false)
               }
@@ -721,11 +723,6 @@ window.__ModuleLoader__.load({
           ),
         ]),
 
-        draft.suggestNote === undefined
-          ? null
-          : h('div', { style: { gridColumn: '1 / -1', ...S.muted } }, draft.suggestNote),
-
-        h('div', { style: S.status }, `${catalogue.reduce((sum, entry) => sum + entry.models.length, 0) || (state.routes ?? []).length} 条路由 · ${providers.length} 个 provider · 凭据：${(state.keys ?? []).join(', ') || '无'}`),
         h('div', { style: S.actions },
           h('button', { type: 'button', style: S.primary, onClick: commit, disabled: save === 'saving' },
             save === 'saving' ? '保存中…' : '保存'),

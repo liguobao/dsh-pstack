@@ -186,7 +186,6 @@ if (card === undefined) {
       const stillInherit = ['feature-refactoring', 'bug-fix', 'perf-issue', 'hillclimb', 'judgment-and-prose',
         'arena-runners', 'arena-cross-judge', 'swarm-workers', 'interrogate-reviewers']
       const text = JSON.stringify(after)
-      if (!text.includes('按能力排序')) failures.push('suggest: no capability summary after the click')
       for (const role of stillInherit) {
         if (!text.includes(role)) failures.push(`suggest: ${role} missing from the rendered plan`)
       }
