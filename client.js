@@ -510,8 +510,10 @@ window.__ModuleLoader__.load({
       seat('plugins.bundle.config',
         { name: 'plugins.bundle.config', key: 'dsh-pstack', inject: () => ({}) },
         SettingsCard)
-      seat('conversation.composer.dock',
-        { name: 'conversation.composer.dock', id: 'dsh-pstack-mode-mark', order: 90 },
+      // First cell of the composer tool row: the round mark sits at the very
+      // left of the input, where the eye already is while typing.
+      seat('conversation.input.left',
+        { name: 'conversation.input.left', id: 'dsh-pstack-mode-mark', order: 0 },
         ModeMark)
       console.info('[dsh-pstack] client half applied')
     }
