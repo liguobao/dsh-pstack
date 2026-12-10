@@ -134,17 +134,6 @@ window.__ModuleLoader__.load({
       }
     }
 
-    const ALWAYS_KEY = 'dsh-pstack:always-animate'
-
-    /** Lets a person pin the animation on, when detection cannot find the phase. */
-    function readAlwaysAnimate() {
-      try {
-        return window.localStorage.getItem(ALWAYS_KEY) === '1'
-      } catch {
-        return false
-      }
-    }
-
     /** Where a session remembers that the mode was declared, per conversation. */
     function declaredKey(props) {
       return `dsh-pstack:declared:${props.sessionId ?? 'unknown'}`
@@ -621,22 +610,6 @@ window.__ModuleLoader__.load({
           ),
         ]),
 
-        h('div', { style: S.divider }),
-        h('div', { style: S.sectionTitle }, '标识'),
-        h('div', { style: S.name }, h('span', { style: S.muted }, '土豆姐姐')),
-        h('label', { style: { gridColumn: '4 / span 9', display: 'flex', alignItems: 'center', gap: 8 } },
-          h('input', {
-            type: 'checkbox',
-            defaultChecked: readAlwaysAnimate(),
-            onChange: (event) => {
-              try {
-                window.localStorage.setItem(ALWAYS_KEY, event.target.checked ? '1' : '0')
-              } catch {}
-            },
-          }),
-          h('span', { style: S.muted }, '一直播放动画（默认只在模型运行时播放；自动检测不到状态时用这个）'),
-        ),
-
         h('div', { style: S.status }, `${catalogue.reduce((sum, entry) => sum + entry.models.length, 0) || (state.routes ?? []).length} 条路由 · ${providers.length} 个 provider · 凭据：${(state.keys ?? []).join(', ') || '无'}`),
         h('div', { style: S.actions },
           h('button', { type: 'button', style: S.primary, onClick: commit, disabled: save === 'saving' },
@@ -702,7 +675,7 @@ window.__ModuleLoader__.load({
       }, [typed, props.sessionId])
       const active = typed || readRemembered(props) || readDeclared(props)
       if (!active) return null
-      const busy = readAlwaysAnimate() || readBusy(props)
+      const busy = readBusy(props)
       return h('div', {
         title: '/pstack：多模型协作（运行时那张脸会动）',
         style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
