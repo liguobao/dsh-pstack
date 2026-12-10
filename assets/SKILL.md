@@ -36,7 +36,7 @@ Read a playbook before working its steps. Read a skill body before routing to it
 1. Restate the goal and the smallest change that meets it, in two sentences. Then work.
 2. Match the task to a playbook, copy its steps into `todo_write` verbatim, and work the list top to bottom.
 3. Name each principle that changed a decision, and the specific choice it changed. Cite only principles whose leaf you read in this session.
-4. Route to a skill by name when a step needs one. Each skill is also invocable on its own by the human.
+4. Route to a skill by name when a step needs one, by reading its body from the table below. `/pstack` is the only command this plugin adds; the skills are files, not commands, so the human cannot summon one directly and neither can you through a skill tool - read the file.
 
 A request that matches no playbook is not a reason to improvise silently. Say which playbook is closest and why it does not fit, then run its steps minus the ones that do not apply.
 

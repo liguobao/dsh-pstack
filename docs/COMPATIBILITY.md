@@ -1,0 +1,46 @@
+# Compatibility
+
+Which of our releases is known to work against which DeepSeek Harness build.
+
+Our plugin depends on DSH surface that has moved between releases: the skill
+provider contract (`skills.registerProvider`), the client slot registry
+(`plugins.row.config`, `plugins.bundle.config`, `conversation.input.left`), the
+host route API (`webServer.register`), and the agent-preset record. A build that
+renames one of them will not fail loudly - the provider keeps answering while the
+card or the mark silently disappears - so the tested pair is recorded here.
+
+Newest first. Only combinations actually installed and exercised are listed.
+
+| our version | DSH build | notes |
+|---|---|---|
+| `0.42.x` | `0.2.2-rc.5` | five single roles + three pools; settings card; mode mark in the composer's first cell |
+| `0.40.x` - `0.41.x` | `0.2.2-rc.5` | pools became three columns; review panel retired |
+| `0.38.x` - `0.39.x` | `0.2.2-rc.5` | multi-model roles replaced by strong/medium/weak pools |
+| `0.32.x` - `0.37.x` | `0.2.2-rc.5` | nine upstream-named roles; deslop added |
+| `0.30.x` - `0.31.x` | `0.2.2-rc.5` | `poteto` preset removed; `/pstack` became the only entry |
+| `0.1.x` - `0.29.x` | `0.2.2-rc.5` | port from `cursor/plugins/pstack`; 59 skill bodies, decision log, checks |
+
+## What is verified, and how
+
+`scripts/check-client.mjs` renders the real `client.js` against a fake slot
+registry: it proves the card and the mark can render against the slot contract the
+plugin expects, not that this DSH build provides it. The registry is faked because
+the client half needs a browser and a live host.
+
+Everything below that line was verified by installing into the `desktop` profile
+and restarting the application:
+
+- the settings card appears and saves
+- `/pstack` is the only command in the palette
+- the mark renders idle and animates during a turn
+- `/api/dsh-pstack/config`, `/models`, `/efforts`, `/skills` answer
+
+## When upgrading DSH
+
+1. Install the same pair from the table above.
+2. Restart the application - the browser half loads at process start, so a page
+   refresh does not pick up a new `client.js`.
+3. If the card is missing, check the renderer console first: an exception inside
+   `apply()` unregisters the whole client half and leaves no message in the UI.
+4. Run `node scripts/check-client.mjs` before blaming the host. A green run means
+   the failure is in the slot contract or the module loader, not in our markup.

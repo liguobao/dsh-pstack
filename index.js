@@ -302,8 +302,31 @@ function normalizeConfig(config) {
   }
 }
 
+/**
+ * Ask the host what it can still serve for every route this profile names.
+ *
+ * A saved route can rot: a provider loses its key, a model is retired. The model
+ * reads the skill once and keeps working from that text, so the text has to say
+ * which of its own routes are alive right now.
+ */
+async function routeHealth(ctx, settings) {
+  const rows = []
+  for (const route of routesInUse(settings)) {
+    if (!route.includes('/')) continue
+    const info = await routeEfforts(ctx, route)
+    rows.push({
+      route,
+      served: info.error === '',
+      efforts: info.efforts,
+      defaultEffort: info.defaultEffort ?? '',
+      error: info.error,
+    })
+  }
+  return rows
+}
+
 /** The settings block appended to the mode body, so the model reads what the human set. */
-function renderSettings(settings) {
+function renderSettings(settings, health) {
   const lines = [
     '',
     '## Active settings',
@@ -345,6 +368,16 @@ function renderSettings(settings) {
     lines.push('- Collaboration gate: single-model until `/pstack` is declared in this session. Once it is, the roles, the review panel and the verification CLI above are live. Without that declaration, work as one model and do not fan out.')
   } else {
     lines.push('- Collaboration gate: open. The roles above may be used even before `/pstack` is declared.')
+  }
+  if (Array.isArray(health) && health.length > 0) {
+    const described = health.map((row) => {
+      if (!row.served) return `\`${row.route}\` served=no (${row.error})`
+      const effort = row.efforts.length === 0
+        ? 'no reasoning levels'
+        : `${row.efforts.join(',')}${row.defaultEffort === '' ? '' : ` default=${row.defaultEffort}`}`
+      return `\`${row.route}\` served=yes ${effort}`
+    }).join('; ')
+    lines.push(`- Route health, asked of the host just now: ${described}. A route reported served=no is dead for this session; say so instead of delegating to it.`)
   }
   if (settings.pools !== undefined) {
     const described = POOLS.map(({ key, label }) => {
@@ -389,8 +422,10 @@ function buildCandidates(entries, settings) {
       description: entry.description,
       ...(entry.whenToUse === undefined ? {} : { whenToUse: entry.whenToUse }),
       invocation: {
+        // The mode is the only command. The rest are files the model reads from
+        // resourceBase, so they never take a slot in the command palette.
         modelInvocable: isMode ? settings.autoInvoke : entry.modelInvocable === true,
-        userInvocable: entry.userInvocable !== false,
+        userInvocable: isMode,
       },
       provider: PROVIDER_NAME,
       source: 'bundled',
@@ -412,7 +447,7 @@ function buildCandidates(entries, settings) {
   return byName
 }
 
-function createProvider(settings) {
+function createProvider(ctx, settings) {
   let cachedNames = undefined
 
   async function candidates() {
@@ -441,7 +476,7 @@ function createProvider(settings) {
         source: known.source,
         resourceBase: known.resourceBase,
         path: known.path,
-        content: known.locator.mode ? `${body}${renderSettings(settings)}` : body,
+        content: known.locator.mode ? `${body}${renderSettings(settings, await routeHealth(ctx, settings))}` : body,
       }
     },
   }
@@ -803,7 +838,18 @@ function registerConfigRoute(ctx, settings) {
           }
           if (effort !== '' && route.includes('/')) {
             const info = await routeEfforts(ctx, route)
-            if (info.error === '' && info.efforts.length > 0 && !info.efforts.includes(effort)) {
+            if (info.error !== '') {
+              send(400, { ok: false, reason: `pools.${key}: cannot verify ${route} - ${info.error}` })
+              return
+            }
+            if (info.efforts.length === 0) {
+              send(400, {
+                ok: false,
+                reason: `pools.${key}: ${route} advertises no reasoning levels, so drop the level or pick another route`,
+              })
+              return
+            }
+            if (!info.efforts.includes(effort)) {
               send(400, {
                 ok: false,
                 reason: `pools.${key}: ${effort} is not offered by ${route} (${info.efforts.join(', ')})`,
@@ -916,6 +962,6 @@ export const inject = ['skills']
  */
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
-  ctx.skills.registerProvider(() => createProvider(settings))
+  ctx.skills.registerProvider(() => createProvider(ctx, settings))
   registerConfigRoute(ctx, settings)
 }
