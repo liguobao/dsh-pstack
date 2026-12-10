@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="pstack">
+  <rect width="256" height="256" rx="56" fill="#171a21"/>
+  <g fill="none" stroke="#e8eaed" stroke-width="14" stroke-linecap="round">
+    <path d="M64 84h96"/>
+    <path d="M64 128h72"/>
+    <path d="M64 172h48"/>
+  </g>
+  <g fill="none" stroke="#4ade80" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M148 160l20 20 34-44"/>
+  </g>
+</svg>

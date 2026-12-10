@@ -1,0 +1,41 @@
+{
+  "name": "dsh-pstack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Evidence-first engineering discipline for DeepSeek Harness: one routing mode, playbooks, and a citable principle vocabulary, ported from pstack.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "dsh-plugin.json",
+    "icon.svg",
+    "assets",
+    "docs",
+    "locale/*.json",
+    "README.md",
+    "NOTICE",
+    "LICENSE",
+    "LICENSES"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "skill",
+    "pstack",
+    "agent-workflow",
+    "verification"
+  ]
+}

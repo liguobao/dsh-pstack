@@ -1,0 +1,19 @@
+# NOTICE
+
+dsh-pstack is a port of pstack.
+
+- Original: pstack, https://github.com/cursor/plugins/tree/main/pstack
+- Author: Lauren Tan (poteto)
+- License: MIT, full text at `LICENSES/pstack-MIT.txt`
+
+What was taken verbatim: the twenty-four principle texts under
+`assets/references/principles/`, with frontmatter retained.
+
+What was rewritten for DeepSeek Harness: the routing skill (`assets/SKILL.md`),
+every playbook under `assets/playbooks/`, the principle index, the model-role
+policy, and the decision-log reference. Playbooks that depended on Cursor-only
+primitives were dropped rather than copied, as listed in
+`assets/references/dsh-mapping.md`.
+
+The provider code (`index.js`) and the bundle metadata are original to this
+project.

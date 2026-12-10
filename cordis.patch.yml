@@ -1,0 +1,13 @@
+# dsh-pstack bundle patch.
+#
+# One row: a bundled skill provider. The provider registers `pstack-mode` and
+# points its resource base at this package's `assets/` directory, so playbooks
+# and principles stay out of the first-turn catalog and load on demand.
+#
+# No services are supplied or replaced. `overrides` is intentionally empty:
+# this bundle must never shadow another skill provider's rows.
+- insert:
+    - id: skill-pstack
+      name: 'dsh-pstack'
+      inject:
+        - skills
