@@ -66,7 +66,10 @@ function loadClient() {
       const box = store[slot]
       return [box.value, (next) => { box.value = typeof next === 'function' ? next(box.value) : next }]
     },
-    useEffect: (run) => { run() },
+    // Real React runs an effect once per mount; the stub must too, or the card's
+  // initial load overwrites a draft the suggest button just wrote.
+  useEffect: (run) => { const slot = hookIndex - 1; if (!react.__ran.has(slot)) { react.__ran.add(slot); run() } },
+  __ran: new Set(),
   }
   const sandbox = {
     window: {
@@ -74,7 +77,21 @@ function loadClient() {
       localStorage: { getItem: () => null, setItem: () => {} },
     },
     console: { info: () => {}, error: () => {}, warn: () => {} },
-    fetch: async () => ({ ok: true, status: 200, json: async () => PAYLOAD }),
+    fetch: async (url) => ({
+      ok: true,
+      status: 200,
+      json: async () => (String(url).includes('/models')
+        ? {
+          ok: true,
+          models: [
+            { route: 'deepseek-official/deepseek-v4-pro', provider: 'deepseek-official', model: 'deepseek-v4-pro', contextWindow: 128000, maxTokens: 32000, efforts: ['off', 'low', 'high', 'max'] },
+            { route: 'deepseek-official/deepseek-flash', provider: 'deepseek-official', model: 'deepseek-flash', contextWindow: 128000, maxTokens: 8000, efforts: ['off', 'high'] },
+            { route: 'openai/gpt-6.1-sol', provider: 'openai', model: 'gpt-6.1-sol', contextWindow: 400000, maxTokens: 32000, efforts: ['off', 'low', 'medium', 'high', 'xhigh'] },
+            { route: 'xiaomi/mimo-v2.6-flash', provider: 'xiaomi', model: 'mimo-v2.6-flash', contextWindow: 256000, maxTokens: 8000, efforts: ['off', 'high'] },
+          ],
+        }
+        : PAYLOAD),
+    }),
     AbortSignal: { timeout: () => undefined },
   }
   vm.createContext(sandbox)
@@ -161,16 +178,19 @@ if (card === undefined) {
     if (suggest === undefined) {
       failures.push('suggest: no 推荐 button on the roles heading')
     } else {
-      suggest.props.onClick()
+      await suggest.props.onClick()
+      await settle()
       const after = render(card, { view: 'page' })
       if (buttonText(after).length === 0) failures.push('suggest: nothing rendered after clicking')
       // every role the manifest names must have left inherit
       const stillInherit = ['feature-refactoring', 'bug-fix', 'perf-issue', 'hillclimb', 'judgment-and-prose',
         'arena-runners', 'arena-cross-judge', 'swarm-workers', 'interrogate-reviewers']
       const text = JSON.stringify(after)
+      if (!text.includes('按能力排序')) failures.push('suggest: no capability summary after the click')
       for (const role of stillInherit) {
-        if (text.includes(`"${role}-label"`) && !text.includes(role)) failures.push(`suggest: ${role} missing`)
+        if (!text.includes(role)) failures.push(`suggest: ${role} missing from the rendered plan`)
       }
+      if (!text.includes('openai/gpt-6.1-sol')) failures.push('suggest: the widest-context model was not chosen anywhere')
     }
   } catch (error) {
     failures.push(`suggest: ${error.message}`)

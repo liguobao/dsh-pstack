@@ -193,31 +193,48 @@ window.__ModuleLoader__.load({
       return cut === -1 ? ['', route] : [route.slice(0, cut), route.slice(cut + 1)]
     }
 
+    /** Rank one model by what the host can actually report about it. */
+    function capabilityScore(row) {
+      const context = Math.min((row.contextWindow ?? 0) / 200000, 3)
+      const output = Math.min((row.maxTokens ?? 0) / 32000, 1.5)
+      const efforts = row.efforts ?? []
+      const depth = efforts.includes('max') ? 3
+        : efforts.includes('xhigh') ? 2.2
+          : efforts.includes('high') ? 1.4
+            : efforts.length > 1 ? 0.6 : 0
+      return context + output + depth
+    }
+
     /**
-     * A first guess at a division of labour, from the model names this host
-     * advertises. Names are a weak signal, so the rule is deliberately crude:
-     * fast-sounding slugs to the roles that run many times, the strong-sounding
-     * ones where a mistake is expensive, and two different vendors for the
-     * comparison roles. It only fills the form; saving is still the human's move.
+     * A division of labour from measured capability, not from model names.
+     *
+     * The host reports context window, per-request output cap and the reasoning
+     * tiers an adapter accepts; it does not report price. So "cheap" here means
+     * "least capable that can still finish", which is a proxy, and the card says
+     * as much in the summary it writes back.
      */
-    function suggestRoles(catalogue, clis) {
-      const routes = catalogue.flatMap((entry) => entry.models.map((model) => `${entry.provider}/${model}`))
-      if (routes.length === 0) return {}
-      const fast = routes.find((route) => /flash|mini|nano|air|turbo|fast|lite/i.test(route)) ?? routes[0]
-      const strong = routes.find((route) => /pro|max|opus|sol|ultra|thinking/i.test(route)) ?? routes[routes.length - 1]
-      const second = routes.find((route) => strong.split('/')[0] !== route.split('/')[0]) ?? fast
+    function planFromCapability(rows, clis) {
+      const usable = rows.filter((row) => row.error === undefined && row.route !== undefined)
+      if (usable.length === 0) return null
+      const ranked = [...usable].sort((a, b) => capabilityScore(b) - capabilityScore(a))
+      const strongest = ranked[0]
+      const richest = ranked.filter((row) => row.contextWindow >= (strongest.contextWindow ?? 0) * 0.5)
+      const cheapest = (richest.length > 0 ? richest : ranked)[Math.max((richest.length || ranked.length) - 1, 0)]
+      const otherVendor = ranked.find((row) => row.provider !== strongest.provider) ?? ranked[Math.min(1, ranked.length - 1)]
+      const third = ranked.find((row) => row.provider !== strongest.provider && row.provider !== otherVendor.provider) ?? otherVendor
       const cli = clis[0] === undefined ? '' : `cli:${clis[0].id}`
-      const runners = [strong, second].filter((route, index, all) => all.indexOf(route) === index)
+      const runners = [strongest.route, otherVendor.route].filter((route, index, all) => all.indexOf(route) === index)
       return {
-        'feature-refactoring': strong,
-        'bug-fix': fast,
-        'perf-issue': strong,
-        hillclimb: fast,
-        'judgment-and-prose': strong,
+        'feature-refactoring': strongest.route,
+        'bug-fix': cheapest.route,
+        'perf-issue': strongest.route,
+        hillclimb: cheapest.route,
+        'judgment-and-prose': otherVendor.route,
         'arena-runners': runners.join(','),
-        'arena-cross-judge': second,
-        'swarm-workers': fast,
-        'interrogate-reviewers': cli === '' ? second : cli,
+        'arena-cross-judge': third.route,
+        'swarm-workers': cheapest.route,
+        'interrogate-reviewers': cli === '' ? third.route : cli,
+        note: `按能力排序：${strongest.route}（上下文 ${Math.round((strongest.contextWindow ?? 0) / 1000)}k）为最强，${cheapest.route} 取舍为最轻`,
       }
     }
 
@@ -230,6 +247,7 @@ window.__ModuleLoader__.load({
       const [adding, setAdding] = React.useState({ id: '', path: '' })
       const [panelPick, setPanelPick] = React.useState({ provider: '', model: '' })
       const [picker, setPicker] = React.useState({})
+      const [suggesting, setSuggesting] = React.useState(false)
 
       React.useEffect(() => {
         let alive = true
@@ -479,8 +497,23 @@ window.__ModuleLoader__.load({
             type: 'button',
             style: { ...S.ghost, height: 26, padding: '0 10px', fontSize: 12, textTransform: 'none', letterSpacing: 0 },
             title: '按模型名推断一次分工，填进表单但不保存',
-            onClick: () => setDraft({ ...draft, models: { ...draft.models, ...suggestRoles(catalogue, visibleClis) } }),
-          }, '推荐'),
+            disabled: suggesting,
+            onClick: async () => {
+              setSuggesting(true)
+              try {
+                const response = await fetch(`${BASE}/models`, { credentials: 'same-origin', signal: AbortSignal.timeout(15000) })
+                const data = await response.json()
+                const plan = planFromCapability(data.models ?? [], visibleClis)
+                if (plan === null) return
+                const { note, ...models } = plan
+                setDraft({ ...draft, models: { ...draft.models, ...models }, suggestNote: note })
+              } catch (error) {
+                setDraft({ ...draft, suggestNote: `评估失败：${String(error?.message ?? error)}` })
+              } finally {
+                setSuggesting(false)
+              }
+            },
+          }, suggesting ? '评估中…' : '推荐'),
         ),
         discoveryErrors.length === 0
           ? null
@@ -636,6 +669,10 @@ window.__ModuleLoader__.load({
             }, '移除'),
           ),
         ]),
+
+        draft.suggestNote === undefined
+          ? null
+          : h('div', { style: { gridColumn: '1 / -1', ...S.muted } }, draft.suggestNote),
 
         h('div', { style: S.status }, `${catalogue.reduce((sum, entry) => sum + entry.models.length, 0) || (state.routes ?? []).length} 条路由 · ${providers.length} 个 provider · 凭据：${(state.keys ?? []).join(', ') || '无'}`),
         h('div', { style: S.actions },

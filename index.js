@@ -34,6 +34,9 @@ const MODE_SKILL = 'pstack'
 /** What this machine reports: model routes, credential names, and where that came from. */
 const DETECTED = detectModels()
 
+/** Cached capability rows, so a suggestion does not re-interrogate every model. */
+let CAPABILITY = { at: 0, data: null }
+
 /** Local coding-agent CLIs DSH is configured to drive over ACP. */
 const LOCAL_CLIS = detectLocalClis()
 
@@ -536,6 +539,44 @@ function registerConfigRoute(ctx, settings) {
         res.writeHead(404)
         res.end('no avatar')
       }
+      return
+    }
+
+    if (sub === `${ROUTE}/models`) {
+      const llm = ctx.get('llm')
+      if (llm === undefined) {
+        send(503, { ok: false, reason: 'no llm service in this context' })
+        return
+      }
+      if (CAPABILITY.data !== null && Date.now() - CAPABILITY.at < 10 * 60 * 1000) {
+        send(200, { ok: true, models: CAPABILITY.data, cached: true })
+        return
+      }
+      const catalogue = await collectCatalogue(ctx)
+      const rows = []
+      for (const entry of catalogue.providers) {
+        for (const model of entry.models) {
+          const route = `${entry.provider}/${model}`
+          try {
+            const info = await llm.resolveModelInfo(entry.provider, model)
+            rows.push({
+              route,
+              provider: entry.provider,
+              model,
+              name: typeof info.name === 'string' ? info.name : model,
+              contextWindow: info.context?.contextWindow ?? 0,
+              maxTokens: info.defaultMaxTokens ?? 0,
+              efforts: (info.reasoning?.efforts ?? []).map((effort) => effort.id),
+              defaultEffort: info.reasoning?.defaultEffort ?? '',
+              modalities: info.inputModalities ?? [],
+            })
+          } catch (error) {
+            rows.push({ route, provider: entry.provider, model, error: String(error?.message ?? error) })
+          }
+        }
+      }
+      CAPABILITY = { at: Date.now(), data: rows }
+      send(200, { ok: true, models: rows, errors: catalogue.errors, cached: false })
       return
     }
 

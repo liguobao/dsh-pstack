@@ -71,3 +71,4 @@ ts	phase	decision	why	evidence	result
 2026-12-11T05:00:00+08:00	decision	retired the fanout role because nothing read it	two roles meant the same thing, and the swarm skill only reads [swarm-workers]	assets/skills/swarm/SKILL.md:22	PASS
 2026-12-11T05:20:00+08:00	decision	aligned the roles with upstream: nine names, five single and four list	four single roles were invented, unreferenced by any skill, and three upstream roles were missing	index.js:ROLES	PASS
 2026-12-11T05:40:00+08:00	feature	a suggest button on the roles heading, and the model filter is gone	nine selects with no starting point pushed the human to guess; the filter box earned nothing once suggestions existed	client.js:suggestRoles	PASS
+2026-12-11T06:00:00+08:00	feature	the suggestion now plans from measured capability, not model names	the host reports context window, output cap and reasoning tiers, so guessing from slugs was leaving that on the table	index.js:/dsh-pstack/models	PASS
