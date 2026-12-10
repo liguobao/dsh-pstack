@@ -39,7 +39,7 @@ The plugin page carries a card with every value the provider injects into the mo
 
 ### Roles
 
-Nine roles, as upstream names them. Five hold one route; four hold a list:
+Eight roles. Five hold one route; three hold a list:
 
 | Role | Shape | What it decides |
 |---|---|---|
@@ -48,10 +48,12 @@ Nine roles, as upstream names them. Five hold one route; four hold a list:
 | perf-issue | single | Measures before optimizing |
 | hillclimb | single | Walks a metric toward a target, one step at a time |
 | judgment-and-prose | single | Reviews, decides, writes the words |
-| arena-runners | list | Same task, several independent answers to compare |
-| arena-cross-judge | list | Scores those answers from other vendors |
-| swarm-workers | list | Bulk slices; one route per worker pool |
-| interrogate-reviewers | list | Adversarial reviewers, each asked to break it |
+
+
+
+### Model pools
+
+方案竞选 takes one strong and one medium route, different vendors. 交叉评审 takes strong, never the author's vendor. 并行执行 takes weak. 对抗评审 takes medium, different vendors. Inside a pool the first route that resolves wins; an empty pool falls back to the session model.
 
 The model list is asked of the host's `llm` service, not read from a settings file, so it is what this machine can actually call. The effort list comes from each model's own adapter: `mimo-v2.6-flash` offers `off, high`; `deepseek-v4-pro` offers `off, low, high, max`. Leave a role on `跟随会话` and it follows the session's model.
 

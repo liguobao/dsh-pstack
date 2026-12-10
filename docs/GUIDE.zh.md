@@ -39,9 +39,7 @@ plugin_manager install_bundle target=/本仓库/路径
 
 ### 角色
 
-五个角色，每个都是 **厂商 → 模型 → 推理等级**：
-
-九个角色，与上游同名。五个单路由，四个可挂多条路由：
+五个角色各指一个模型，另有三档模型池，给需要多个模型的任务用：
 
 | 角色 | 形状 | 它决定什么 |
 |---|---|---|
@@ -50,10 +48,10 @@ plugin_manager install_bundle target=/本仓库/路径
 | perf-issue | single | 先测量，再优化 |
 | hillclimb | single | 一步步把指标推向目标 |
 | judgment-and-prose | single | 评审、做取舍、写字 |
-| arena-runners | list | 同题多解，用来对比 |
-| arena-cross-judge | list | 换厂商给这些答案打分 |
-| swarm-workers | list | 一次变更的大量分片；工人池可挂多条路由 |
-| interrogate-reviewers | list | 多方对抗评审，各自设法挑错 |
+
+### 模型池
+
+方案竞选取强池与中池各一条，且不同厂商；交叉评审取强池，且不是作者厂商；并行执行取弱池；对抗评审取中池，且不同厂商。池内按顺序取第一条能解析的路由；池为空则回退到会话模型。哪类活用哪个池是写死的，不再让你维护九套映射。
 
 模型清单是问宿主 `llm` 服务要的，不是读配置文件，所以列出来的就是这台机器真正能调的。推理等级来自每个模型自己的适配器：`mimo-v2.6-flash` 只给 `off, high`，`deepseek-v4-pro` 给 `off, low, high, max`。角色留在「跟随会话」就跟当前会话同一个模型。
 

@@ -19,7 +19,7 @@ Open a todolist with `todo_write` with one entry per phase before launching anyt
 
 1. State the done predicate and the artifact or report the swarm must return.
 2. Choose the shape. Partition into slices, race N workers on identical briefs, or mix both. For a race or mixed shape, declare `first pass`, `rank all`, or `best-of` before spawning.
-3. Pick the worker model from the `swarm workers` role (`[swarm-workers]`) in this skill's Active settings, after confirming slugs with `list_subagent_models`. If that role is empty, omit `model` so workers inherit the parent, and say so. For `auto` or `inherit-parent`, omit `model`. If a slug is rejected, omit `model` and say so. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **pstack** skill.
+3. Pick the worker model from the weak pool (`[weak]`) in this skill's Active settings, after confirming slugs with `list_subagent_models`. If that role is empty, omit `model` so workers inherit the parent, and say so. For `auto` or `inherit-parent`, omit `model`. If a slug is rejected, omit `model` and say so. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **pstack** skill.
 4. Give each worker its own writable output when it writes, preferably a git worktree. When workers verify or measure commits, each brief names the exact SHAs. A measurement brief also names the method (sample count, what one sample is, order). The worker records both in its result.
 
 ## Phase B: Fan out

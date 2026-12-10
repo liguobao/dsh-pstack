@@ -45,11 +45,8 @@ const PAYLOAD = {
       'perf-issue': 'inherit',
       hillclimb: 'inherit',
       'judgment-and-prose': 'deepseek-official/deepseek-flash',
-      'arena-runners': 'openai/gpt-5.4,deepseek-official/deepseek-flash',
-      'arena-cross-judge': 'inherit',
-      'swarm-workers': 'inherit',
-      'interrogate-reviewers': 'inherit',
     },
+    pools: { strong: '', medium: '', weak: '' },
   },
 }
 
@@ -157,7 +154,7 @@ if (mark !== undefined) {
   }
 }
 
-// The suggest button is the only control that writes nine fields at once; a role
+// The suggest button is the only control that writes eight fields at once; a role
 // it forgets would silently stay on inherit.
 const card = seats['dsh-pstack#skill-pstack']
 if (card === undefined) {
@@ -184,7 +181,7 @@ if (card === undefined) {
       if (buttonText(after).length === 0) failures.push('suggest: nothing rendered after clicking')
       // every role the manifest names must have left inherit
       const stillInherit = ['feature-refactoring', 'bug-fix', 'perf-issue', 'hillclimb', 'judgment-and-prose',
-        'arena-runners', 'arena-cross-judge', 'swarm-workers', 'interrogate-reviewers']
+        '强', '中', '弱']
       const text = JSON.stringify(after)
       for (const role of stillInherit) {
         if (!text.includes(role)) failures.push(`suggest: ${role} missing from the rendered plan`)

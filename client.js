@@ -32,10 +32,13 @@ window.__ModuleLoader__.load({
       { key: 'perf-issue', label: '性能优化', hint: '先测量再优化', shape: 'single' },
       { key: 'hillclimb', label: '持续优化', hint: '一步步爬到目标', shape: 'single' },
       { key: 'judgment-and-prose', label: '评审撰文', hint: '评审与文档', shape: 'single' },
-      { key: 'arena-runners', label: '方案竞选', hint: '同题多解', shape: 'list' },
-      { key: 'arena-cross-judge', label: '交叉评审', hint: '换厂商打分', shape: 'list' },
-      { key: 'swarm-workers', label: '并行执行', hint: '批量分片', shape: 'list' },
-      { key: 'interrogate-reviewers', label: '对抗评审', hint: '多方挑错', shape: 'list' },
+    ]
+
+    /** The three capability tiers the multi-model jobs draw from. */
+    const POOLS = [
+      { key: 'strong', label: '强', hint: '错了代价高' },
+      { key: 'medium', label: '中', hint: '要推理但范围窄' },
+      { key: 'weak', label: '弱', hint: '反复跑的活' },
     ]
 
     const S = {
@@ -209,8 +212,7 @@ window.__ModuleLoader__.load({
      *
      * The host reports context window, per-request output cap and the reasoning
      * tiers an adapter accepts; it does not report price. So "cheap" here means
-     * "least capable that can still finish", which is a proxy, and the card says
-     * as much in the summary it writes back.
+     * "least capable that can still finish", which is a proxy.
      */
     function planFromCapability(rows, clis) {
       const usable = rows.filter((row) => row.error === undefined && row.route !== undefined)
@@ -227,25 +229,30 @@ window.__ModuleLoader__.load({
       const otherVendor = ranked.find((row) => row.provider !== strongest.provider) ?? ranked[Math.min(1, ranked.length - 1)]
       const third = ranked.find((row) => row.provider !== strongest.provider && row.provider !== otherVendor.provider) ?? otherVendor
       const cli = clis[0] === undefined ? '' : `cli:${clis[0].id}`
-      const runners = [strongest.route, otherVendor.route].filter((route, index, all) => all.indexOf(route) === index)
+      const topTwo = [strongest.route, otherVendor.route]
+        .filter((route, index, all) => all.indexOf(route) === index)
+        .join(',')
       return {
-        'feature-refactoring': strongest.route,
-        'bug-fix': cheapest.route,
-        'perf-issue': strongest.route,
-        hillclimb: cheapest.route,
-        'judgment-and-prose': otherVendor.route,
-        'arena-runners': runners.join(','),
-        'arena-cross-judge': third.route,
-        'swarm-workers': cheapest.route,
-        'interrogate-reviewers': cli === '' ? third.route : cli,
-        note: `按能力排序：${strongest.route}（上下文 ${Math.round((strongest.contextWindow ?? 0) / 1000)}k）为最强，${cheapest.route} 取舍为最轻`,
+        models: {
+          'feature-refactoring': strongest.route,
+          'bug-fix': third.route,
+          'perf-issue': strongest.route,
+          hillclimb: cheapest.route,
+          'judgment-and-prose': otherVendor.route,
+        },
+        pools: {
+          strong: topTwo,
+          // adversarial reviewers get the local CLI when one is installed
+          medium: cli === '' ? third.route : cli,
+          weak: cheapest.route,
+        },
       }
     }
 
     function SettingsCard(props) {
       const view = props?.view === 'summary' ? 'summary' : 'page'
       const [state, setState] = React.useState({ status: 'loading' })
-      const [draft, setDraft] = React.useState({ models: {}, efforts: {}, cliPaths: {}, verificationCli: '', extraClis: '', reviewPanel: '', collaboration: 'gated' })
+      const [draft, setDraft] = React.useState({ models: {}, pools: {}, efforts: {}, cliPaths: {}, verificationCli: '', extraClis: '', reviewPanel: '', collaboration: 'gated' })
       const [effortCache, setEffortCache] = React.useState({})
       const [save, setSave] = React.useState('idle')
       const [adding, setAdding] = React.useState({ id: '', path: '' })
@@ -286,6 +293,7 @@ window.__ModuleLoader__.load({
             setState({ status: 'ready', ...data })
             setDraft({
               models: { ...(data.config?.models ?? {}) },
+              pools: { ...(data.config?.pools ?? {}) },
               efforts: { ...(data.config?.efforts ?? {}) },
               cliPaths: { ...(data.config?.cliPaths ?? {}) },
               verificationCli: data.config?.verificationCli ?? '',
@@ -351,6 +359,7 @@ window.__ModuleLoader__.load({
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
             models: draft.models,
+            pools: draft.pools,
             efforts: draft.efforts,
             cliPaths: draft.cliPaths,
             verificationCli: draft.verificationCli,
@@ -371,8 +380,8 @@ window.__ModuleLoader__.load({
       // A list role shows its first route in the same two selects a single role
       // uses, so a filled role looks filled. Extra routes hang under it as plain
       // rows; the picker below only ever appends.
-      const listRow = ({ key, label, hint }) => {
-        const current = draft.models[key] ?? 'inherit'
+      const poolRow = ({ key, label, hint }) => {
+        const current = draft.pools?.[key] ?? ''
         const parts = current === 'inherit' || current.startsWith('cli:')
           ? []
           : current.split(',').map((part) => part.trim()).filter(Boolean)
@@ -382,12 +391,14 @@ window.__ModuleLoader__.load({
         const reachable = primaryProvider !== '' && primaryProvider !== '' && !isCliRoute
         const extra = parts.slice(1)
 
+        const setPool = (parts) => setDraft({ ...draft, pools: { ...draft.pools, [key]: parts.join(',') } })
+        const setRouteList = (ignored, parts) => setPool(parts)
         const setPrimary = (provider, model) => {
           const route = provider.startsWith('cli:')
             ? provider
             : provider === '' || model === '' ? '' : `${provider}/${model}`
-          if (route === '') return setRouteList(key, extra)
-          setRouteList(key, [route, ...extra])
+          if (route === '') return setPool(extra)
+          setPool([route, ...extra])
         }
 
         const pick = picker[key] ?? { provider: '', model: '' }
@@ -557,9 +568,11 @@ window.__ModuleLoader__.load({
                 const data = await response.json()
                 const plan = planFromCapability(data.models ?? [], visibleClis)
                 if (plan === null) return
-                const { note, ...models } = plan
-                void note
-                setDraft({ ...draft, models: { ...draft.models, ...models } })
+                setDraft({
+                  ...draft,
+                  models: { ...draft.models, ...plan.models },
+                  pools: { ...draft.pools, ...plan.pools },
+                })
               } catch (error) {
                 setSave(`error:评估失败 ${String(error?.message ?? error)}`)
               } finally {
@@ -574,7 +587,11 @@ window.__ModuleLoader__.load({
             `发现失败：${discoveryErrors.map((e) => `${e.provider}（${e.message}）`).join('；')}`),
         h('div', { style: { gridColumn: '1 / span 3' } }),
         ...roleRows.flat(),
-        ...ROLES.filter((role) => role.shape === 'list').flatMap(listRow),
+        h('div', { style: S.divider }),
+        h('div', { style: S.sectionTitle }, '多模型池'),
+        h('div', { style: { ...S.intro, marginBottom: 0 } },
+          '需要多个模型的任务从这里取：方案竞选用强+中各一条（不同厂商），交叉评审用强池（非作者厂商），并行执行用弱池，对抗评审用中池（不同厂商）。池为空就回退到会话模型。'),
+        ...POOLS.flatMap(poolRow),
 
         h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '本地 CLI'),

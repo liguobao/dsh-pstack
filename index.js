@@ -42,7 +42,7 @@ const LOCAL_CLIS = detectLocalClis()
 
 /** A route list role holds several routes; a single role holds exactly one. */
 /**
- * The nine roles upstream names, with the same split between one route and a
+ * The configured roles use upstream names, with the same split between one route and a
  * list. Upstream spells two of them with a comma and a conjunction; these keys
  * are kebab-case so a key never looks like a route list, and each description
  * carries the upstream name.
@@ -53,19 +53,44 @@ const ROLES = [
   { key: 'perf-issue', label: '性能优化', shape: 'single', upstream: 'perf-issue' },
   { key: 'hillclimb', label: '持续优化', shape: 'single', upstream: 'hillclimb' },
   { key: 'judgment-and-prose', label: '评审撰文', shape: 'single', upstream: 'judgment and prose' },
-  { key: 'arena-runners', label: '方案竞选', shape: 'list', upstream: 'arena runners' },
-  { key: 'arena-cross-judge', label: '交叉评审', shape: 'list', upstream: 'arena cross-judge pool' },
-  { key: 'swarm-workers', label: '并行执行', shape: 'list', upstream: 'swarm workers' },
-  { key: 'interrogate-reviewers', label: '对抗评审', shape: 'list', upstream: 'interrogate reviewers' },
 ]
 
-/** Keys a profile written before this rename may still carry, and where they land. */
+/**
+ * The multi-model jobs used to be roles. They are not the same kind of thing: a
+ * role names one model, a multi-model job names a capability tier and lets the
+ * pool supply the members. Three tiers cover every job, and the mapping from job
+ * to tier is fixed rather than configurable - that is the part a human should not
+ * have to keep consistent.
+ */
+const POOLS = [
+  { key: 'strong', label: '强', hint: '错了代价高：开发重构、性能优化、评审撰文' },
+  { key: 'medium', label: '中', hint: '要推理但范围窄：缺陷修复、对抗评审' },
+  { key: 'weak', label: '弱', hint: '反复跑的活：持续优化、并行执行' },
+]
+
+/** Which pool each multi-model job draws from, and the vendor rule it carries. */
+const POOL_USE = [
+  ['方案竞选', '一条强、一条中，且两者不同厂商'],
+  ['交叉评审', '强池，且不是作者的厂商'],
+  ['并行执行', '弱池，分片之间不必不同'],
+  ['对抗评审', '中池，且不同厂商'],
+]
+
+/** Keys a profile written before this change may still carry, and where they land. */
 const LEGACY_ROLES = {
   code: 'feature-refactoring',
   judgment: 'judgment-and-prose',
   verification: 'interrogate-reviewers',
   requirements: 'judgment-and-prose',
   fanout: 'swarm-workers',
+}
+
+/** Retired multi-model roles, and the pool their stored routes move into. */
+const LEGACY_POOLS = {
+  'arena-runners': 'strong',
+  'arena-cross-judge': 'strong',
+  'swarm-workers': 'weak',
+  'interrogate-reviewers': 'medium',
 }
 
 const DEFAULTS = {
@@ -75,6 +100,7 @@ const DEFAULTS = {
   verificationBar: 'standard',
   verificationCli: '',
   extraClis: '',
+  pools: { strong: '', medium: '', weak: '' },
   efforts: {},
   reviewPanel: '',
   collaboration: 'gated',
@@ -149,6 +175,16 @@ export const Config = schema === undefined
         ),
       )
       .description('每个角色的推理等级。可选值来自模型的适配器；留空表示不指定。'),
+    pools: schema
+      .object(
+        Object.fromEntries(
+          POOLS.map((pool) => [
+            pool.key,
+            schema.string().default('').description(`${pool.label}档模型池，逗号分隔。${pool.hint}`),
+          ]),
+        ),
+      )
+      .description('多模型任务的模型池。角色只指定单个模型，需要多个模型的任务从这三档里取。'),
     extraClis: schema
       .string()
       .default('')
@@ -220,6 +256,20 @@ function normalizeConfig(config) {
       }),
     ),
     extraClis: typeof merged.extraClis === 'string' ? merged.extraClis : '',
+    pools: Object.fromEntries(
+      POOLS.map(({ key }) => {
+        const own = merged.pools?.[key]
+        const resolved = typeof own === 'string' ? own.trim() : ''
+        if (resolved !== '') return [key, resolved]
+        // a profile written while these were roles still holds real routes
+        for (const [oldKey, pool] of Object.entries(LEGACY_POOLS)) {
+          if (pool !== key) continue
+          const legacy = merged.models?.[oldKey]
+          if (typeof legacy === 'string' && legacy !== '' && legacy !== 'inherit') return [key, legacy]
+        }
+        return [key, '']
+      }),
+    ),
     reviewPanel: typeof merged.reviewPanel === 'string' ? merged.reviewPanel : '',
     collaboration: merged.collaboration === 'always' ? 'always' : 'gated',
     efforts: Object.fromEntries(
@@ -292,6 +342,15 @@ function renderSettings(settings) {
     lines.push('- Collaboration gate: single-model until `/pstack` is declared in this session. Once it is, the roles, the review panel and the verification CLI above are live. Without that declaration, work as one model and do not fan out.')
   } else {
     lines.push('- Collaboration gate: open. The roles above may be used even before `/pstack` is declared.')
+  }
+  if (settings.pools !== undefined) {
+    const described = POOLS.map(({ key, label }) => {
+      const value = String(settings.pools[key] ?? '').trim()
+      if (value === '') return `${label}池 → (empty, fall back to the session model)`
+      return `${label}池 → ${value.split(',').map((route) => `\`${route.trim()}\``).join(', ')}`
+    }).join('; ')
+    lines.push(`- Model pools: ${described}.`)
+    lines.push(`- Who draws from what: ${POOL_USE.map(([job, rule]) => `${job} takes ${rule}`).join('; ')}. Inside a pool, take the first route that resolves; an empty pool means the session model.`)
   }
   if (settings.reviewPanel !== '') {
     lines.push(`- Review panel: ${String(settings.reviewPanel).split(',').map((r) => `\`${r}\``).join(', ')}. When a requirement has to be taken apart or a plan judged, ask each of these to answer separately, then compare. Different vendors disagree usefully; the same vendor twice does not.`)
@@ -716,6 +775,27 @@ function registerConfigRoute(ctx, settings) {
       patch.cliPaths = paths
     }
 
+    if (body?.pools !== undefined) {
+      const pools = {}
+      for (const { key } of POOLS) {
+        const value = body.pools[key]
+        if (value === undefined) continue
+        if (typeof value !== 'string') {
+          send(400, { ok: false, reason: `pools.${key} must be a comma-separated string` })
+          return
+        }
+        const parts = value.split(',').map((part) => part.trim()).filter((part) => part !== '')
+        for (const part of parts) {
+          if (!allowed.has(part)) {
+            send(400, { ok: false, reason: `pools.${key}: ${part} is not one of ${[...allowed].join(', ')}` })
+            return
+          }
+        }
+        pools[key] = parts.join(',')
+      }
+      patch.pools = pools
+    }
+
     if (body?.reviewPanel !== undefined) {
       if (typeof body.reviewPanel !== 'string') {
         send(400, { ok: false, reason: 'reviewPanel must be a comma-separated string' })
@@ -795,6 +875,7 @@ function registerConfigRoute(ctx, settings) {
         ...patch,
         models: { ...(current?.models ?? {}), ...patch.models },
         efforts: { ...(current?.efforts ?? {}), ...(patch.efforts ?? {}) },
+        pools: { ...(current?.pools ?? {}), ...(patch.pools ?? {}) },
         reviewPanel: patch.reviewPanel ?? current?.reviewPanel ?? '',
         cliPaths: { ...(current?.cliPaths ?? {}), ...(patch.cliPaths ?? {}) },
       }))
