@@ -68,7 +68,7 @@ const CASES = [
   {
     name: 'unknown result',
     expect: 1,
-    reason: 'not PASS, FAIL, BLOCKED, or DEFERRED',
+    reason: 'not one of the documented result words',
     row: '2026-12-10T14:09:00+08:00\tchecker\tinvented a result\ttesting\tREADME.md:1\tlooks good to me',
   },
   {
