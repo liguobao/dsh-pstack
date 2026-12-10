@@ -14,15 +14,17 @@ ts	phase	decision	why	evidence	result
 - **phase** — the phase or workstream.
 - **decision** — what was chosen or done, one line.
 - **why** — the reason in plain words. If a principle drove it, say it plainly, not as a tag.
-- **evidence** — commit SHA, `file:line`, pull request number, or artifact path.
-- **result** — the predicate state: `tests green`, `reverted`, `INCONCLUSIVE`, `open`.
+- **evidence** — one pointer, nothing else. `commit:<sha>`, `pr:<owner>/<repo>#<n>`, `artifact:<path>`, or a repository-relative `<path>[:line]`. A sentence here is unverifiable and the checker rejects it.
+- **result** — one word from `PASS`, `FAIL`, `BLOCKED`, `DEFERRED`, optionally followed by `: <note>`. The state of the predicate, not a mood.
 
 Write a row at decision points only: a fork chosen, a unit completed with its verification result, a pivot or revert with its trigger, a blocker surfaced, a gate fixed. For a loop, one row per iteration.
 
 ## Rules
 
 - Append only. A wrong call gets a new row that supersedes it. Never edit or delete history.
-- A row that claims a check must name where the output lives.
+- A row that claims a check must name where the output lives, as a pointer that still resolves.
+- The log is checked, not trusted: `node scripts/check-decisions.mjs`. It enforces the header, six single-line cells, an ISO8601 instant with an offset, the pointer grammar, that the pointer resolves, and the result vocabulary. Run it before handing work back.
+- Rows written before the frozen baseline in `.decisions-baseline` keep their original wording. Every later row gets the full audit. Do not rewrite an old row to satisfy a new rule; the baseline protects those bytes and the checker fails when they move.
 - Prefer evidence produced by a committed script over a hand-made one-off.
 - Keep it at `decisions.tsv` in the work directory, or `.audit/<task-slug>.tsv` when several efforts share a directory. Leave it out of git unless a reviewer needs the trail to trust the result.
 
