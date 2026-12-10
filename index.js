@@ -46,7 +46,7 @@ const ROLES = [
 ]
 
 const DEFAULTS = {
-  aliases: 'pstack-mode,poteto-mode',
+  aliases: '',
   autoInvoke: false,
   decisionLog: 'decisions.tsv',
   verificationBar: 'standard',
@@ -102,7 +102,7 @@ export const Config = schema === undefined
     aliases: schema
       .string()
       .default(DEFAULTS.aliases)
-      .description('备用指令名，逗号分隔，与 /pstack 等价。默认 pstack-mode,poteto-mode。留空则只保留 /pstack。'),
+      .description('备用指令名，逗号分隔，与 /pstack 等价。默认留空：只保留 /pstack。'),
     autoInvoke: schema
       .boolean()
       .default(DEFAULTS.autoInvoke)
@@ -228,7 +228,6 @@ function renderSettings(settings) {
     lines.push('- Verification bar: standard. State what you ran and what it showed.')
   }
   lines.push('- Auto-invoke: ' + (settings.autoInvoke ? 'on. This mode may be selected without the human typing it.' : 'off. The human starts it by name.'))
-  lines.push('- Model setup: none required. Delegate models inherit; run `/setup-pstack` only to pin a role to a specific slug.')
   if (settings.models !== undefined) {
     const chosen = ROLES.map(([role, label]) => {
       const model = settings.models[role] ?? 'inherit'

@@ -47,7 +47,7 @@ The plugin page carries four fields, and each one changes what the provider serv
 
 | Setting | Default | Effect |
 |---|---|---|
-| Aliases | `pstack-mode,poteto-mode` | Comma-separated extra command names. Empty it to keep only `/pstack`. |
+| Aliases | (empty) | Comma-separated extra command names. Empty it to keep only `/pstack`. |
 | Auto-invoke | off | Lets the model select the mode without the human typing it. On, the mode description enters the model catalog every turn. |
 | Decision log | `decisions.tsv` | The path long and unattended runs write their decision rows to. |
 | Verification bar | standard | `strict` requires pasted command output before any completion claim; a claim without output is reported as NOT VERIFIED. |

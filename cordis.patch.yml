@@ -15,7 +15,6 @@
         - skills
         - webServer
       config:
-        aliases: pstack-mode,poteto-mode
         autoInvoke: false
         decisionLog: decisions.tsv
         verificationBar: standard

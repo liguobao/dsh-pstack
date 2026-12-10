@@ -32,7 +32,7 @@ plugin_manager install_bundle target=/本仓库/路径
 | **土豆姐模式**（preset `poteto`） | 从随附的 `cordis`（创造模式）预设完整克隆，再把 pstack 的纪律追加到 persona | 常开。在 agent 选择器里选中它，第一句话开始纪律就在 |
 | **`/pstack`**（skill `pstack`） | 模式正文：不可协商项、技能路由、playbooks、自主性规则 | 已经跑在别的预设下面的会话 |
 
-命令面还认 `/pstack-mode` 和 `/poteto-mode`，改 `Aliases` 可以改这两个别名。
+命令面只认 `/pstack`。想要别名，在 `Aliases` 里自己加。
 
 ## 设置
 
@@ -74,7 +74,7 @@ plugin_manager install_bundle target=/本仓库/路径
 
 ### Provider 字段
 
-- **Aliases** — 逗号分隔的额外命令名，默认 `pstack-mode,poteto-mode`。
+- **Aliases** — 逗号分隔的额外命令名，默认留空。
 - **Auto-invoke** — 允许模型自己选中该模式，不必人来打。默认关：开了每轮多一行目录开销。
 - **Decision log** — 长任务和无人值守运行写决策行的地方，默认 `decisions.tsv`。
 - **Verification bar** — `standard` 或 `strict`。`strict` 拒绝任何没有粘贴命令输出的完成声明。

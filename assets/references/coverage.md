@@ -74,7 +74,6 @@ What this bundle contains, and how faithfully each file behaves on DeepSeek Harn
 | [`recall/SKILL.md`](../skills/recall/SKILL.md) | substitute | Chat history and the shared record come from DSH sessions, not `agent-transcripts`. |
 | [`reflect/SKILL.md`](../skills/reflect/SKILL.md) | substitute | The skill-edit destination is the user or project skill root, not `~/.cursor/skills`. |
 | [`reframe/SKILL.md`](../skills/reframe/SKILL.md) | as-is | No Cursor-specific instruction. |
-| [`setup-pstack/SKILL.md`](../skills/setup-pstack/SKILL.md) | substitute | Model choices are written as a rule this bundle reads, not `~/.cursor/rules/pstack-models.mdc`. |
 | [`sharpen/SKILL.md`](../skills/sharpen/SKILL.md) | as-is | No Cursor-specific instruction. |
 | [`show-me-your-work/SKILL.md`](../skills/show-me-your-work/SKILL.md) | substitute | The transcript audit reads the DSH session store. Columns, the append-only rule, and the cross-vendor review are unchanged. |
 | [`statechart/SKILL.md`](../skills/statechart/SKILL.md) | as-is | Drives TLA+ TLC and Lean 4 through `bash`. The checker scripts ship under `skills/statechart/scripts/`. |
@@ -175,7 +174,7 @@ What this bundle contains, and how faithfully each file behaves on DeepSeek Harn
 
 - as-is: 94
 - rewritten: 14
-- substitute: 15
+- substitute: 14
 - preserved (not wired): 11
 
-60 skills are registered from this tree (1 model-invocable).
+59 skills are registered from this tree (0 model-invocable).

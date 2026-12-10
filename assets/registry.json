@@ -1,7 +1,7 @@
 {
   "version": 2,
   "generatedBy": "scripts/build-registry.mjs",
-  "count": 60,
+  "count": 59,
   "entries": [
     {
       "name": "pstack",
@@ -226,15 +226,6 @@
       "body": "skills/reframe/SKILL.md",
       "resourceBase": "skills/reframe/",
       "modelInvocable": false,
-      "userInvocable": true
-    },
-    {
-      "name": "setup-pstack",
-      "description": "Configure which models pstack uses per role and at what reasoning budget. Detects your available models and writes a models file that overrides the skill defaults. Use for /setup-pstack, \"configure pstack models\", \"pstack budget\", or changing pstack's model choices.",
-      "group": "skill",
-      "body": "skills/setup-pstack/SKILL.md",
-      "resourceBase": "skills/setup-pstack/",
-      "modelInvocable": true,
       "userInvocable": true
     },
     {

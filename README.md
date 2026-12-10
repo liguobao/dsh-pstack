@@ -32,7 +32,7 @@ A linked package does not hot-reload: after editing, `remove_bundle` then `insta
 | **土豆姐模式** (preset `poteto`) | A full agent preset cloned from the shipped `cordis` preset, with the pstack discipline appended to its persona | Always-on. Pick it in the agent selector and the discipline is present from the first turn |
 | **`/pstack`** (skill `pstack`) | The mode as a skill body: non-negotiables, skill routing, playbooks, autonomy rules | Sessions already running under another preset |
 
-The command surface also answers `/pstack-mode` and `/poteto-mode`; `Aliases` changes that.
+The command surface answers only `/pstack`. `Aliases` adds names if you want them.
 
 ## Settings
 
@@ -74,7 +74,7 @@ An add-a-row list of models and CLIs. When a requirement has to be taken apart o
 
 ### Provider fields
 
-- **Aliases** — comma-separated extra command names. Default `pstack-mode,poteto-mode`.
+- **Aliases** — comma-separated extra command names. Empty by default.
 - **Auto-invoke** — let the model select the mode without a human typing it. Off by default: on costs one catalog line per turn.
 - **Decision log** — where long unattended runs write decision rows. Default `decisions.tsv`.
 - **Verification bar** — `standard` or `strict`. Strict refuses a completion claim that arrives without pasted command output.

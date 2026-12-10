@@ -422,35 +422,53 @@ window.__ModuleLoader__.load({
 
     const AVATAR = '/dsh-pstack/avatar.png'
 
+    /** The preset id this bundle ships; the mode selector shows it as 土豆姐模式. */
+    const PRESET = 'poteto'
+
     /**
-     * A waiting chip that rides below the composer while a turn is running.
-     *
-     * The shell's own status dot is chrome this plugin cannot seat into, so the
-     * avatar appears beside it rather than replacing it: additive, 16px, the same
-     * size family as the composer controls.
+     * Reads the current session's agent preset, tolerating the shapes the client
+     * snapshot may use. Anything unknown reads as empty, so the mark never
+     * appears on a session this plugin cannot identify.
      */
-    function WaitingChip(props) {
-      const status = typeof props?.useSessionStatus === 'function' ? props.useSessionStatus(props.sessionId) : undefined
-      const phase = typeof status === 'string' ? status : status?.status ?? status?.phase ?? status?.state
-      const busy = ['running', 'waiting', 'streaming', 'thinking'].includes(phase)
-      if (!busy) return null
+    function readPreset(props) {
+      try {
+        const snapshot = typeof props?.useSession === 'function' ? props.useSession((value) => value) : undefined
+        const candidate = snapshot?.agentPreset ?? snapshot?.preset ?? snapshot?.agentPresetId ??
+          snapshot?.meta?.agentPreset ?? snapshot?.session?.agentPreset
+        const id = typeof candidate === 'string' ? candidate : candidate?.id
+        return typeof id === 'string' ? id : ''
+      } catch {
+        return ''
+      }
+    }
+
+    /**
+     * 土豆姐 beside the composer, only in a 土豆姐模式 session.
+     *
+     * This is a mode marker, not a spinner: it says which of the two behaviours
+     * this conversation runs under, and disappears without a word when the
+     * session is an ordinary single-model one.
+     */
+    function ModeMark(props) {
+      if (readPreset(props) !== PRESET) return null
       return h('div', {
+        title: '土豆姐模式：多模型协作已启用',
         style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
       },
       h('img', {
         src: AVATAR,
-        alt: '土豆姐',
-        style: { width: 16, height: 16, borderRadius: 8, objectFit: 'cover', display: 'block' },
+        alt: '土豆姐模式',
+        style: { width: 18, height: 18, borderRadius: 9, objectFit: 'cover', display: 'block' },
       }),
-      '土豆姐在等模型')
+      '土豆姐模式')
     }
 
     return {
       inject: ['slots'],
       apply(ctx) {
         const shared = { locale: 'pstack' }
-        ctx.slots.inject('conversation.composer.dock', () =>
-          ctx.slots.register({ name: 'conversation.composer.dock', id: 'dsh-pstack-waiting', order: 90, ...shared, inject: () => ({}) }, WaitingChip))
+        ctx.slots.inject('conversation.input.left', () =>
+          ctx.slots.register({ name: 'conversation.input.left', id: 'dsh-pstack-mode-mark', order: 5, ...shared }, ModeMark))
         ctx.slots.inject('plugins.row.config', () =>
           ctx.slots.register({ name: 'plugins.row.config', key: 'dsh-pstack#skill-pstack', ...shared, inject: () => ({}) }, SettingsCard))
         ctx.slots.inject('plugins.bundle.config', () =>
