@@ -1,0 +1,306 @@
+{
+  "version": 2,
+  "note": "Frozen inventory of everything this bundle registers. A name leaves only through a recorded retirement.",
+  "skills": [
+    {
+      "name": "architect",
+      "group": "skill",
+      "body": "skills/architect/SKILL.md"
+    },
+    {
+      "name": "arena",
+      "group": "skill",
+      "body": "skills/arena/SKILL.md"
+    },
+    {
+      "name": "automate-me",
+      "group": "skill",
+      "body": "skills/automate-me/SKILL.md"
+    },
+    {
+      "name": "benchmark-checklist",
+      "group": "skill",
+      "body": "skills/benchmark-checklist/SKILL.md"
+    },
+    {
+      "name": "blast-radius",
+      "group": "skill",
+      "body": "skills/blast-radius/SKILL.md"
+    },
+    {
+      "name": "bro",
+      "group": "skill",
+      "body": "skills/bro/SKILL.md"
+    },
+    {
+      "name": "correct",
+      "group": "skill",
+      "body": "skills/correct/SKILL.md"
+    },
+    {
+      "name": "create-formal-verification-skill",
+      "group": "skill",
+      "body": "skills/create-formal-verification-skill/SKILL.md"
+    },
+    {
+      "name": "create-verification-skill",
+      "group": "skill",
+      "body": "skills/create-verification-skill/SKILL.md"
+    },
+    {
+      "name": "figure-it-out",
+      "group": "skill",
+      "body": "skills/figure-it-out/SKILL.md"
+    },
+    {
+      "name": "how",
+      "group": "skill",
+      "body": "skills/how/SKILL.md"
+    },
+    {
+      "name": "in-your-own-words",
+      "group": "skill",
+      "body": "skills/in-your-own-words/SKILL.md"
+    },
+    {
+      "name": "interrogate",
+      "group": "skill",
+      "body": "skills/interrogate/SKILL.md"
+    },
+    {
+      "name": "ketchup",
+      "group": "skill",
+      "body": "skills/ketchup/SKILL.md"
+    },
+    {
+      "name": "ketchup-video",
+      "group": "skill",
+      "body": "skills/ketchup-video/SKILL.md"
+    },
+    {
+      "name": "maintain-formal-verification-skill",
+      "group": "skill",
+      "body": "skills/maintain-formal-verification-skill/SKILL.md"
+    },
+    {
+      "name": "maintain-verification-skill",
+      "group": "skill",
+      "body": "skills/maintain-verification-skill/SKILL.md"
+    },
+    {
+      "name": "make-bot-ui",
+      "group": "skill",
+      "body": "skills/make-bot-ui/SKILL.md"
+    },
+    {
+      "name": "no-comments",
+      "group": "skill",
+      "body": "skills/no-comments/SKILL.md"
+    },
+    {
+      "name": "no-prose",
+      "group": "skill",
+      "body": "skills/no-prose/SKILL.md"
+    },
+    {
+      "name": "poteto-help",
+      "group": "skill",
+      "body": "skills/poteto-help/SKILL.md"
+    },
+    {
+      "name": "principle-attack-the-premise",
+      "group": "principle",
+      "body": "references/principles/attack-the-premise.md"
+    },
+    {
+      "name": "principle-boundary-discipline",
+      "group": "principle",
+      "body": "references/principles/boundary-discipline.md"
+    },
+    {
+      "name": "principle-build-the-lever",
+      "group": "principle",
+      "body": "references/principles/build-the-lever.md"
+    },
+    {
+      "name": "principle-encode-lessons-in-structure",
+      "group": "principle",
+      "body": "references/principles/encode-lessons-in-structure.md"
+    },
+    {
+      "name": "principle-exhaust-the-design-space",
+      "group": "principle",
+      "body": "references/principles/exhaust-the-design-space.md"
+    },
+    {
+      "name": "principle-experience-first",
+      "group": "principle",
+      "body": "references/principles/experience-first.md"
+    },
+    {
+      "name": "principle-explain-the-number",
+      "group": "principle",
+      "body": "references/principles/explain-the-number.md"
+    },
+    {
+      "name": "principle-fix-root-causes",
+      "group": "principle",
+      "body": "references/principles/fix-root-causes.md"
+    },
+    {
+      "name": "principle-foundational-thinking",
+      "group": "principle",
+      "body": "references/principles/foundational-thinking.md"
+    },
+    {
+      "name": "principle-guard-the-context-window",
+      "group": "principle",
+      "body": "references/principles/guard-the-context-window.md"
+    },
+    {
+      "name": "principle-laziness-protocol",
+      "group": "principle",
+      "body": "references/principles/laziness-protocol.md"
+    },
+    {
+      "name": "principle-make-operations-idempotent",
+      "group": "principle",
+      "body": "references/principles/make-operations-idempotent.md"
+    },
+    {
+      "name": "principle-migrate-callers-then-delete-legacy-apis",
+      "group": "principle",
+      "body": "references/principles/migrate-callers-then-delete-legacy-apis.md"
+    },
+    {
+      "name": "principle-minimize-reader-load",
+      "group": "principle",
+      "body": "references/principles/minimize-reader-load.md"
+    },
+    {
+      "name": "principle-model-the-domain",
+      "group": "principle",
+      "body": "references/principles/model-the-domain.md"
+    },
+    {
+      "name": "principle-never-block-on-the-human",
+      "group": "principle",
+      "body": "references/principles/never-block-on-the-human.md"
+    },
+    {
+      "name": "principle-outcome-oriented-execution",
+      "group": "principle",
+      "body": "references/principles/outcome-oriented-execution.md"
+    },
+    {
+      "name": "principle-prove-it-works",
+      "group": "principle",
+      "body": "references/principles/prove-it-works.md"
+    },
+    {
+      "name": "principle-redesign-from-first-principles",
+      "group": "principle",
+      "body": "references/principles/redesign-from-first-principles.md"
+    },
+    {
+      "name": "principle-separate-before-serializing-shared-state",
+      "group": "principle",
+      "body": "references/principles/separate-before-serializing-shared-state.md"
+    },
+    {
+      "name": "principle-sequence-verifiable-units",
+      "group": "principle",
+      "body": "references/principles/sequence-verifiable-units.md"
+    },
+    {
+      "name": "principle-subtract-before-you-add",
+      "group": "principle",
+      "body": "references/principles/subtract-before-you-add.md"
+    },
+    {
+      "name": "principle-test-behavior-not-implementation",
+      "group": "principle",
+      "body": "references/principles/test-behavior-not-implementation.md"
+    },
+    {
+      "name": "principle-type-system-discipline",
+      "group": "principle",
+      "body": "references/principles/type-system-discipline.md"
+    },
+    {
+      "name": "pstack",
+      "group": "router",
+      "body": "SKILL.md"
+    },
+    {
+      "name": "recall",
+      "group": "skill",
+      "body": "skills/recall/SKILL.md"
+    },
+    {
+      "name": "reflect",
+      "group": "skill",
+      "body": "skills/reflect/SKILL.md"
+    },
+    {
+      "name": "reframe",
+      "group": "skill",
+      "body": "skills/reframe/SKILL.md"
+    },
+    {
+      "name": "setup-pstack",
+      "group": "skill",
+      "body": "skills/setup-pstack/SKILL.md"
+    },
+    {
+      "name": "sharpen",
+      "group": "skill",
+      "body": "skills/sharpen/SKILL.md"
+    },
+    {
+      "name": "show-me-your-work",
+      "group": "skill",
+      "body": "skills/show-me-your-work/SKILL.md"
+    },
+    {
+      "name": "statechart",
+      "group": "skill",
+      "body": "skills/statechart/SKILL.md"
+    },
+    {
+      "name": "swarm",
+      "group": "skill",
+      "body": "skills/swarm/SKILL.md"
+    },
+    {
+      "name": "tdd",
+      "group": "skill",
+      "body": "skills/tdd/SKILL.md"
+    },
+    {
+      "name": "teach",
+      "group": "skill",
+      "body": "skills/teach/SKILL.md"
+    },
+    {
+      "name": "technical-writing",
+      "group": "skill",
+      "body": "skills/technical-writing/SKILL.md"
+    },
+    {
+      "name": "typescript-best-practices",
+      "group": "skill",
+      "body": "skills/typescript-best-practices/SKILL.md"
+    },
+    {
+      "name": "unslop",
+      "group": "skill",
+      "body": "skills/unslop/SKILL.md"
+    },
+    {
+      "name": "why",
+      "group": "skill",
+      "body": "skills/why/SKILL.md"
+    }
+  ]
+}

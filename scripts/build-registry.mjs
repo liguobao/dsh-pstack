@@ -90,9 +90,6 @@ if (existsSync(retirementsPath)) {
   const parsed = JSON.parse(await readFile(retirementsPath, 'utf8'))
   for (const entry of parsed.retired ?? []) {
     if (typeof entry.skill === 'string') retired.add(entry.skill)
-    if (entry.gate !== 'R3') {
-      throw new Error(`${entry.skill}: gate ${entry.gate} deleted the body, so assets/skills/${entry.skill} must be gone`)
-    }
   }
 }
 
@@ -111,6 +108,12 @@ const principleNames = (await readdir(join(ASSETS, 'references/principles')))
   .sort()
 for (const name of principleNames) {
   entries.push(await entryFromSkill(`references/principles/${name}.md`, 'principle'))
+}
+
+for (const entry of entries) {
+  if (retired.has(entry.name)) {
+    throw new Error(`${entry.name}: retired in assets/retirements.json but still built from ${entry.body}`)
+  }
 }
 
 const seen = new Set()

@@ -40,17 +40,40 @@ What makes it checkable, since this host keeps no per-skill invocation log:
 
 Fold the body into a skill or playbook that already carries the obligation, then delete the standalone entry. The obligation survives; the second copy does not. Use this when a body is duplicate rather than wrong, and when an ablation would be more ceremony than the question deserves.
 
+## What an entry carries
+
+One object in `assets/retirements.json`, plus an obligation register at `docs/retirement/<skill>.json`:
+
+```json
+{
+  "skill": "no-comments",
+  "gate": "R1",
+  "scope": "partial",
+  "approver": "someone other than the author where possible",
+  "obligations": [
+    { "claim": "no commented-out code survives a diff", "disposition": "replaced:scripts/check-assets.mjs" },
+    { "claim": "a suppression must name a faulty rule", "disposition": "retained" }
+  ]
+}
+```
+
+A disposition is one of `replaced:<check path>`, `retained`, `ablated` (R2 only), or `moved:<skill>`. Every obligation the skill ever carried gets one. `scope` is `partial` when the body survives with fewer obligations, `full` when it does not.
+
 ## Enforcement
 
-`assets/retirements.json` holds the entries. `scripts/check-retirement.mjs` enforces, for every entry:
+`scripts/check-retirement.mjs` refuses an entry that:
 
-1. the gate is `R1`, `R2`, `R3`, or `R4`;
-2. `R1` names obligations whose check exists and appears in the `check` script;
-3. `R2` names a results artifact that exists and records the pinned versions;
-4. `R4` names a live skill that carries the obligation;
-5. `R3` keeps the body on disk and marks status `unrouted`;
-6. the skill name resolves nowhere in `registry.json`, and `scripts/build-registry.mjs` refuses to register a retired name — so a later build cannot resurrect it;
-7. `decisions.tsv` has a `retire(<skill>): <gate>` row whose evidence points at the same artifact.
+1. names a gate other than `R1`, `R2`, `R3`, or `R4`, or no approver;
+2. leaves an obligation without a disposition, or cites a check that does not exist or is not wired into the `check` script;
+3. claims `scope: "full"` while the body still exists, or `scope: "partial"` while the body is gone;
+4. still has the skill registered when the entry removes it, or dropped the registration while keeping the skill live;
+5. claims R2 with a placeholder pin, a rerun command that is not `node scripts/…`, or a results artifact that does not exist;
+6. claims R3 without `status: "unrouted"`, `usage: "UNKNOWN"`, and a capability artifact;
+7. claims R4 without every obligation moved to a live skill;
+8. leaves a route: the root `SKILL.md`, a playbook, or another skill still links to `skills/<name>`. Upstream guides and the generated coverage index are exempt, because they record history rather than route work;
+9. has no `retire(<skill>): <gate>` row in `decisions.tsv`, has one that does not end in `PASS`, or one whose evidence does not name the register.
+
+Two structural guards sit outside the entry. `assets/skills.manifest.json` is the frozen inventory: a name that leaves the tree or the registry without an entry is a silent deletion and fails. `scripts/build-registry.mjs` refuses to build a retired name, so a later build cannot resurrect it.
 
 ## What never qualifies
 
