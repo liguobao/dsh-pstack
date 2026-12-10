@@ -78,7 +78,6 @@ window.__ModuleLoader__.load({
       provider: { gridColumn: '4 / span 3' },
       model: { gridColumn: '7 / span 4' },
       effort: { gridColumn: '11 / span 2' },
-      filter: { gridColumn: '4 / span 4' },
       cliName: { gridColumn: '1 / span 3', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 },
       cliPath: { gridColumn: '4 / span 7' },
       cliAction: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end' },
@@ -194,12 +193,39 @@ window.__ModuleLoader__.load({
       return cut === -1 ? ['', route] : [route.slice(0, cut), route.slice(cut + 1)]
     }
 
+    /**
+     * A first guess at a division of labour, from the model names this host
+     * advertises. Names are a weak signal, so the rule is deliberately crude:
+     * fast-sounding slugs to the roles that run many times, the strong-sounding
+     * ones where a mistake is expensive, and two different vendors for the
+     * comparison roles. It only fills the form; saving is still the human's move.
+     */
+    function suggestRoles(catalogue, clis) {
+      const routes = catalogue.flatMap((entry) => entry.models.map((model) => `${entry.provider}/${model}`))
+      if (routes.length === 0) return {}
+      const fast = routes.find((route) => /flash|mini|nano|air|turbo|fast|lite/i.test(route)) ?? routes[0]
+      const strong = routes.find((route) => /pro|max|opus|sol|ultra|thinking/i.test(route)) ?? routes[routes.length - 1]
+      const second = routes.find((route) => strong.split('/')[0] !== route.split('/')[0]) ?? fast
+      const cli = clis[0] === undefined ? '' : `cli:${clis[0].id}`
+      const runners = [strong, second].filter((route, index, all) => all.indexOf(route) === index)
+      return {
+        'feature-refactoring': strong,
+        'bug-fix': fast,
+        'perf-issue': strong,
+        hillclimb: fast,
+        'judgment-and-prose': strong,
+        'arena-runners': runners.join(','),
+        'arena-cross-judge': second,
+        'swarm-workers': fast,
+        'interrogate-reviewers': cli === '' ? second : cli,
+      }
+    }
+
     function SettingsCard(props) {
       const view = props?.view === 'summary' ? 'summary' : 'page'
       const [state, setState] = React.useState({ status: 'loading' })
       const [draft, setDraft] = React.useState({ models: {}, efforts: {}, cliPaths: {}, verificationCli: '', extraClis: '', reviewPanel: '', collaboration: 'gated' })
       const [effortCache, setEffortCache] = React.useState({})
-      const [filter, setFilter] = React.useState('')
       const [save, setSave] = React.useState('idle')
       const [adding, setAdding] = React.useState({ id: '', path: '' })
       const [panelPick, setPanelPick] = React.useState({ provider: '', model: '' })
@@ -265,13 +291,12 @@ window.__ModuleLoader__.load({
       const providers = catalogue.length > 0
         ? catalogue.map((entry) => entry.provider).sort()
         : [...new Set((state.routes ?? []).map((route) => split(route)[0]))].sort()
-      const needle = filter.trim().toLowerCase()
       const modelsOf = (provider) => {
         const hit = catalogue.find((entry) => entry.provider === provider)
         const models = hit === undefined
           ? (state.routes ?? []).filter((route) => split(route)[0] === provider).map((route) => split(route)[1])
           : hit.models
-        return models.filter((model) => needle === '' || model.toLowerCase().includes(needle))
+        return models
       }
 
       const effortsFor = (route) => {
@@ -448,17 +473,19 @@ window.__ModuleLoader__.load({
         h('div', { style: S.intro }, '每个步骤用哪个模型、哪个推理等级。值来自这台机器上能真正调用的 provider；保存后写进插件配置，并出现在 /pstack 的正文里。'),
 
         h('div', { style: S.divider }),
-        h('div', { style: S.sectionTitle }, '角色'),
+        h('div', { style: { ...S.sectionTitle, gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
+          h('span', null, '角色'),
+          h('button', {
+            type: 'button',
+            style: { ...S.ghost, height: 26, padding: '0 10px', fontSize: 12, textTransform: 'none', letterSpacing: 0 },
+            title: '按模型名推断一次分工，填进表单但不保存',
+            onClick: () => setDraft({ ...draft, models: { ...draft.models, ...suggestRoles(catalogue, visibleClis) } }),
+          }, '推荐'),
+        ),
         discoveryErrors.length === 0
           ? null
           : h('div', { style: { gridColumn: '1 / -1', color: 'var(--dsw-alias-state-error-primary)', fontSize: 12 } },
             `发现失败：${discoveryErrors.map((e) => `${e.provider}（${e.message}）`).join('；')}`),
-        h('input', {
-          style: { ...S.field, ...S.filter },
-          placeholder: '筛选模型，例如 gpt-5 或 mimo',
-          value: filter,
-          onChange: (event) => setFilter(event.target.value),
-        }),
         h('div', { style: { gridColumn: '1 / span 3' } }),
         ...roleRows.flat(),
         ...ROLES.filter((role) => role.shape === 'list').flatMap(listRow),

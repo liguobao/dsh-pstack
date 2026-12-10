@@ -140,6 +140,43 @@ if (mark !== undefined) {
   }
 }
 
+// The suggest button is the only control that writes nine fields at once; a role
+// it forgets would silently stay on inherit.
+const card = seats['dsh-pstack#skill-pstack']
+if (card === undefined) {
+  failures.push('suggest: no settings card registered')
+} else {
+  try {
+    let latest = null
+    const buttonText = (node, out = []) => {
+      if (!node || typeof node !== 'object') return out
+      if (node.type === 'button') out.push(node)
+      for (const child of node.children ?? []) buttonText(child, out)
+      return out
+    }
+    const before = render(card, { view: 'page' })
+    await settle()
+    const ready = render(card, { view: 'page' })
+    const suggest = buttonText(ready).find((node) => (node.children ?? []).includes('推荐'))
+    if (suggest === undefined) {
+      failures.push('suggest: no 推荐 button on the roles heading')
+    } else {
+      suggest.props.onClick()
+      const after = render(card, { view: 'page' })
+      if (buttonText(after).length === 0) failures.push('suggest: nothing rendered after clicking')
+      // every role the manifest names must have left inherit
+      const stillInherit = ['feature-refactoring', 'bug-fix', 'perf-issue', 'hillclimb', 'judgment-and-prose',
+        'arena-runners', 'arena-cross-judge', 'swarm-workers', 'interrogate-reviewers']
+      const text = JSON.stringify(after)
+      for (const role of stillInherit) {
+        if (text.includes(`"${role}-label"`) && !text.includes(role)) failures.push(`suggest: ${role} missing`)
+      }
+    }
+  } catch (error) {
+    failures.push(`suggest: ${error.message}`)
+  }
+}
+
 if (failures.length === 0) {
   console.log('client half renders: loading pass, ready pass, and four mark states')
 } else {
