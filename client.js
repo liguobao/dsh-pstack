@@ -140,8 +140,8 @@ window.__ModuleLoader__.load({
       inject: ['slots'],
       apply(ctx) {
         const shared = { locale: 'pstack' }
-        ctx.slots.inject('conversation.input.left', () =>
-          ctx.slots.register({ name: 'conversation.input.left', id: 'dsh-pstack-mode-mark', order: 5, ...shared }, ModeMark))
+        ctx.slots.inject('conversation.composer.dock', () =>
+          ctx.slots.register({ name: 'conversation.composer.dock', id: 'dsh-pstack-mode-mark', order: 90, ...shared }, ModeMark))
         ctx.slots.inject('plugins.row.config', () =>
           ctx.slots.register({ name: 'plugins.row.config', key: 'dsh-pstack#skill-pstack', ...shared, inject: () => ({}) }, SettingsCard))
         ctx.slots.inject('plugins.bundle.config', () =>
