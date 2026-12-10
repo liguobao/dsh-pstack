@@ -9,6 +9,9 @@ dsh-pstack is a port of pstack.
 What was taken verbatim: the twenty-four principle texts under
 `assets/references/principles/`, with frontmatter retained.
 
+What was adapted from upstream with minimal edits: `assets/worker.md`, which
+keeps upstream's standing orders and adds the DSH tool names.
+
 What was rewritten for DeepSeek Harness: the routing skill (`assets/SKILL.md`),
 every playbook under `assets/playbooks/`, the principle index, the model-role
 policy, and the decision-log reference. Playbooks that depended on Cursor-only

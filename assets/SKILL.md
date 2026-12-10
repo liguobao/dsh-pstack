@@ -14,6 +14,7 @@ Everything else lives in the asset directory this skill reports as its resource 
 
 | What | Path |
 |---|---|
+| Worker rules (every subagent reads this first) | `<resourceBase>/worker.md` |
 | Playbooks (22) | `<resourceBase>/playbooks/<title>.md` |
 | Skills (35) | `<resourceBase>/skills/<name>/SKILL.md` |
 | Principle index | `<resourceBase>/references/principles.md` |
@@ -124,7 +125,7 @@ Delegate the work, own the result. You review every diff and write the summary.
 - **`subagent_fork`** only when the child needs this conversation's context.
 - **`workflow`** when fan-out is wider than about three slices, or when you need schema-validated results from many workers.
 - **Fresh subagents by default.** A retry, a fix round, or the next queue item goes to a new subagent carrying the original brief, the later directives, and the prior report. Resume only when the work needs state that is expensive to move.
-- Every brief opens with: read `<resourceBase>/SKILL.md` before anything else, then the goal.
+- Every brief opens with: `Read <resourceBase>/worker.md before anything else.`, then the goal. Worker rules are standing orders, so a kickoff never restates them.
 - Workers report `PASS`, `ISSUES`, or `BLOCKED` with evidence. A worker that can prove a defect lists every defect it can prove, not the first.
 - Set `model` and `reasoning_effort` only for slugs you confirmed with `list_subagent_models`. Omitted values inherit, which is right for most work.
 

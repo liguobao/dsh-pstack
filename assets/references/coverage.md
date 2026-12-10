@@ -7,6 +7,13 @@ What this bundle contains, and how faithfully each file behaves on DeepSeek Harn
 - **substitute** — the Cursor capability has no equivalent here; the file names the DSH path that replaces it.
 - **preserved** — shipped as reference material, not reachable from any instruction surface.
 
+## Root
+
+| File | Status | Note |
+|---|---|---|
+| [`SKILL.md`](../SKILL.md) | rewritten | The mode body: non-negotiables, skill routing, playbook routing, autonomy, reply rules. |
+| [`worker.md`](../worker.md) | rewritten | Standing orders every subagent reads first, ported from upstream. |
+
 ## Playbooks
 
 | File | Status | Note |
@@ -166,7 +173,7 @@ What this bundle contains, and how faithfully each file behaves on DeepSeek Harn
 ## Totals
 
 - as-is: 93
-- rewritten: 12
+- rewritten: 14
 - substitute: 15
 - preserved (not wired): 11
 

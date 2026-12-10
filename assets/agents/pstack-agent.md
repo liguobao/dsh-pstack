@@ -10,7 +10,7 @@ A subagent does not inherit this conversation. It sees only its prompt, so the b
 Open every brief with these two lines, then the task:
 
 ```
-Read <resourceBase>/SKILL.md before anything else, then read the playbook this task runs under.
+Read <resourceBase>/worker.md before anything else, then the playbook this task runs under.
 Goal: <one sentence, in the user's terms>.
 ```
 

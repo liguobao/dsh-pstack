@@ -119,6 +119,12 @@ const NOTES = {
   ],
 }
 
+/** Files at the asset root, outside any group directory. */
+const ROOT_FILES = [
+  ['SKILL.md', 'rewritten', 'The mode body: non-negotiables, skill routing, playbook routing, autonomy, reply rules.'],
+  ['worker.md', 'rewritten', 'Standing orders every subagent reads first, ported from upstream.'],
+]
+
 const GROUPS = [
   ['playbooks', 'Playbooks'],
   ['skills', 'Skills'],
@@ -153,6 +159,16 @@ lines.push('- **as-is** — no Cursor-specific primitive, ported unchanged.')
 lines.push('- **rewritten** — instructions translated to DSH primitives by hand.')
 lines.push('- **substitute** — the Cursor capability has no equivalent here; the file names the DSH path that replaces it.')
 lines.push('- **preserved** — shipped as reference material, not reachable from any instruction surface.')
+lines.push('')
+
+lines.push('## Root')
+lines.push('')
+lines.push('| File | Status | Note |')
+lines.push('|---|---|---|')
+for (const [file, status, note] of ROOT_FILES) {
+  counts[status] += 1
+  lines.push(`| [\`${file}\`](../${file}) | ${status} | ${note} |`)
+}
 lines.push('')
 
 for (const [dir, title] of GROUPS) {
