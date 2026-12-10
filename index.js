@@ -34,6 +34,9 @@ const MODE_SKILL = 'pstack'
 /** What this machine reports: model routes, credential names, and where that came from. */
 const DETECTED = detectModels()
 
+/** Set when the browser half last announced itself; proves it loaded and applied. */
+let CLIENT_ALIVE = null
+
 /** Local coding-agent CLIs DSH is configured to drive over ACP. */
 const LOCAL_CLIS = detectLocalClis()
 
@@ -412,6 +415,12 @@ function registerConfigRoute(ctx, settings) {
       res.end(payload)
     }
 
+    if (url.pathname === `${ROUTE}/client-alive`) {
+      CLIENT_ALIVE = new Date().toISOString()
+      send(200, { ok: true })
+      return
+    }
+
     if (url.pathname === `${ROUTE}/avatar.webp` || url.pathname === `${ROUTE}/avatar.png`) {
       try {
         const bytes = await readFile(new URL('./assets/avatar/potato-sister.webp', import.meta.url))
@@ -484,6 +493,7 @@ function registerConfigRoute(ctx, settings) {
         routes: await liveRoutes(ctx),
         keys: DETECTED.keys,
         acp: mergedClis(settings),
+        clientAlive: CLIENT_ALIVE,
         config: settings,
       })
       return

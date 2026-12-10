@@ -140,8 +140,19 @@ window.__ModuleLoader__.load({
       inject: ['slots'],
       apply(ctx) {
         const shared = { locale: 'pstack' }
-        ctx.slots.inject('conversation.composer.dock', () =>
-          ctx.slots.register({ name: 'conversation.composer.dock', id: 'dsh-pstack-mode-mark', order: 90, ...shared }, ModeMark))
+        // Announce that this half actually ran, so the Host can tell "not
+        // loaded" apart from "loaded and chose not to render".
+        try {
+          fetch('/dsh-pstack/client-alive', { method: 'POST' }).catch(() => {})
+        } catch {}
+        const seat = (slot, registration, component) => {
+          try {
+            ctx.slots.inject(slot, () => ctx.slots.register(registration, component))
+          } catch (error) {
+            console.error('[dsh-pstack] could not seat ' + slot, error)
+          }
+        }
+        seat('conversation.composer.dock', { name: 'conversation.composer.dock', id: 'dsh-pstack-mode-mark', order: 90, ...shared }, ModeMark)
         ctx.slots.inject('plugins.row.config', () =>
           ctx.slots.register({ name: 'plugins.row.config', key: 'dsh-pstack#skill-pstack', ...shared, inject: () => ({}) }, SettingsCard))
         ctx.slots.inject('plugins.bundle.config', () =>
