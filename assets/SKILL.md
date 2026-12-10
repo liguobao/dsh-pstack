@@ -23,6 +23,7 @@ Everything else lives in the asset directory this skill reports as its resource 
 | DSH primitive mapping | `<resourceBase>/references/dsh-mapping.md` |
 | Model roles | `<resourceBase>/references/models.md` |
 | Decision log | `<resourceBase>/references/decision-log.md` |
+| Retirement gates | `<resourceBase>/references/retirement.md` |
 | Guides | `<resourceBase>/guides/README.md` |
 
 Read a playbook before working its steps. Read a skill body before routing to it. Never guess either from its title.
@@ -47,6 +48,12 @@ A request that matches no playbook is not a reason to improvise silently. Say wh
 - **Delete before you add.** The smallest change that solves the problem wins; a diff that does not lower reader load somewhere gets reverted.
 - **Never hand the human a check you can run.** Run it, paste the output.
 - **A fork an experiment can settle is prototyped, not asked about.** Ask only for preference, product judgment, or an irreversible action.
+
+## Retirement
+
+Every skill here is a temporary patch. One leaves when a committed check reproduces the failure it described (R1), when a preregistered ablation shows the text no longer pays for itself (R2), or when this host cannot reach the capability and nobody has used it in ninety days (R3). Read `<resourceBase>/references/retirement.md` before proposing a removal.
+
+Two rules hold regardless of gate. No evidence, no deletion. And a deletion and the check that replaces it land in the same change, because a check left unwired is a skill deleted for nothing.
 
 ## Principles
 
