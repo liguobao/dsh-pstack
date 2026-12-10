@@ -109,6 +109,7 @@ window.__ModuleLoader__.load({
 
     /** The preset id this bundle ships; the mode selector shows it as 土豆姐姐模式. */
     const PRESET = 'poteto'
+    const MODE_COMMAND = 'pstack'
 
     /**
      * Reads the current session's agent preset, tolerating the shapes the client
@@ -121,6 +122,36 @@ window.__ModuleLoader__.load({
         return typeof preset === 'string' ? preset : ''
       } catch {
         return ''
+      }
+    }
+
+    /** The composer's current text, so typing /pstack shows the mark at once. */
+    function readTyped(props) {
+      try {
+        const input = props.useInput ? props.useInput((state) => state) : undefined
+        const text = input?.text ?? input?.value ?? input?.draft ?? input?.content ?? ''
+        return typeof text === 'string' && text.trim().toLowerCase().startsWith(`/${MODE_COMMAND}`)
+      } catch {
+        return false
+      }
+    }
+
+    /** Whether this conversation declared the mode earlier in its log. */
+    function readDeclared(props) {
+      try {
+        const snapshot = props.useChat ? props.useChat((state) => state) : undefined
+        const rows = snapshot?.nodes ?? snapshot?.rows ?? snapshot?.items ?? snapshot?.messages ?? []
+        if (!Array.isArray(rows)) return false
+        for (const row of rows) {
+          const kind = row?.kind
+          if (kind !== 'command' && kind !== 'command-input' && kind !== 'user') continue
+          const blob = JSON.stringify(row?.data ?? row ?? {})
+          if (blob.length > 4000) continue
+          if (kind === 'user' ? blob.includes(`/${MODE_COMMAND}`) : blob.includes(`"${MODE_COMMAND}"`)) return true
+        }
+        return false
+      } catch {
+        return false
       }
     }
 
@@ -459,7 +490,8 @@ window.__ModuleLoader__.load({
     }
 
     function ModeMark(props) {
-      if (readPreset(props) !== PRESET) return null
+      const active = readPreset(props) === PRESET || readTyped(props) || readDeclared(props)
+      if (!active) return null
       return h('div', {
         title: '土豆姐姐模式：多模型协作已启用',
         style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
