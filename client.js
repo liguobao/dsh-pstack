@@ -218,7 +218,31 @@ window.__ModuleLoader__.load({
 
       React.useEffect(() => {
         let alive = true
-        fetch(ROUTE, { credentials: 'same-origin' })
+        // Two mounts exist on the host; the shell only forwards some prefixes, so
+        // try the api-prefixed one and fall back to the bare one. A timeout turns
+        // a hung request into a visible error instead of a card stuck on 读取中.
+        const load = async () => {
+          const attempts = [ROUTE, '/dsh-pstack/config']
+          let lastError
+          for (const url of attempts) {
+            try {
+              const response = await fetch(url, {
+                credentials: 'same-origin',
+                signal: AbortSignal.timeout(6000),
+              })
+              if (!response.ok) {
+                lastError = new Error(`${url} → HTTP ${response.status}`)
+                continue
+              }
+              return await response.json()
+            } catch (error) {
+              lastError = new Error(`${url} → ${error?.message ?? error}`)
+            }
+          }
+          throw lastError ?? new Error('unreachable')
+        }
+        load()
+          .then((data) => ({ json: () => data }))
           .then((r) => r.json())
           .then((data) => {
             if (!alive) return
