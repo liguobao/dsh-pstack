@@ -10,9 +10,12 @@
  *   node scripts/check-decisions.mjs                     # audit, grandfathering the frozen prefix
  *   node scripts/check-decisions.mjs --config scripts/check-decisions.json  # use this checkout's paths
  *   node scripts/check-decisions.mjs --base <commit>      # explicit baseline instead of the marker file
+ *   node scripts/check-decisions.mjs --strict             # ignore the baseline; audit every row
+ *   node scripts/check-decisions.mjs --allow-unverified-pr # accept pr: pointers without checking them
  *
  * Exit 0 when clean, 1 when a row violates the protocol, 2 when the invocation
- * itself cannot be trusted (missing baseline, not a git repo).
+ * itself cannot be trusted: no baseline in normal mode, a baseline that does
+ * not contain the log, or no git work tree.
  *
  * Rows that existed before the baseline are exempt from the pointer and result
  * rules, because rewriting history to satisfy a new protocol would be worse
@@ -32,13 +35,13 @@ const HEADER = ['ts', 'phase', 'decision', 'why', 'evidence', 'result']
 const RESULTS = /^(PASS|FAIL|BLOCKED|DEFERRED)(: .+)?$/
 const POINTERS = [
   /^commit:[0-9a-f]{7,40}$/,
-  /^pr:[\w.-]+\/[\w.-]+#\d+$/,
+  /^pr:[\w.-]+\/[\w.-]+#[1-9]\d*$/,
   /^artifact:[\w./-]+$/,
   /^[\w./-]+(?::\d+)?$/,
 ]
 
 function parseArgs(argv) {
-  const options = { ...DEFAULTS, base: undefined, strict: false }
+  const options = { ...DEFAULTS, base: undefined, strict: false, allowUnverifiedPr: false }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--file') options.file = argv[++i]
@@ -48,6 +51,7 @@ function parseArgs(argv) {
       const config = JSON.parse(readFileSync(argv[++i], 'utf8'))
       Object.assign(options, config)
     } else if (arg === '--strict') options.strict = true
+    else if (arg === '--allow-unverified-pr') options.allowUnverifiedPr = true
     else {
       console.error(`unknown argument: ${arg}`)
       process.exit(2)
@@ -90,6 +94,14 @@ function resolveBaseline() {
 
 const baseline = resolveBaseline()
 let frozenPrefix = ''
+
+if (baseline === undefined && !options.strict) {
+  console.error(
+    'no baseline: pass --base <commit>, write the marker file, or use --strict for a full-protocol diagnostic.\n' +
+      'An unbaselined run cannot tell an append from a rewrite, so it refuses rather than guessing.',
+  )
+  process.exit(2)
+}
 
 if (baseline !== undefined) {
   try {
@@ -194,7 +206,9 @@ physical.forEach((raw, index) => {
   }
 
   if (pointer.startsWith('pr:')) {
-    warnings.push({ line: lineNumber, field: 'evidence', message: `pull request ${pointer.slice(3)} was not verified offline` })
+    const message = `pull request ${pointer.slice(3)} cannot be verified offline`
+    if (options.allowUnverifiedPr) warnings.push({ line: lineNumber, field: 'evidence', message })
+    else errors.push({ line: lineNumber, field: 'evidence', message: `${message}; pass --allow-unverified-pr to accept it` })
   }
 
   if (!RESULTS.test(row.result)) {

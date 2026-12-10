@@ -78,6 +78,31 @@ const CASES = [
     row: '2026-12-10 14:10:00\tchecker\twrote a local time\ttesting\tREADME.md:1\tPASS',
   },
   {
+    name: 'unresolved pull request',
+    expect: 1,
+    reason: 'cannot be verified offline',
+    row: '2026-12-10T14:12:00+08:00\tchecker\tclaimed a pull request\ttesting\tpr:owner/repo#42\tPASS',
+  },
+  {
+    name: 'pull request number zero',
+    expect: 1,
+    reason: 'not a pointer',
+    row: '2026-12-10T14:13:00+08:00\tchecker\tused #0\ttesting\tpr:owner/repo#0\tPASS',
+  },
+  {
+    name: 'missing commit',
+    expect: 1,
+    reason: 'no such commit',
+    row: '2026-12-10T14:14:00+08:00\tchecker\tpointed at nothing\ttesting\tcommit:0000000000000000000000000000000000000000\tPASS',
+  },
+  {
+    name: 'no baseline',
+    expect: 2,
+    reason: 'no baseline',
+    removeBaseline: true,
+    row: '2026-12-10T14:15:00+08:00\tchecker\twrote without a baseline\ttesting\tREADME.md:1\tPASS',
+  },
+  {
     name: 'rewritten history',
     expect: 1,
     reason: 'history was rewritten',
@@ -109,6 +134,7 @@ try {
   for (const testCase of CASES) {
     writeFileSync(logPath, testCase.rewrite === undefined ? original : testCase.rewrite(original))
     if (testCase.row !== undefined) appendFileSync(logPath, `${testCase.row}\n`)
+    if (testCase.removeBaseline === true) rmSync(baselinePath, { force: true })
     const result = audit()
     const wrongReason = testCase.reason !== undefined && !result.output.includes(testCase.reason)
     const passed = result.code === testCase.expect && !wrongReason
@@ -118,6 +144,7 @@ try {
         (wrongReason ? ` (missing reason: ${testCase.reason})` : ''),
     )
     if (!passed) report.push(result.output.trimEnd())
+    if (testCase.removeBaseline === true) writeFileSync(baselinePath, `${baseline}\n`)
   }
 
   writeFileSync(logPath, original)

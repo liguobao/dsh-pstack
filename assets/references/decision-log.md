@@ -26,7 +26,7 @@ Write a row at decision points only: a fork chosen, a unit completed with its ve
 - The log is checked, not trusted: `node scripts/check-decisions.mjs`. It enforces the header, six single-line cells, an ISO8601 instant with an offset, the pointer grammar, that the pointer resolves, and the result vocabulary. Run it before handing work back.
 - Rows written before the frozen baseline in `.decisions-baseline` keep their original wording. Every later row gets the full audit. Do not rewrite an old row to satisfy a new rule; the baseline protects those bytes and the checker fails when they move.
 - Prefer evidence produced by a committed script over a hand-made one-off.
-- Keep it at `decisions.tsv` in the work directory, or `.audit/<task-slug>.tsv` when several efforts share a directory. Leave it out of git unless a reviewer needs the trail to trust the result.
+- Keep it at `decisions.tsv` in the work directory, or `.audit/<task-slug>.tsv` when several efforts share a directory. Commit it when a reviewer needs the trail to trust the result, which is also what makes the append-only check meaningful.
 
 ## Close out honestly
 
