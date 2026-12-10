@@ -110,7 +110,7 @@ window.__ModuleLoader__.load({
     function SettingsCard(props) {
       const view = props?.view === 'summary' ? 'summary' : 'page'
       const [state, setState] = React.useState({ status: 'loading' })
-      const [draft, setDraft] = React.useState({ models: {}, efforts: {}, cliPaths: {}, verificationCli: '', extraClis: '', reviewPanel: '' })
+      const [draft, setDraft] = React.useState({ models: {}, efforts: {}, cliPaths: {}, verificationCli: '', extraClis: '', reviewPanel: '', collaboration: 'gated' })
       const [effortCache, setEffortCache] = React.useState({})
       const [filter, setFilter] = React.useState('')
       const [save, setSave] = React.useState('idle')
@@ -131,6 +131,7 @@ window.__ModuleLoader__.load({
               verificationCli: data.config?.verificationCli ?? '',
               extraClis: data.config?.extraClis ?? '',
               reviewPanel: data.config?.reviewPanel ?? '',
+              collaboration: data.config?.collaboration ?? 'gated',
             })
           })
           .catch((error) => alive && setState({ status: 'error', error: String(error) }))
@@ -187,6 +188,7 @@ window.__ModuleLoader__.load({
             verificationCli: draft.verificationCli,
             extraClis: cliLines.join('\n'),
             reviewPanel: draft.reviewPanel,
+            collaboration: draft.collaboration,
           }),
         })
           .then((r) => r.json())
@@ -332,6 +334,19 @@ window.__ModuleLoader__.load({
         ]),
 
         h('div', { style: S.divider }),
+        h('div', { style: S.sectionTitle }, '协作时机'),
+        h('div', { style: { ...S.intro, marginBottom: 0 } }, '多模型协作不是默认开着的。默认只有在你于本次会话里打出 /pstack 之后，上面这些角色、评审面板和验证用 CLI 才生效；在那之前就是一个模型干活。'),
+        h('div', { style: S.name }, h('span', { style: S.muted }, '启用方式')),
+        h('select', {
+          style: { ...S.field, gridColumn: '4 / span 9' },
+          value: draft.collaboration ?? 'gated',
+          onChange: (event) => setDraft({ ...draft, collaboration: event.target.value }),
+        }, [
+          h('option', { key: 'gated', value: 'gated' }, '声明 /pstack 之后才进入协作模式（推荐）'),
+          h('option', { key: 'always', value: 'always' }, '随时可以协作，不要求先声明'),
+        ]),
+
+        h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '多模型评审'),
         h('div', { style: { ...S.intro, marginBottom: 0 } }, '拆解需求或评审方案时，让这些不同的模型各答一遍再比较。选它俩以上才有意义。'),
         h('div', { style: S.name }, h('span', { style: S.muted }, '评审面板')),
@@ -405,10 +420,51 @@ window.__ModuleLoader__.load({
       )
     }
 
+    const AVATAR = '/dsh-pstack/avatar.png'
+
+    /**
+     * 土豆姐 in the blank-session mark seat. Same box the shipped mark uses, so
+     * the headline does not move when this plugin is the one rendering it.
+     */
+    function HeroMark() {
+      return h('img', {
+        src: AVATAR,
+        alt: '土豆姐',
+        style: { width: 32, height: 32, borderRadius: 16, objectFit: 'cover', display: 'block' },
+      })
+    }
+
+    /**
+     * A waiting chip that rides below the composer while a turn is running.
+     *
+     * The shell's own status dot is chrome this plugin cannot seat into, so the
+     * avatar appears beside it rather than replacing it: additive, 16px, the same
+     * size family as the composer controls.
+     */
+    function WaitingChip(props) {
+      const status = typeof props?.useSessionStatus === 'function' ? props.useSessionStatus() : undefined
+      const sessionId = props?.sessionId
+      const busy = typeof status === 'function' ? ['running', 'waiting', 'streaming'].includes(status(sessionId)) : false
+      if (!busy) return null
+      return h('div', {
+        style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
+      },
+      h('img', {
+        src: AVATAR,
+        alt: '土豆姐',
+        style: { width: 16, height: 16, borderRadius: 8, objectFit: 'cover', display: 'block' },
+      }),
+      '土豆姐在等模型')
+    }
+
     return {
       inject: ['slots'],
       apply(ctx) {
         const shared = { locale: 'pstack' }
+        ctx.slots.inject('conversation.hero.brand.mark', () =>
+          ctx.slots.register({ name: 'conversation.hero.brand.mark', ...shared, inject: () => ({}) }, HeroMark))
+        ctx.slots.inject('conversation.composer.dock', () =>
+          ctx.slots.register({ name: 'conversation.composer.dock', id: 'dsh-pstack-waiting', order: 90, ...shared, inject: () => ({}) }, WaitingChip))
         ctx.slots.inject('plugins.row.config', () =>
           ctx.slots.register({ name: 'plugins.row.config', key: 'dsh-pstack#skill-pstack', ...shared, inject: () => ({}) }, SettingsCard))
         ctx.slots.inject('plugins.bundle.config', () =>

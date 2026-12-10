@@ -54,6 +54,7 @@ const DEFAULTS = {
   extraClis: '',
   efforts: {},
   reviewPanel: '',
+  collaboration: 'gated',
 }
 
 /**
@@ -110,6 +111,10 @@ export const Config = schema === undefined
       .string()
       .default(DEFAULTS.decisionLog)
       .description('决策日志路径。长任务与无人值守运行时，模式按这个路径写 decisions.tsv。'),
+    collaboration: schema
+      .union([schema.const('gated'), schema.const('always')])
+      .default('gated')
+      .description('多模型协作什么时候启用。gated：只有本次会话里声明过 /pstack 之后才进入协作模式；always：随时可协作。'),
     reviewPanel: schema
       .string()
       .default('')
@@ -189,6 +194,7 @@ function normalizeConfig(config) {
     ),
     extraClis: typeof merged.extraClis === 'string' ? merged.extraClis : '',
     reviewPanel: typeof merged.reviewPanel === 'string' ? merged.reviewPanel : '',
+    collaboration: merged.collaboration === 'always' ? 'always' : 'gated',
     efforts: Object.fromEntries(
       ROLES.map(([role]) => {
         const value = merged.efforts?.[role]
@@ -230,6 +236,11 @@ function renderSettings(settings) {
       return `${label} → \`${model}\`${effort ? ` (${effort})` : ''}`
     }).join('; ')
     lines.push(`- Roles: ${chosen}.`)
+  }
+  if (settings.collaboration === 'gated') {
+    lines.push('- Collaboration gate: single-model until `/pstack` is declared in this session. Once it is, the roles, the review panel and the verification CLI above are live. Without that declaration, work as one model and do not fan out.')
+  } else {
+    lines.push('- Collaboration gate: open. The roles above may be used even before `/pstack` is declared.')
   }
   if (settings.reviewPanel !== '') {
     lines.push(`- Review panel: ${String(settings.reviewPanel).split(',').map((r) => `\`${r}\``).join(', ')}. When a requirement has to be taken apart or a plan judged, ask each of these to answer separately, then compare. Different vendors disagree usefully; the same vendor twice does not.`)
@@ -400,6 +411,18 @@ function registerConfigRoute(ctx, settings) {
       const payload = JSON.stringify(body)
       res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) })
       res.end(payload)
+    }
+
+    if (url.pathname === `${ROUTE}/avatar.png`) {
+      try {
+        const bytes = await readFile(new URL('./assets/avatar/potato-sister-128.png', import.meta.url))
+        res.writeHead(200, { 'content-type': 'image/png', 'content-length': bytes.length, 'cache-control': 'max-age=86400' })
+        res.end(bytes)
+      } catch {
+        res.writeHead(404)
+        res.end('no avatar')
+      }
+      return
     }
 
     if (url.pathname === `${ROUTE}/efforts`) {
