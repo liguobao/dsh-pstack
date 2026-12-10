@@ -41,6 +41,7 @@ const ROLES = [
   ['code', '写代码与改结构'],
   ['judgment', '判断、评审与文档'],
   ['verification', '验证与复核，必须与作者不同'],
+  ['requirements', '需求评审（拆解需求并评审）'],
   ['fanout', '任务分配（并行分给多个子代理）'],
 ]
 
@@ -52,6 +53,7 @@ const DEFAULTS = {
   verificationCli: '',
   extraClis: '',
   efforts: {},
+  reviewPanel: '',
 }
 
 /**
@@ -108,6 +110,10 @@ export const Config = schema === undefined
       .string()
       .default(DEFAULTS.decisionLog)
       .description('决策日志路径。长任务与无人值守运行时，模式按这个路径写 decisions.tsv。'),
+    reviewPanel: schema
+      .string()
+      .default('')
+      .description('多模型评审面板：逗号分隔的 provider/model 或 cli:<id>。拆解需求或评审方案时，用这些不同的模型互相挑战。'),
     efforts: schema
       .object(
         Object.fromEntries(
@@ -182,6 +188,7 @@ function normalizeConfig(config) {
       }),
     ),
     extraClis: typeof merged.extraClis === 'string' ? merged.extraClis : '',
+    reviewPanel: typeof merged.reviewPanel === 'string' ? merged.reviewPanel : '',
     efforts: Object.fromEntries(
       ROLES.map(([role]) => {
         const value = merged.efforts?.[role]
@@ -223,6 +230,17 @@ function renderSettings(settings) {
       return `${label} → \`${model}\`${effort ? ` (${effort})` : ''}`
     }).join('; ')
     lines.push(`- Roles: ${chosen}.`)
+  }
+  if (settings.reviewPanel !== '') {
+    lines.push(`- Review panel: ${String(settings.reviewPanel).split(',').map((r) => `\`${r}\``).join(', ')}. When a requirement has to be taken apart or a plan judged, ask each of these to answer separately, then compare. Different vendors disagree usefully; the same vendor twice does not.`)
+  }
+  const cliRoles = ROLES.filter(([role]) => String(settings.models[role] ?? '').startsWith('cli:'))
+  if (cliRoles.length > 0) {
+    const names = cliRoles.map(([role, label]) => {
+      const cli = mergedClis(settings).find((c) => `cli:${c.id}` === settings.models[role])
+      return `${label} → \`${cli?.id ?? settings.models[role].slice(4)}\` (${cli?.path ?? 'not on PATH'})`
+    }).join('; ')
+    lines.push(`- Delegated to a local CLI: ${names}. Run that binary with its own non-interactive flags instead of \`subagent(model=…)\`; ask the human once if a flag is unclear.`)
   }
   if (settings.verificationCli !== '') {
     lines.push(`- Verification side: the \`${settings.verificationCli}\` CLI, run as an independent reviewer, because a verdict from the author's own model is not a verdict.`)
@@ -438,7 +456,8 @@ function registerConfigRoute(ctx, settings) {
       return
     }
 
-    const allowed = new Set(['inherit', ...(await liveRoutes(ctx))])
+    const cliIds = mergedClis(settings).filter((cli) => cli.available).map((cli) => `cli:${cli.id}`)
+    const allowed = new Set(['inherit', ...(await liveRoutes(ctx)), ...cliIds])
     const models = {}
     for (const [role] of ROLES) {
       const value = body?.models?.[role]
@@ -464,6 +483,22 @@ function registerConfigRoute(ctx, settings) {
         paths[cli.id] = value.trim()
       }
       patch.cliPaths = paths
+    }
+
+    if (body?.reviewPanel !== undefined) {
+      if (typeof body.reviewPanel !== 'string') {
+        send(400, { ok: false, reason: 'reviewPanel must be a comma-separated string' })
+        return
+      }
+      const known = new Set([...(await liveRoutes(ctx)), ...mergedClis(settings).filter((c) => c.available).map((c) => `cli:${c.id}`)])
+      const entries = body.reviewPanel.split(',').map((v) => v.trim()).filter((v) => v !== '')
+      for (const entry of entries) {
+        if (!known.has(entry)) {
+          send(400, { ok: false, reason: `reviewPanel: ${entry} is not a route or CLI on this machine` })
+          return
+        }
+      }
+      patch.reviewPanel = entries.join(',')
     }
 
     if (body?.efforts !== undefined) {
@@ -512,6 +547,7 @@ function registerConfigRoute(ctx, settings) {
         ...patch,
         models: { ...(current?.models ?? {}), ...patch.models },
         efforts: { ...(current?.efforts ?? {}), ...(patch.efforts ?? {}) },
+        reviewPanel: patch.reviewPanel ?? current?.reviewPanel ?? '',
         cliPaths: { ...(current?.cliPaths ?? {}), ...(patch.cliPaths ?? {}) },
       }))
     } catch (error) {

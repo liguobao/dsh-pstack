@@ -29,6 +29,7 @@ window.__ModuleLoader__.load({
       ['code', '写代码', '改代码与结构'],
       ['judgment', '判断评审', '评审与文档'],
       ['verification', '验证复核', '复核他人代码'],
+      ['requirements', '需求评审', '拆解需求并评审'],
       ['fanout', '任务分配', '并行分给子代理'],
     ]
 
@@ -109,12 +110,11 @@ window.__ModuleLoader__.load({
     function SettingsCard(props) {
       const view = props?.view === 'summary' ? 'summary' : 'page'
       const [state, setState] = React.useState({ status: 'loading' })
-      const [draft, setDraft] = React.useState({ models: {}, efforts: {}, cliPaths: {}, verificationCli: '', extraClis: '' })
+      const [draft, setDraft] = React.useState({ models: {}, efforts: {}, cliPaths: {}, verificationCli: '', extraClis: '', reviewPanel: '' })
       const [effortCache, setEffortCache] = React.useState({})
       const [filter, setFilter] = React.useState('')
       const [save, setSave] = React.useState('idle')
       const [adding, setAdding] = React.useState({ id: '', path: '' })
-      const [showMissing, setShowMissing] = React.useState(false)
 
       React.useEffect(() => {
         let alive = true
@@ -129,6 +129,7 @@ window.__ModuleLoader__.load({
               cliPaths: { ...(data.config?.cliPaths ?? {}) },
               verificationCli: data.config?.verificationCli ?? '',
               extraClis: data.config?.extraClis ?? '',
+              reviewPanel: data.config?.reviewPanel ?? '',
             })
           })
           .catch((error) => alive && setState({ status: 'error', error: String(error) }))
@@ -169,7 +170,8 @@ window.__ModuleLoader__.load({
       }
 
       const cliLines = draft.extraClis.split('\n').map((line) => line.trim()).filter(Boolean)
-      const visibleClis = (state.acp ?? []).filter((cli) => cli.available || showMissing)
+      // A binary that is not on this machine has no row here at all.
+      const visibleClis = (state.acp ?? []).filter((cli) => cli.available)
 
       const commit = () => {
         setSave('saving')
@@ -183,6 +185,7 @@ window.__ModuleLoader__.load({
             cliPaths: draft.cliPaths,
             verificationCli: draft.verificationCli,
             extraClis: cliLines.join('\n'),
+            reviewPanel: draft.reviewPanel,
           }),
         })
           .then((r) => r.json())
@@ -192,7 +195,8 @@ window.__ModuleLoader__.load({
 
       const roleRows = ROLES.map(([role, name, why]) => {
         const current = draft.models[role] ?? 'inherit'
-        const [provider, model] = current === 'inherit' ? ['', ''] : split(current)
+        const isCli = current.startsWith('cli:')
+        const [provider, model] = current === 'inherit' ? ['', ''] : isCli ? [current, ''] : split(current)
         return [
           h('div', { key: `${role}-label`, style: S.name },
             h('div', null, name),
@@ -204,11 +208,19 @@ window.__ModuleLoader__.load({
             value: provider,
             onChange: (event) => {
               const next = event.target.value
+              if (next.startsWith('cli:')) {
+                setDraft({ ...draft, models: { ...draft.models, [role]: next } })
+                return
+              }
               setRole(role, next, modelsOf(next)[0] ?? '')
             },
           }, [
             h('option', { key: '', value: '' }, '跟随会话'),
             ...providers.map((p) => h('option', { key: p, value: p }, p)),
+            ...visibleClis.length === 0
+              ? []
+              : [h('optgroup', { key: 'cli', label: '本地 CLI' },
+                visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
           ]),
           h('select', {
             key: `${role}-model`,
@@ -223,12 +235,12 @@ window.__ModuleLoader__.load({
             key: `${role}-effort`,
             style: { ...S.field, ...S.effort },
             value: draft.efforts?.[role] ?? '',
-            disabled: provider === '',
+            disabled: provider === '' || isCli,
             title: '推理等级',
             onChange: (event) => setDraft({ ...draft, efforts: { ...draft.efforts, [role]: event.target.value } }),
           }, [
-            h('option', { key: '', value: '' }, provider === '' ? '—' : '默认等级'),
-            ...effortsFor(provider === '' ? null : `${provider}/${model}`).map((id) => h('option', { key: id, value: id }, id)),
+            h('option', { key: '', value: '' }, provider === '' || isCli ? '—' : '默认等级'),
+            ...(provider === '' || isCli ? [] : effortsFor(`${provider}/${model}`).map((id) => h('option', { key: id, value: id }, id))),
           ]),
         ]
       })
@@ -251,14 +263,6 @@ window.__ModuleLoader__.load({
         h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '本地 CLI'),
         h('div', { style: { ...S.intro, marginBottom: 0 } }, '用于「验证用 CLI」的独立评审。扫描到的是这台机器上找到的；ACP 的是 ds-harness-remote 配的；也可以自己加一条。'),
-        h('label', { style: S.check },
-          h('input', {
-            type: 'checkbox',
-            checked: showMissing,
-            onChange: (event) => setShowMissing(event.target.checked),
-          }),
-          h('span', { style: S.muted }, `显示未安装的（${(state.acp ?? []).filter((cli) => !cli.available).length}）`),
-        ),
         ...visibleClis.flatMap((cli) => [
           h('div', { key: `${cli.id}-name`, style: S.cliName },
             h('span', { style: S.dot(cli.available) }),
@@ -324,6 +328,28 @@ window.__ModuleLoader__.load({
         }, [
           h('option', { key: '', value: '' }, '不用，跟随「验证复核」角色'),
           ...(state.acp ?? []).filter((cli) => cli.available).map((cli) => h('option', { key: cli.id, value: cli.id }, `${cli.id}（独立评审）`)),
+        ]),
+
+        h('div', { style: S.divider }),
+        h('div', { style: S.sectionTitle }, '多模型评审'),
+        h('div', { style: { ...S.intro, marginBottom: 0 } }, '拆解需求或评审方案时，让这些不同的模型各答一遍再比较。选它俩以上才有意义。'),
+        h('div', { style: S.name }, h('span', { style: S.muted }, '评审面板')),
+        h('select', {
+          multiple: true,
+          size: 5,
+          style: { ...S.field, gridColumn: '4 / span 9', height: 'auto', padding: '6px 9px' },
+          value: draft.reviewPanel.split(',').map((v) => v.trim()).filter(Boolean),
+          onChange: (event) => {
+            const picked = [...event.target.selectedOptions].map((option) => option.value)
+            setDraft({ ...draft, reviewPanel: picked.join(',') })
+          },
+        }, [
+          ...providers.map((provider) => h('optgroup', { key: provider, label: provider },
+            modelsOf(provider).map((model) => h('option', { key: `${provider}/${model}`, value: `${provider}/${model}` }, model)))),
+          ...visibleClis.length === 0
+            ? []
+            : [h('optgroup', { key: 'cli', label: '本地 CLI' },
+              visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
         ]),
 
         h('div', { style: S.status }, `${routes.length} 条路由 · ${providers.length} 个 provider · 凭据：${(state.keys ?? []).join(', ') || '无'}`),
