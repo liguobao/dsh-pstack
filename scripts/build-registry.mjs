@@ -10,6 +10,7 @@
  */
 
 import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -83,9 +84,22 @@ const entries = []
 
 entries.push(await entryFromSkill('SKILL.md', 'router'))
 
+const retirementsPath = join(ASSETS, 'retirements.json')
+const retired = new Set()
+if (existsSync(retirementsPath)) {
+  const parsed = JSON.parse(await readFile(retirementsPath, 'utf8'))
+  for (const entry of parsed.retired ?? []) {
+    if (typeof entry.skill === 'string') retired.add(entry.skill)
+    if (entry.gate !== 'R3') {
+      throw new Error(`${entry.skill}: gate ${entry.gate} deleted the body, so assets/skills/${entry.skill} must be gone`)
+    }
+  }
+}
+
 const skillNames = (await readdir(join(ASSETS, 'skills'), { withFileTypes: true }))
   .filter((item) => item.isDirectory())
   .map((item) => item.name)
+  .filter((name) => !retired.has(name))
   .sort()
 for (const name of skillNames) {
   entries.push(await entryFromSkill(`skills/${name}/SKILL.md`, 'skill'))

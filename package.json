@@ -45,8 +45,9 @@
     "build:registry": "node scripts/build-registry.mjs",
     "build:coverage": "node scripts/build-coverage.mjs",
     "build": "node scripts/build-registry.mjs && node scripts/build-coverage.mjs",
-    "check": "node scripts/check-assets.mjs && node scripts/check-links.mjs && node scripts/check-decisions.mjs",
+    "check": "node scripts/check-assets.mjs && node scripts/check-links.mjs && node scripts/check-decisions.mjs && node scripts/check-retirement.mjs",
     "check:decisions": "node scripts/check-decisions.mjs",
-    "test:decisions": "node scripts/test-check-decisions.mjs"
+    "test:decisions": "node scripts/test-check-decisions.mjs",
+    "check:retirement": "node scripts/check-retirement.mjs"
   }
 }

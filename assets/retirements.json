@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "protocol": "assets/references/retirement.md",
+  "note": "One entry per retired skill. An empty list is the honest state: nothing has met a gate yet. scripts/check-retirement.mjs enforces every field below.",
+  "retired": []
+}
