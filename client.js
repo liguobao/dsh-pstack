@@ -536,33 +536,46 @@ window.__ModuleLoader__.load({
       )
     }
 
+    const BUSY = /^(running|waiting|streaming|thinking|busy|working)$/i
+
     /**
      * Whether this session is mid-turn.
      *
-     * The sidebar paints a status dot per row from the session list snapshot, so
-     * that snapshot is the most likely place the phase lives; the status hook is
-     * tried second. Both are read loosely - a build that names the field
-     * differently still matches on the value - and a miss means "idle", which is
-     * the safe side: the still frame is what an unknown state looks like.
+     * Only an explicit top-level phase counts. An earlier version also matched on
+     * any occurrence of "running" inside the row, which read a stale value out of
+     * settled history and left the mark saying 协作中 long after the turn ended.
+     * A miss now reads as idle: a still face is the safe side of this guess.
      */
     function readBusy(props) {
-      const busyValue = /"(running|waiting|streaming|thinking|busy|working)"/i
-      try {
+      const fromRow = () => {
         const row = props.useSessions((state) => state?.byId?.[props.sessionId])
-        if (row !== undefined && row !== null) {
-          const direct = row.status ?? row.state ?? row.activity ?? row.phase ?? row.statusKind ?? row.running
-          if (typeof direct === 'string' && busyValue.test(`"${direct}"`)) return true
-          if (direct === true) return true
-          const blob = JSON.stringify(row)
-          if (blob.length < 4000 && busyValue.test(blob)) return true
+        if (row === undefined || row === null) return false
+        const direct = row.status ?? row.state ?? row.activity ?? row.phase ?? row.statusKind
+        if (typeof direct === 'string') return BUSY.test(direct)
+        if (direct === true) return true
+        if (typeof direct === 'object') {
+          const inner = direct.status ?? direct.phase ?? direct.state ?? direct.kind
+          if (typeof inner === 'string') return BUSY.test(inner)
         }
+        if (row.running === true) return true
+        return false
+      }
+      try {
+        if (fromRow()) return true
       } catch {
-        /* keep trying the next source */
+        /* fall through to the status hook */
       }
       try {
         const picked = props.useSessionStatus ? props.useSessionStatus((state) => state) : undefined
-        const blob = JSON.stringify(picked ?? '').slice(0, 3000)
-        if (busyValue.test(blob)) return true
+        const direct = typeof picked === 'string'
+          ? picked
+          : picked?.status ?? picked?.phase ?? picked?.state
+        if (typeof direct === 'string') return BUSY.test(direct)
+        if (direct === true) return true
+        if (typeof direct === 'object' && direct !== null) {
+          const inner = direct.status ?? direct.phase ?? direct.state
+          return typeof inner === 'string' && BUSY.test(inner)
+        }
       } catch {
         /* no status source */
       }
