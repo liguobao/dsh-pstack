@@ -216,7 +216,12 @@ window.__ModuleLoader__.load({
     function planFromCapability(rows, clis) {
       const usable = rows.filter((row) => row.error === undefined && row.route !== undefined)
       if (usable.length === 0) return null
-      const ranked = [...usable].sort((a, b) => capabilityScore(b) - capabilityScore(a))
+      // Adapters report the same window and output cap for a whole family, so the
+      // score ties constantly; inside a tie the name is the only remaining signal
+      // for which sibling is the stronger one, and the route keeps it stable.
+      const tieBreak = (row) => (/pro|max|opus|sol|ultra|thinking/i.test(row.route) ? 1 : 0)
+      const ranked = [...usable].sort((a, b) =>
+        capabilityScore(b) - capabilityScore(a) || tieBreak(b) - tieBreak(a) || a.route.localeCompare(b.route))
       const strongest = ranked[0]
       const richest = ranked.filter((row) => row.contextWindow >= (strongest.contextWindow ?? 0) * 0.5)
       const cheapest = (richest.length > 0 ? richest : ranked)[Math.max((richest.length || ranked.length) - 1, 0)]

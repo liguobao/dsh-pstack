@@ -84,8 +84,8 @@ function loadClient() {
         ? {
           ok: true,
           models: [
-            { route: 'deepseek-official/deepseek-v4-pro', provider: 'deepseek-official', model: 'deepseek-v4-pro', contextWindow: 128000, maxTokens: 32000, efforts: ['off', 'low', 'high', 'max'] },
-            { route: 'deepseek-official/deepseek-flash', provider: 'deepseek-official', model: 'deepseek-flash', contextWindow: 128000, maxTokens: 8000, efforts: ['off', 'high'] },
+            { route: 'deepseek-official/deepseek-v4-pro', provider: 'deepseek-official', model: 'deepseek-v4-pro', contextWindow: 1048576, maxTokens: 256000, efforts: ['off', 'low', 'high', 'max'] },
+            { route: 'deepseek-official/deepseek-flash', provider: 'deepseek-official', model: 'deepseek-flash', contextWindow: 1048576, maxTokens: 256000, efforts: ['off', 'low', 'high', 'max'] },
             { route: 'openai/gpt-6.1-sol', provider: 'openai', model: 'gpt-6.1-sol', contextWindow: 400000, maxTokens: 32000, efforts: ['off', 'low', 'medium', 'high', 'xhigh'] },
             { route: 'xiaomi/mimo-v2.6-flash', provider: 'xiaomi', model: 'mimo-v2.6-flash', contextWindow: 256000, maxTokens: 8000, efforts: ['off', 'high'] },
           ],
@@ -190,7 +190,8 @@ if (card === undefined) {
       for (const role of stillInherit) {
         if (!text.includes(role)) failures.push(`suggest: ${role} missing from the rendered plan`)
       }
-      if (!text.includes('openai/gpt-6.1-sol')) failures.push('suggest: the widest-context model was not chosen anywhere')
+      if (!text.includes('deepseek-v4-pro')) failures.push('suggest: a tie did not resolve toward the stronger sibling')
+      if (!text.includes('openai/gpt-6.1-sol')) failures.push('suggest: the second vendor was not used for a comparison role')
     }
   } catch (error) {
     failures.push(`suggest: ${error.message}`)
