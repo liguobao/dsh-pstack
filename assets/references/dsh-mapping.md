@@ -26,7 +26,7 @@ Upstream already marks 34 of its 35 capability skills `disable-model-invocation:
 | `control-cli` | `bash` driving the CLI, or a project verify skill | yes |
 | `AskQuestion` | `ask_user_question` | yes |
 | todolist tool | `todo_write` | yes |
-| `~/.cursor/rules/pstack-models.mdc` | `references/models.md`, confirmed with `list_subagent_models` | yes |
+| `~/.cursor/rules/pstackls.mdc` | `references/models.md`, confirmed with `list_subagent_models` | yes |
 | `~/.cursor/skills/…` | the project or user skill root, or this bundle's `assets/skills/` | yes |
 | Cursor `agent-transcripts/` | the DSH session store, read through `cordis_inspect_*` or the session log | yes |
 | `/create-skill` | write a `SKILL.md` and regenerate `assets/registry.json` | yes |

@@ -3,14 +3,16 @@
  *
  * Registers every skill listed in `assets/registry.json`, which
  * `scripts/build-registry.mjs` generates from the bundled SKILL.md frontmatter.
- * Each skill's body is its own file and its resource base is its own directory,
- * so skills that ship references, scripts, or assets resolve them relatively.
+ * The mode skill is registered under the configured command name, and its body
+ * carries the active settings so the model reads them instead of guessing.
  *
  * @module dsh-pstack
  */
 
 import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const PROVIDER_NAME = 'pstack'
 
@@ -24,63 +26,187 @@ const BUNDLED_RANK = 600
 const ASSETS_DIR = fileURLToPath(new URL('./assets/', import.meta.url))
 const REGISTRY_FILE = new URL('./assets/registry.json', import.meta.url)
 
-/** @type {Map<string, object> | undefined} */
-let cached = undefined
+/** The skill whose body is the mode, and the command name it must answer to. */
+const MODE_SKILL = 'pstack'
 
-async function loadCandidates() {
-  if (cached !== undefined) return cached
-  const registry = JSON.parse(await readFile(REGISTRY_FILE, 'utf8'))
-  const byName = new Map()
-  for (const entry of registry.entries) {
-    const bodyPath = `${ASSETS_DIR}${entry.body}`
-    const resourceBase = {
-      kind: 'directory',
-      path: entry.resourceBase === './' ? ASSETS_DIR : `${ASSETS_DIR}${entry.resourceBase}`,
+const DEFAULTS = {
+  alias: 'pstack-mode',
+  autoInvoke: false,
+  decisionLog: 'decisions.tsv',
+  verificationBar: 'standard',
+}
+
+/**
+ * Load the host's schemastery so the settings form is a native Config graph.
+ * Packages shipped with dsh resolve from the installation, not from this
+ * package, so the specifier is resolved from there rather than imported bare.
+ * @returns the schema factory, or undefined when the host cannot supply it.
+ */
+function installAnchors() {
+  const anchors = new Set()
+  const push = (path) => {
+    if (typeof path === 'string' && path !== '') anchors.add(path)
+  }
+  push(process.env.DSH_INSTALL_DIR)
+  // Desktop ships the CLI inside app.asar; the Host process has no DSH_INSTALL_DIR.
+  push(join(process.resourcesPath ?? '', 'app.asar', 'dsh', 'node_modules', '@deepseek-ai', 'dsh'))
+  push(join(process.resourcesPath ?? '', 'app', 'node_modules', '@deepseek-ai', 'dsh'))
+  return [...anchors]
+}
+
+async function loadSchema() {
+  const require = createRequire(import.meta.url)
+  for (const anchor of installAnchors()) {
+    try {
+      const entry = require.resolve('@deepseek-ai/schemastery', { paths: [anchor] })
+      const module = await import(pathToFileURL(entry).href)
+      const factory = module.default ?? module
+      if (typeof factory?.object === 'function') return factory
+    } catch {
+      // try the next anchor
     }
-    byName.set(entry.name, {
-      name: entry.name,
+  }
+  return undefined
+}
+
+const schema = await loadSchema()
+
+/**
+ * Plugin settings, rendered by the plugin settings page.
+ * Every field changes what the provider serves; none is decorative.
+ */
+export const Config = schema === undefined
+  ? undefined
+  : schema.object({
+    alias: schema
+      .string()
+      .default(DEFAULTS.alias)
+      .description('备用指令名，与 /pstack 等价。留空则只保留 /pstack。修改后重载插件生效。'),
+    autoInvoke: schema
+      .boolean()
+      .default(DEFAULTS.autoInvoke)
+      .description('允许模型自动触发该模式。开启后 /pstack 的说明会进入每轮模型 catalog，占用上下文。'),
+    decisionLog: schema
+      .string()
+      .default(DEFAULTS.decisionLog)
+      .description('决策日志路径。长任务与无人值守运行时，模式按这个路径写 decisions.tsv。'),
+    verificationBar: schema
+      .union([schema.const('standard'), schema.const('strict')])
+      .default(DEFAULTS.verificationBar)
+      .description('验证门槛。strict 要求每次声明完成前贴出命令输出，没有输出一律按未验证上报。'),
+  })
+
+/** @type {Map<string, object> | undefined} */
+let registryCache = undefined
+
+async function loadRegistry() {
+  if (registryCache !== undefined) return registryCache
+  const registry = JSON.parse(await readFile(REGISTRY_FILE, 'utf8'))
+  registryCache = registry.entries
+  return registryCache
+}
+
+function normalizeConfig(config) {
+  const merged = { ...DEFAULTS, ...(config ?? {}) }
+  return {
+    alias: typeof merged.alias === 'string' ? merged.alias.trim() : DEFAULTS.alias,
+    autoInvoke: merged.autoInvoke === true,
+    decisionLog: typeof merged.decisionLog === 'string' && merged.decisionLog.trim() !== ''
+      ? merged.decisionLog.trim()
+      : DEFAULTS.decisionLog,
+    verificationBar: merged.verificationBar === 'strict' ? 'strict' : 'standard',
+  }
+}
+
+/** The settings block appended to the mode body, so the model reads what the human set. */
+function renderSettings(settings) {
+  const lines = [
+    '',
+    '## Active settings',
+    '',
+    `- Command: \`/${MODE_SKILL}\`${settings.alias === '' ? '' : ` (also \`/${settings.alias}\`)`}.`,
+    `- Decision log: \`${settings.decisionLog}\`. One row per decision, append only.`,
+  ]
+  if (settings.verificationBar === 'strict') {
+    lines.push('- Verification bar: strict. Never report a task complete without pasting the command output that proves it. A claim without output is reported as NOT VERIFIED.')
+  } else {
+    lines.push('- Verification bar: standard. State what you ran and what it showed.')
+  }
+  lines.push('- Auto-invoke: ' + (settings.autoInvoke ? 'on. This mode may be selected without the human typing it.' : 'off. The human starts it by name.'))
+  lines.push('')
+  return lines.join('\n')
+}
+
+function buildCandidates(entries, settings) {
+  const byName = new Map()
+  for (const entry of entries) {
+    const isMode = entry.group === 'router' || entry.name === MODE_SKILL
+    const name = isMode ? MODE_SKILL : entry.name
+    const bodyPath = `${ASSETS_DIR}${entry.body}`
+    byName.set(name, {
+      name,
       description: entry.description,
       ...(entry.whenToUse === undefined ? {} : { whenToUse: entry.whenToUse }),
       invocation: {
-        modelInvocable: entry.modelInvocable === true,
+        modelInvocable: isMode ? settings.autoInvoke : entry.modelInvocable === true,
         userInvocable: entry.userInvocable !== false,
       },
       provider: PROVIDER_NAME,
       source: 'bundled',
-      resourceBase,
+      resourceBase: { kind: 'directory', path: entry.resourceBase === './' ? ASSETS_DIR : `${ASSETS_DIR}${entry.resourceBase}` },
       rank: BUNDLED_RANK,
-      locator: { name: entry.name, body: bodyPath },
+      locator: { name, body: bodyPath, mode: isMode },
       path: bodyPath,
     })
   }
-  cached = byName
+
+  if (settings.alias !== '' && settings.alias !== MODE_SKILL && !byName.has(settings.alias)) {
+    const mode = byName.get(MODE_SKILL)
+    if (mode !== undefined) {
+      byName.set(settings.alias, {
+        ...mode,
+        name: settings.alias,
+        locator: { ...mode.locator, name: settings.alias },
+      })
+    }
+  }
+
   return byName
 }
 
-const provider = {
-  name: PROVIDER_NAME,
-  async list() {
-    const byName = await loadCandidates()
-    return [...byName.values()]
-  },
-  async get(candidate) {
-    const byName = await loadCandidates()
-    const known = byName.get(candidate.name)
-    if (known === undefined || known.locator.body !== candidate.locator?.body) {
-      throw new Error(`pstack does not serve a skill named ${String(candidate.name)}`)
-    }
-    return {
-      name: known.name,
-      description: known.description,
-      ...(known.whenToUse === undefined ? {} : { whenToUse: known.whenToUse }),
-      invocation: known.invocation,
-      provider: known.provider,
-      source: known.source,
-      resourceBase: known.resourceBase,
-      path: known.path,
-      content: await readFile(known.locator.body, 'utf8'),
-    }
-  },
+function createProvider(settings) {
+  let cachedNames = undefined
+
+  async function candidates() {
+    if (cachedNames !== undefined) return cachedNames
+    cachedNames = buildCandidates(await loadRegistry(), settings)
+    return cachedNames
+  }
+
+  return {
+    name: PROVIDER_NAME,
+    async list() {
+      return [...(await candidates()).values()]
+    },
+    async get(candidate) {
+      const known = (await candidates()).get(candidate.name)
+      if (known === undefined || known.locator.body !== candidate.locator?.body) {
+        throw new Error(`pstack does not serve a skill named ${String(candidate.name)}`)
+      }
+      const body = await readFile(known.locator.body, 'utf8')
+      return {
+        name: known.name,
+        description: known.description,
+        ...(known.whenToUse === undefined ? {} : { whenToUse: known.whenToUse }),
+        invocation: known.invocation,
+        provider: known.provider,
+        source: known.source,
+        resourceBase: known.resourceBase,
+        path: known.path,
+        content: known.locator.mode ? `${body}${renderSettings(settings)}` : body,
+      }
+    },
+  }
 }
 
 /** Cordis plugin name. */
@@ -92,7 +218,9 @@ export const inject = ['skills']
 /**
  * Register the bundled provider on `ctx.skills`.
  * @param ctx - Cordis context carrying the skill registry.
+ * @param config - the settings declared by {@link Config}.
  */
-export function apply(ctx) {
-  ctx.skills.registerProvider(() => provider)
+export function apply(ctx, config) {
+  const settings = normalizeConfig(config)
+  ctx.skills.registerProvider(() => createProvider(settings))
 }

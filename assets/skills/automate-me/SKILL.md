@@ -28,7 +28,7 @@ Update mode changes the rest of the flow:
 
 Locate the active workspace's sessions before fanning out. Read them through `cordis_inspect_*` or the session log. Stay inside this workspace's session store. Don't cross into unrelated projects' private chats.
 
-Survey recent agent conversations within that scope for recurring patterns. Run multiple parallel subagents via `subagent` (or `workflow` past about three) across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Pick each subagent's reasoning level for the job, per the Subagents section of the **pstack-mode** skill. Each slice mining subagent reads sessions the parent scoped, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
+Survey recent agent conversations within that scope for recurring patterns. Run multiple parallel subagents via `subagent` (or `workflow` past about three) across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Pick each subagent's reasoning level for the job, per the Subagents section of the **pstack** skill. Each slice mining subagent reads sessions the parent scoped, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
 
 - Response preferences (length, tone, format, "dumb it down" corrections)
 - Delegation habits (subagents, models, specialized workflows, parallelism)
@@ -60,7 +60,7 @@ Group the combined signals into sections. Common ones (use only what applies):
 - **Process**: git worktrees, commits, PRs, review/merge tooling.
 - **Skills**: skill-authoring habits, fix-the-skill-first, proposing new skills.
 
-The **pstack-mode** skill shows the shape. Read it for granularity. Don't copy its content. The user's rules are not the same as pstack-mode's.
+The **pstack** skill shows the shape. Read it for granularity. Don't copy its content. The user's rules are not the same as pstack's.
 
 ### 4. Draft the skill
 

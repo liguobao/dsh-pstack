@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "pstack",
-    "description": "pstack 全量移植：60 个注册技能、22 份 playbook、24 条可按名字引用的原则。",
+    "description": "pstack 全量移植：/pstack 指令、60 个技能、22 份 playbook、24 条原则，以及可配置的模式设置。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

@@ -1,6 +1,6 @@
 ---
-name: pstack-mode
-description: Evidence-first engineering mode. Reproduce before fixing, prove behavior on the real artifact, keep a decision trail, and route work through named playbooks and skills. Use when the user types /pstack-mode, says pstack, or asks for rigorous work with reproduction and verification. Skip for quick edits, one-line answers, and read-only questions with no follow-up work.
+name: pstack
+description: Evidence-first engineering mode. Reproduce before fixing, prove behavior on the real artifact, keep a decision trail, and route work through named playbooks and skills. Use when the user types /pstack, says pstack, or asks for rigorous work with reproduction and verification. Skip for quick edits, one-line answers, and read-only questions with no follow-up work.
 disable-model-invocation: true
 ---
 

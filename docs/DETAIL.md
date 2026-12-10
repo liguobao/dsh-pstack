@@ -13,12 +13,25 @@ Ported from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Laur
 # Usage
 
 ```
-/pstack-mode this export drops its last row since yesterday's deploy. repro first, then fix.
+/pstack this export drops its last row since yesterday's deploy. repro first, then fix.
 /interrogate review this branch.
 /arena two shapes for the markdown renderer, then graft the better parts.
 ```
 
-Any skill can be invoked on its own. `pstack-mode` is the orchestrator, not a gate.
+Any skill can be invoked on its own. `pstack` is the orchestrator, not a gate. `pstack-mode` also answers, unless you empty the alias.
+
+# Settings
+
+The plugin page carries four fields, and each one changes what the provider serves.
+
+| Setting | Default | Effect |
+|---|---|---|
+| Alias | `pstack-mode` | A second command name for the mode. Empty it to keep only `/pstack`. |
+| Auto-invoke | off | Lets the model select the mode without the human typing it. On, the mode description enters the model catalog every turn. |
+| Decision log | `decisions.tsv` | The path long and unattended runs write their decision rows to. |
+| Verification bar | standard | `strict` requires pasted command output before any completion claim; a claim without output is reported as NOT VERIFIED. |
+
+The provider appends the active values to the mode body, so the model reads the configured settings instead of assuming defaults. Saving a field reloads the plugin.
 
 # Checks
 

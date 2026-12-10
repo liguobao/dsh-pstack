@@ -22,6 +22,17 @@ plugin_manager install_bundle target=/Users/zhaozian/code/dsh-plugin/dsh-pstack
 { "dsh-pstack": "link:/Users/zhaozian/code/dsh-plugin/dsh-pstack" }
 ```
 
+## 设置
+
+插件页有四个字段，保存任一字段都会重载插件：
+
+- **别名** —— 模式的第二个指令名。默认 `pstack-mode`，清空后只保留 `/pstack`。
+- **允许模型自动调用** —— 打开后模型可以不经人点名选中该模式。默认关，因为打开会让模式说明每轮占一行 catalog。
+- **决策日志路径** —— 长任务与无人值守运行写决策行的位置，默认 `decisions.tsv`。
+- **验证门槛** —— `standard` 或 `strict`。strict 下，没有命令输出的「完成」声明一律按未验证处理。
+
+provider 会把当前生效值追加到模式正文末尾，模型读到的是你设的值。
+
 ## 验证
 
 ```
@@ -32,7 +43,7 @@ node scripts/build-coverage.mjs    # 重新生成覆盖表
 
 `check-assets.mjs` 的存在理由：残留的 Cursor 原语不会报错，agent 读到一步做不了的事，然后照常往下走。这个脚本让它变成可见的失败。
 
-装好后的活体检查：`skill(name="pstack-mode")` 必须返回 `not available for model invocation`（说明已注册且策略生效），命令面里能看到 `/pstack-mode`。
+装好后的活体检查：`skill(name="pstack")` 必须返回 `not available for model invocation`（已注册且策略生效），命令面里能看到 `/pstack`。
 
 ## 里面有什么
 

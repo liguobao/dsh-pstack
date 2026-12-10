@@ -45,7 +45,7 @@ Every real slug written must be in the detected set and at `xhigh` or below. `in
 
 ### 5. Write the models file
 
-Write `assets/references/models.md` (or the project override) with the `# defaults: 3` line, a `# budget` line with the chosen label and the effort that label names, and one line per role, using the same labels **pstack-mode** uses. Overwrite the whole file so re-runs stay idempotent. Shape:
+Write `assets/references/models.md` (or the project override) with the `# defaults: 3` line, a `# budget` line with the chosen label and the effort that label names, and one line per role, using the same labels **pstack** uses. Overwrite the whole file so re-runs stay idempotent. Shape:
 
 ```
 # pstack model configuration. One line per role. Delete a line to fall back to the skill default.

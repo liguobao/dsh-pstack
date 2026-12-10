@@ -64,7 +64,7 @@ Correct the log, not the story. The audit never edits or removes a row, even an 
 
 ## Cross-model review of the trail
 
-Before handing back, spawn a `subagent` on another vendor's model than the one that did the work, confirmed with `list_subagent_models`. Self-review is not a substitute. When this profile exposes only one vendor, say so and use a same-vendor judge as a weaker signal, or skip and say so. The subagent reads the audit trail and the run's session, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky. Pick each subagent's reasoning level for the job, per the Subagents section of the **pstack-mode** skill.
+Before handing back, spawn a `subagent` on another vendor's model than the one that did the work, confirmed with `list_subagent_models`. Self-review is not a substitute. When this profile exposes only one vendor, say so and use a same-vendor judge as a weaker signal, or skip and say so. The subagent reads the audit trail and the run's session, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky. Pick each subagent's reasoning level for the job, per the Subagents section of the **pstack** skill.
 
 - Decisions logged with weak or absent evidence.
 - Verification steps skipped or claimed without proof in the session.

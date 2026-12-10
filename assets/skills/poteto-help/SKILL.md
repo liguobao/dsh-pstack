@@ -1,6 +1,6 @@
 ---
 name: poteto-help
-description: Guides users through pstack setup, /pstack-mode, and picking the skill, playbook, or principle for a task. Type /poteto-help with a question.
+description: Guides users through pstack setup, /pstack, and picking the skill, playbook, or principle for a task. Type /poteto-help with a question.
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Answer the user's question about pstack, hand them a prompt they can send, and link the file the answer came from. For a help question, don't start the work. The user asked how, and a pstack run spends real tokens, so let them send the prompt.
 
-A message that asks for work, such as "use pstack to fix this bug", is not a help question. Read [`pstack-mode`](../../SKILL.md), do the work under it, and mention once that there is no sticky Custom Mode here, so start each new task with `/pstack-mode`.
+A message that asks for work, such as "use pstack to fix this bug", is not a help question. Read [`pstack`](../../SKILL.md), do the work under it, and mention once that there is no sticky Custom Mode here, so start each new task with `/pstack`.
 
 This file maps questions to the skills and guide pages that hold the answers. Those files own the details. Read the file you route to before you quote it, and trust it when it disagrees with this map. Prefer paths inside this installed bundle. The upstream public tree at `https://github.com/cursor/plugins/blob/main/pstack/` is reference only.
 
@@ -17,7 +17,7 @@ This file maps questions to the skills and guide pages that hold the answers. Th
 Infer the need from the message and the conversation. A named situation, such as "which skill reviews a PR?", goes straight to its section. If the need is still unclear, ask one multiple-choice question with `ask_user_question` and these options, then answer only the section they pick:
 
 - Get set up
-- Start a task with `/pstack-mode`
+- Start a task with `/pstack`
 - Pick a skill for a situation
 - Fix a run that went wrong
 - Make pstack my own
@@ -37,27 +37,27 @@ When the models file is missing and it matters, ask whether the user wants to pi
 
 1. Install with `plugin_manager install_bundle` pointing at this package, or link it in the DSH profile.
 2. Run [`/setup-pstack`](../setup-pstack/SKILL.md). It asks for a reasoning budget, maps a model to each role, and writes `assets/references/models.md` (or the project override). Skills read that file on the next invoke; it is not an auto-injected host rule. Then it offers once each to generate a verification skill and a formal verification skill for the project, unless the project already has one.
-3. Start a real task with `/pstack-mode`, a goal, and a check that can pass or fail.
+3. Start a real task with `/pstack`, a goal, and a check that can pass or fail.
 
 Installing changes nothing until the user invokes a skill. Only `/setup-pstack` loads from the user's words. The [README](../../../README.md) and [guide page 1](../../guides/01-setup.md) have the details. Offer to word their first prompt with them, per [`references/prompting.md`](references/prompting.md).
 
-If cost is the worry, say where the tokens go and how to spend fewer. pstack spends extra tokens on subagents and review panels. Rerun `/setup-pstack` and pick a smaller budget or cheaper models. A role set to `auto` or `inherit-parent` runs on the chat's model, which saves tokens when the chat runs on a cheaper model. A shorter panel list runs fewer subagents, one for each entry. Save `/pstack-mode` for work that needs rigor.
+If cost is the worry, say where the tokens go and how to spend fewer. pstack spends extra tokens on subagents and review panels. Rerun `/setup-pstack` and pick a smaller budget or cheaper models. A role set to `auto` or `inherit-parent` runs on the chat's model, which saves tokens when the chat runs on a cheaper model. A shorter panel list runs fewer subagents, one for each entry. Save `/pstack` for work that needs rigor.
 
 This package is the DSH port. Confirm slugs with `list_subagent_models` before promising a multi-vendor panel. A step that needs a missing host feature stops with a one-line note; see `assets/references/dsh-mapping.md`.
 
-## Start a task with `/pstack-mode`
+## Start a task with `/pstack`
 
-`/pstack-mode` matches the task to a playbook, copies the playbook's steps into `todo_write`, and runs the other skills as the steps need them. A good prompt states the goal and how to tell it's done. It doesn't list skills, because a hand-written sequence tends to drop or reorder steps the playbook would keep. Read [`references/prompting.md`](references/prompting.md) before you help word one. Guide page 2 under `assets/guides/` has examples.
+`/pstack` matches the task to a playbook, copies the playbook's steps into `todo_write`, and runs the other skills as the steps need them. A good prompt states the goal and how to tell it's done. It doesn't list skills, because a hand-written sequence tends to drop or reorder steps the playbook would keep. Read [`references/prompting.md`](references/prompting.md) before you help word one. Guide page 2 under `assets/guides/` has examples.
 
-There is no Custom Mode sticky attachment here. Invoke `/pstack-mode` at the start of each new task so the mode stays in scope. Mid-chat, "new task" makes the mode match a fresh playbook. `/pstack-mode` already hands playbook workers a brief that opens with its own `SKILL.md`. To get the same style from a subagent of your own, spawn `subagent` with a brief that names `<resourceBase>/SKILL.md` and, when useful, the delegated brief template under `assets/agents/`.
+There is no Custom Mode sticky attachment here. Invoke `/pstack` at the start of each new task so the mode stays in scope. Mid-chat, "new task" makes the mode match a fresh playbook. `/pstack` already hands playbook workers a brief that opens with its own `SKILL.md`. To get the same style from a subagent of your own, spawn `subagent` with a brief that names `<resourceBase>/SKILL.md` and, when useful, the delegated brief template under `assets/agents/`.
 
 ## Pick a skill
 
-The default answer is `/pstack-mode`, which runs most of the others when its steps need them. Name a skill directly when the user wants more or less of something than the playbook gives. Read the skill before you recommend it, and give one example prompt.
+The default answer is `/pstack`, which runs most of the others when its steps need them. Name a skill directly when the user wants more or less of something than the playbook gives. Read the skill before you recommend it, and give one example prompt.
 
 | The user wants to | Skill |
 |---|---|
-| Do any non-trivial task with rigor | [`/pstack-mode`](../../SKILL.md) |
+| Do any non-trivial task with rigor | [`/pstack`](../../SKILL.md) |
 | Check that the agent understood their goal and the problem before it starts | [`/in-your-own-words`](../in-your-own-words/SKILL.md) |
 | Get a prompt rewritten deeper, not bigger, before sending it: what a top professional would add, their raw material and methods, and an outside check. It returns the prompt and doesn't do the task | [`/sharpen`](../sharpen/SKILL.md) |
 | Learn the expert words for what they're building, including words borrowed from neighboring fields, with every cited source checked, and get their description rewritten with them | [`/reframe`](../reframe/SKILL.md) |
@@ -113,7 +113,7 @@ Host substitutes (see `dsh-mapping.md`):
 
 ## Playbooks and principles
 
-Playbooks are step lists inside `/pstack-mode`, not skills, so they have no slash command. Inside `/pstack-mode`, describing the task picks one, and these phrases name one directly:
+Playbooks are step lists inside `/pstack`, not skills, so they have no slash command. Inside `/pstack`, describing the task picks one, and these phrases name one directly:
 
 - "babysit this pr" or "check on pr 123" runs Babysit. It drives the PR to merge-ready and stops there. It doesn't merge unless the user asks to merge, land, or ship.
 - "land the stack" runs Shipping.
@@ -122,21 +122,21 @@ Playbooks are step lists inside `/pstack-mode`, not skills, so they have no slas
 - "full autopilot on this queue" runs Autopilot-full. "autopilot, don't merge" runs Autopilot-stack.
 - "run the eval playbook" runs Eval.
 
-Without `/pstack-mode`, name the playbook file under `assets/playbooks/` explicitly. The Playbooks section of [`pstack-mode`](../../SKILL.md) lists every playbook. [Guide page 6](../../guides/06-verify-and-ship.md) covers opening, babysitting, and landing a PR.
+Without `/pstack`, name the playbook file under `assets/playbooks/` explicitly. The Playbooks section of [`pstack`](../../SKILL.md) lists every playbook. [Guide page 6](../../guides/06-verify-and-ship.md) covers opening, babysitting, and landing a PR.
 
-pstack has no planning skill. For work that spans phases or stacked PRs, asking `/pstack-mode` for a plan runs the [Multi-phase plan playbook](../../playbooks/multi-phase-plan.md), which writes the plan and doesn't implement it. For a design question, the Prototype playbook or `/architect` settles it in code first.
+pstack has no planning skill. For work that spans phases or stacked PRs, asking `/pstack` for a plan runs the [Multi-phase plan playbook](../../playbooks/multi-phase-plan.md), which writes the plan and doesn't implement it. For a design question, the Prototype playbook or `/architect` settles it in code first.
 
-Principles are one-rule leaves that `/pstack-mode` reads and cites in its replies. The user rarely invokes one. They steer with the names instead, as in "apply prove it works. show me the real output." Typing `/principle-<name>` still loads one on demand. [Guide page 8](../../guides/08-principles.md) lists them.
+Principles are one-rule leaves that `/pstack` reads and cites in its replies. The user rarely invokes one. They steer with the names instead, as in "apply prove it works. show me the real output." Typing `/principle-<name>` still loads one on demand. [Guide page 8](../../guides/08-principles.md) lists them.
 
 ## Fix a run that went wrong
 
 | Symptom | Fix |
 |---|---|
-| The mode stopped applying after a few turns | There is no sticky Custom Mode. Start each task with `/pstack-mode`. |
+| The mode stopped applying after a few turns | There is no sticky Custom Mode. Start each task with `/pstack`. |
 | A question got treated as the next step of the last task | Say "new task", or say the turn doesn't need the mode. |
 | A new model choice had no effect | `/setup-pstack` writes a file skills re-read on the next invoke. Re-run the skill or start a fresh task. |
 | Runs cost more than expected | See the cost paragraph under Get set up. |
-| A skill didn't load on its own | Only `/setup-pstack` loads from the user's words. The others load when the user types them or when `/pstack-mode` runs them, and it doesn't run every skill. |
+| A skill didn't load on its own | Only `/setup-pstack` loads from the user's words. The others load when the user types them or when `/pstack` runs them, and it doesn't run every skill. |
 | Parallel agents overwrote each other | Give each agent its own worktree. There is no isolated cloud VM here. |
 | An overnight run moved but finished nothing | `schedule_create` (`this_session`) needs a check that can pass or fail, not a duration. See [guide page 7](../../guides/07-overnight.md). |
 | The reply claims success from a green build | Ask for the real command, flow, stored value, or profile. That's the prove-it-works principle. |
@@ -145,9 +145,9 @@ For a run that drifts, [`references/prompting.md`](references/prompting.md) has 
 
 ## Make pstack my own
 
-- [`/automate-me`](../automate-me/SKILL.md) drafts a personal mode skill from the user's own history, to use alongside `/pstack-mode`.
+- [`/automate-me`](../automate-me/SKILL.md) drafts a personal mode skill from the user's own history, to use alongside `/pstack`.
 - [`/reflect`](../reflect/SKILL.md) after a session turns its lessons into skill edits the user approves.
-- `/pstack-mode write a skill for <workflow>` runs the authoring playbook. The eval playbook tests a skill change blind.
+- `/pstack write a skill for <workflow>` runs the authoring playbook. The eval playbook tests a skill change blind.
 - Fix a misbehaving skill in its own PR, not inside the feature work where it went wrong.
 
 [Guide page 9](../../guides/09-make-it-yours.md) covers each of these.

@@ -22,6 +22,17 @@ Or as a linked package in a profile:
 { "dsh-pstack": "link:/Users/zhaozian/code/dsh-plugin/dsh-pstack" }
 ```
 
+## Settings
+
+The plugin page carries four fields, and saving one reloads the plugin:
+
+- **Alias** — a second command name for the mode. Default `pstack-mode`; empty it to keep only `/pstack`.
+- **Auto-invoke** — let the model select the mode without the human typing it. Off by default, because on costs one catalog line per turn.
+- **Decision log** — where long and unattended runs write their decision rows. Default `decisions.tsv`.
+- **Verification bar** — `standard` or `strict`. Strict refuses a completion claim that arrives without pasted command output.
+
+The provider appends the active values to the mode body, so the model reads what you set.
+
 ## Verify
 
 ```
@@ -32,7 +43,7 @@ node scripts/build-coverage.mjs    # regenerate the coverage table
 
 `scripts/check-assets.mjs` exists because a stale primitive does not fail loudly: the agent reads a step it cannot perform and continues. The check makes that loud.
 
-Live checks after install: `skill(name="pstack-mode")` must report `not available for model invocation` (the skill is registered and the policy holds), and `/pstack-mode` must appear in the command surface.
+Live checks after install: `skill(name="pstack")` must report `not available for model invocation` (registered, and the policy holds), and `/pstack` must appear in the command surface.
 
 ## What is inside
 

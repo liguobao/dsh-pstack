@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "pstack",
-    "description": "Full pstack port: 60 registered skills, 22 playbooks, 24 citable principles.",
+    "description": "Full pstack port: the /pstack command, 60 skills, 22 playbooks, 24 principles, and a settings page for the mode.",
     "detail": "docs/DETAIL.md"
   }
 }
