@@ -7,6 +7,14 @@
  *
  * Data comes from the Host half over `/dsh-pstack/config`, an `auth: 'required'`
  * route, so the browser's existing session authorizes it.
+ *
+ * Layout: one twelve-column grid for the whole card, so every row shares the
+ * same vertical rules. Column map:
+ *
+ *   role row   label 1-3   provider 4-6   model 7-10   effort 11-12
+ *   cli row    label 1-3   path     4-10   action 11-12
+ *   add row    name  1-3   path     4-8    button 11-12
+ *   verdict    label 1-3   select   4-12
  */
 
 window.__ModuleLoader__.load({
@@ -18,60 +26,79 @@ window.__ModuleLoader__.load({
     const ROUTE = '/dsh-pstack/config'
 
     const ROLES = [
-      ['code', '写代码', '改代码与调整结构'],
-      ['judgment', '判断评审', '评审、文档与取舍'],
-      ['verification', '验证复核', '复核别人写的代码'],
-      ['fanout', '任务分配', '并行分给多个子代理'],
+      ['code', '写代码', '改代码与结构'],
+      ['judgment', '判断评审', '评审与文档'],
+      ['verification', '验证复核', '复核他人代码'],
+      ['fanout', '任务分配', '并行分给子代理'],
     ]
 
     const S = {
-      card: { display: 'flex', flexDirection: 'column', gap: 18, padding: '4px 0 8px', color: 'var(--dsw-alias-label-primary)', fontSize: 13 },
-      title: { fontSize: 15, fontWeight: 600, letterSpacing: 0.2 },
-      hint: { color: 'var(--dsw-alias-label-secondary)', lineHeight: 1.6, maxWidth: 720 },
-      section: { display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 14, borderTop: '1px solid var(--dsw-alias-border-l1)' },
-      sectionTitle: { fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.8, color: 'var(--dsw-alias-label-secondary)' },
-      row: { display: 'grid', gridTemplateColumns: '92px 1fr', alignItems: 'center', gap: 12 },
-      pair: { display: 'grid', gridTemplateColumns: 'minmax(120px, 190px) minmax(140px, 1fr) 132px', gap: 8 },
-      label: { color: 'var(--dsw-alias-label-secondary)' },
+      grid: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
+        columnGap: 12,
+        rowGap: 10,
+        alignItems: 'center',
+        maxWidth: 1040,
+        color: 'var(--dsw-alias-label-primary)',
+        fontSize: 13,
+        boxSizing: 'border-box',
+      },
+      title: { gridColumn: '1 / -1', fontSize: 15, fontWeight: 600, marginTop: 2 },
+      intro: { gridColumn: '1 / -1', color: 'var(--dsw-alias-label-secondary)', lineHeight: 1.6, marginBottom: 2 },
+      divider: { gridColumn: '1 / -1', height: 1, background: 'var(--dsw-alias-border-l1)', margin: '6px 0 2px' },
+      sectionTitle: {
+        gridColumn: '1 / -1',
+        fontSize: 11,
+        fontWeight: 600,
+        letterSpacing: 0.6,
+        textTransform: 'uppercase',
+        color: 'var(--dsw-alias-label-secondary)',
+      },
+      name: { gridColumn: '1 / span 3', lineHeight: 1.25 },
+      nameSmall: { display: 'block', fontSize: 11, color: 'var(--dsw-alias-label-secondary)', marginTop: 2 },
+      muted: { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 },
       field: {
         boxSizing: 'border-box',
-        height: 30,
-        padding: '0 8px',
+        width: '100%',
+        height: 32,
+        padding: '0 9px',
         background: 'var(--dsw-alias-bg-layer-2)',
         color: 'var(--dsw-alias-label-primary)',
         border: '1px solid var(--dsw-alias-border-l1)',
         borderRadius: 8,
         font: 'inherit',
-        width: '100%',
       },
-      muted: { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 },
+      provider: { gridColumn: '4 / span 3' },
+      model: { gridColumn: '7 / span 4' },
+      effort: { gridColumn: '11 / span 2' },
+      filter: { gridColumn: '4 / span 4' },
+      cliName: { gridColumn: '1 / span 3', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 },
+      cliPath: { gridColumn: '4 / span 7' },
+      cliAction: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end' },
+      addName: { gridColumn: '1 / span 3' },
+      addPath: { gridColumn: '4 / span 5' },
+      verdict: { gridColumn: '4 / span 9' },
+      status: { gridColumn: '1 / -1', color: 'var(--dsw-alias-label-secondary)', fontSize: 12, marginTop: 2 },
+      actions: { gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 },
       dot: (ok) => ({
-        width: 7, height: 7, borderRadius: 4, display: 'inline-block', marginRight: 6,
+        width: 7, height: 7, borderRadius: 4, flexShrink: 0,
         background: ok ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)',
       }),
-      badge: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)', border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 4, padding: '1px 5px' },
+      badge: {
+        fontSize: 10, lineHeight: '14px', color: 'var(--dsw-alias-label-secondary)',
+        border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 4, padding: '0 4px', flexShrink: 0,
+      },
       primary: {
-        alignSelf: 'flex-start',
-        background: 'var(--dsw-alias-brand-primary)',
-        color: 'var(--dsw-alias-bg-base)',
-        border: 0,
-        borderRadius: 8,
-        padding: '7px 18px',
-        font: 'inherit',
-        fontWeight: 500,
-        cursor: 'pointer',
+        background: 'var(--dsw-alias-brand-primary)', color: 'var(--dsw-alias-bg-base)',
+        border: 0, borderRadius: 8, height: 32, padding: '0 18px', font: 'inherit', fontWeight: 500, cursor: 'pointer',
       },
       ghost: {
-        whiteSpace: 'nowrap',
-        flexShrink: 0,
-        background: 'transparent',
-        color: 'var(--dsw-alias-label-secondary)',
-        border: '1px solid var(--dsw-alias-border-l1)',
-        borderRadius: 8,
-        padding: '5px 12px',
-        font: 'inherit',
-        cursor: 'pointer',
+        whiteSpace: 'nowrap', background: 'transparent', color: 'var(--dsw-alias-label-secondary)',
+        border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 8, height: 32, padding: '0 12px',
+        font: 'inherit', cursor: 'pointer',
       },
+      check: { gridColumn: '4 / span 5', display: 'flex', alignItems: 'center', gap: 6 },
     }
 
     function split(route) {
@@ -125,11 +152,6 @@ window.__ModuleLoader__.load({
         .map((route) => split(route)[1])
         .filter((model) => needle === '' || model.toLowerCase().includes(needle))
 
-      const setRole = (role, provider, model) => {
-        const value = provider === '' || model === '' ? 'inherit' : `${provider}/${model}`
-        setDraft({ ...draft, models: { ...draft.models, [role]: value } })
-      }
-
       const effortsFor = (route) => {
         if (route === null || route === '') return []
         if (effortCache[route] !== undefined) return effortCache[route]
@@ -141,7 +163,13 @@ window.__ModuleLoader__.load({
         return []
       }
 
+      const setRole = (role, provider, model) => {
+        const value = provider === '' || model === '' ? 'inherit' : `${provider}/${model}`
+        setDraft({ ...draft, models: { ...draft.models, [role]: value } })
+      }
+
       const cliLines = draft.extraClis.split('\n').map((line) => line.trim()).filter(Boolean)
+      const visibleClis = (state.acp ?? []).filter((cli) => cli.available || showMissing)
 
       const commit = () => {
         setSave('saving')
@@ -162,145 +190,144 @@ window.__ModuleLoader__.load({
           .catch((error) => setSave(`error:${String(error)}`))
       }
 
-      return h('div', { style: S.card },
-        h('div', null,
-          h('div', { style: S.title }, 'pstack 模型设置'),
-          h('div', { style: { ...S.hint, marginTop: 6 } }, '每个步骤用哪个模型。值来自这台机器上能真正调用的 provider；保存后立刻写进插件配置，并出现在 /pstack 的正文里。'),
-        ),
+      const roleRows = ROLES.map(([role, name, why]) => {
+        const current = draft.models[role] ?? 'inherit'
+        const [provider, model] = current === 'inherit' ? ['', ''] : split(current)
+        return [
+          h('div', { key: `${role}-label`, style: S.name },
+            h('div', null, name),
+            h('span', { style: S.nameSmall }, why),
+          ),
+          h('select', {
+            key: `${role}-provider`,
+            style: { ...S.field, ...S.provider },
+            value: provider,
+            onChange: (event) => {
+              const next = event.target.value
+              setRole(role, next, modelsOf(next)[0] ?? '')
+            },
+          }, [
+            h('option', { key: '', value: '' }, '跟随会话'),
+            ...providers.map((p) => h('option', { key: p, value: p }, p)),
+          ]),
+          h('select', {
+            key: `${role}-model`,
+            style: { ...S.field, ...S.model },
+            value: model,
+            disabled: provider === '',
+            onChange: (event) => setRole(role, provider, event.target.value),
+          }, provider === ''
+            ? [h('option', { key: '', value: '' }, '—')]
+            : modelsOf(provider).map((m) => h('option', { key: m, value: m }, m))),
+          h('select', {
+            key: `${role}-effort`,
+            style: { ...S.field, ...S.effort },
+            value: draft.efforts?.[role] ?? '',
+            disabled: provider === '',
+            title: '推理等级',
+            onChange: (event) => setDraft({ ...draft, efforts: { ...draft.efforts, [role]: event.target.value } }),
+          }, [
+            h('option', { key: '', value: '' }, provider === '' ? '—' : '默认等级'),
+            ...effortsFor(provider === '' ? null : `${provider}/${model}`).map((id) => h('option', { key: id, value: id }, id)),
+          ]),
+        ]
+      })
 
-        h('div', { style: S.section },
-          h('div', { style: S.sectionTitle }, '角色'),
+      return h('div', { style: S.grid },
+        h('div', { style: S.title }, 'pstack 模型设置'),
+        h('div', { style: S.intro }, '每个步骤用哪个模型、哪个推理等级。值来自这台机器上能真正调用的 provider；保存后写进插件配置，并出现在 /pstack 的正文里。'),
+
+        h('div', { style: S.divider }),
+        h('div', { style: S.sectionTitle }, '角色'),
+        h('input', {
+          style: { ...S.field, ...S.filter },
+          placeholder: '筛选模型，例如 gpt-5 或 mimo',
+          value: filter,
+          onChange: (event) => setFilter(event.target.value),
+        }),
+        h('div', { style: { gridColumn: '1 / span 3' } }),
+        ...roleRows.flat(),
+
+        h('div', { style: S.divider }),
+        h('div', { style: S.sectionTitle }, '本地 CLI'),
+        h('div', { style: { ...S.intro, marginBottom: 0 } }, '用于「验证用 CLI」的独立评审。扫描到的是这台机器上找到的；ACP 的是 ds-harness-remote 配的；也可以自己加一条。'),
+        h('label', { style: S.check },
           h('input', {
-            style: { ...S.field, maxWidth: 260, marginBottom: 2 },
-            placeholder: '筛选模型，例如 gpt-5 或 mimo',
-            value: filter,
-            onChange: (event) => setFilter(event.target.value),
+            type: 'checkbox',
+            checked: showMissing,
+            onChange: (event) => setShowMissing(event.target.checked),
           }),
-          ...ROLES.map(([role, name, why]) => {
-            const current = draft.models[role] ?? 'inherit'
-            const [provider, model] = current === 'inherit' ? ['', ''] : split(current)
-            return h('div', { key: role, style: S.row },
-              h('div', null,
-                h('div', null, name),
-                h('div', { style: { ...S.muted, fontSize: 11 } }, why),
-              ),
-              h('div', { style: S.pair },
-                h('select', {
-                  style: S.field,
-                  value: provider,
-                  onChange: (event) => {
-                    const next = event.target.value
-                    const first = modelsOf(next)[0]
-                    setRole(role, next, first ?? '')
-                  },
-                }, [
-                  h('option', { key: '', value: '' }, '跟随会话'),
-                  ...providers.map((p) => h('option', { key: p, value: p }, p)),
-                ]),
-                h('select', {
-                  style: S.field,
-                  value: model,
-                  disabled: provider === '',
-                  onChange: (event) => setRole(role, provider, event.target.value),
-                }, provider === ''
-                  ? [h('option', { key: '', value: '' }, '—')]
-                  : modelsOf(provider).map((m) => h('option', { key: m, value: m }, m))),
-                h('select', {
-                  style: S.field,
-                  value: draft.efforts?.[role] ?? '',
-                  disabled: provider === '',
-                  title: '推理等级',
-                  onChange: (event) => setDraft({ ...draft, efforts: { ...draft.efforts, [role]: event.target.value } }),
-                }, [
-                  h('option', { key: '', value: '' }, provider === '' ? '—' : '默认等级'),
-                  ...effortsFor(provider === '' ? null : `${provider}/${model}`).map((id) => h('option', { key: id, value: id }, id)),
-                ]),
-              ),
-            )
-          }),
+          h('span', { style: S.muted }, `显示未安装的（${(state.acp ?? []).filter((cli) => !cli.available).length}）`),
         ),
-
-        h('div', { style: S.section },
-          h('div', { style: S.sectionTitle }, '本地 CLI'),
-          h('div', { style: S.hint }, '用于「验证用 CLI」的独立评审。扫描到的是这台机器上找到的；ACP 的是 ds-harness-remote 配的；也可以自己加一条。'),
-          h('label', { style: { ...S.muted, display: 'flex', alignItems: 'center', gap: 6 } },
-            h('input', {
-              type: 'checkbox',
-              checked: showMissing,
-              onChange: (event) => setShowMissing(event.target.checked),
-            }),
-            `显示未安装的（${(state.acp ?? []).filter((cli) => !cli.available).length}）`,
+        ...visibleClis.flatMap((cli) => [
+          h('div', { key: `${cli.id}-name`, style: S.cliName },
+            h('span', { style: S.dot(cli.available) }),
+            h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, cli.id),
+            h('span', { style: S.badge }, ({ acp: 'ACP', extra: '自加', scan: '扫描' })[cli.source] ?? cli.source),
           ),
-          ...(state.acp ?? []).filter((cli) => cli.available || showMissing).map((cli) => h('div', { key: cli.id, style: { ...S.row, gridTemplateColumns: '150px 1fr' } },
-            h('div', { style: { display: 'flex', alignItems: 'center' } },
-              h('span', { style: S.dot(cli.available) }),
-              h('span', null, cli.id),
-              h('span', { style: { ...S.badge, marginLeft: 8 } }, ({ acp: 'ACP', extra: '自加', scan: '扫描' })[cli.source] ?? cli.source),
-            ),
-            cli.source === 'scan'
-              ? h('div', { style: S.muted }, cli.path)
-              : h('input', {
-                style: S.field,
-                placeholder: cli.available ? (cli.path ?? '') : '未安装，忽略即可；要用就填绝对路径',
-                value: draft.cliPaths?.[cli.id] ?? '',
-                onChange: (event) => setDraft({ ...draft, cliPaths: { ...draft.cliPaths, [cli.id]: event.target.value } }),
-              }),
-          )),
-          h('div', { style: { ...S.row, gridTemplateColumns: '150px 1fr auto' } },
-            h('input', {
-              style: S.field,
-              placeholder: '名称，例如 mine-claude',
-              value: adding.id,
-              onChange: (event) => setAdding({ ...adding, id: event.target.value }),
+          cli.source === 'scan'
+            ? h('div', { key: `${cli.id}-path`, style: { ...S.cliPath, ...S.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, cli.path)
+            : h('input', {
+              key: `${cli.id}-input`,
+              style: { ...S.field, ...S.cliPath },
+              placeholder: cli.available ? (cli.path ?? '') : '未安装，忽略即可；要用就填绝对路径',
+              value: draft.cliPaths?.[cli.id] ?? '',
+              onChange: (event) => setDraft({ ...draft, cliPaths: { ...draft.cliPaths, [cli.id]: event.target.value } }),
             }),
-            h('div', { style: { display: 'flex', gap: 8 } },
-              h('input', {
-                style: S.field,
-                placeholder: '/绝对/路径/到/可执行文件',
-                value: adding.path,
-                onChange: (event) => setAdding({ ...adding, path: event.target.value }),
-              }),
-              h('button', {
-                type: 'button',
-                style: S.ghost,
-                onClick: () => {
-                  const id = adding.id.trim()
-                  const path = adding.path.trim()
-                  if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || path === '') return
-                  setDraft({ ...draft, extraClis: [...cliLines, `${id}=${path}`].join('\n') })
-                  setAdding({ id: '', path: '' })
-                },
-              }, '添加'),
-            ),
-          ),
-          ...cliLines.map((line) => h('div', { key: line, style: { ...S.row, gridTemplateColumns: '150px 1fr' } },
-            h('div', { style: S.muted }, line.split('=')[0]),
-            h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 8 } },
-              h('span', { style: S.muted }, line.split('=').slice(1).join('=')),
+          h('div', { key: `${cli.id}-action`, style: S.cliAction }),
+        ]),
+        h('input', {
+          style: { ...S.field, ...S.addName },
+          placeholder: '名称，例如 mine-claude',
+          value: adding.id,
+          onChange: (event) => setAdding({ ...adding, id: event.target.value }),
+        }),
+        h('input', {
+          style: { ...S.field, ...S.addPath },
+          placeholder: '/绝对/路径/到/可执行文件',
+          value: adding.path,
+          onChange: (event) => setAdding({ ...adding, path: event.target.value }),
+        }),
+        h('div', { style: S.cliAction },
+          h('button', {
+            type: 'button',
+            style: S.ghost,
+            onClick: () => {
+              const id = adding.id.trim()
+              const path = adding.path.trim()
+              if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || path === '') return
+              setDraft({ ...draft, extraClis: [...cliLines, `${id}=${path}`].join('\n') })
+              setAdding({ id: '', path: '' })
+            },
+          }, '添加'),
+        ),
+        ...cliLines.flatMap((line) => {
+          const id = line.split('=')[0]
+          const path = line.split('=').slice(1).join('=')
+          return [
+            h('div', { key: `${line}-name`, style: S.cliName }, h('span', { style: S.badge }, '自加'), h('span', null, id)),
+            h('div', { key: `${line}-path`, style: { ...S.cliPath, ...S.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, path),
+            h('div', { key: `${line}-action`, style: S.cliAction },
               h('button', {
                 type: 'button',
                 style: S.ghost,
                 onClick: () => setDraft({ ...draft, extraClis: cliLines.filter((l) => l !== line).join('\n') }),
               }, '移除'),
             ),
-          )),
-          h('div', { style: S.row },
-            h('span', { style: S.label }, '验证用 CLI'),
-            h('select', {
-              style: S.field,
-              value: draft.verificationCli ?? '',
-              onChange: (event) => setDraft({ ...draft, verificationCli: event.target.value }),
-            }, [
-              h('option', { key: '', value: '' }, '不用，跟随「验证复核」角色'),
-              ...(state.acp ?? []).filter((cli) => cli.available).map((cli) => h('option', { key: cli.id, value: cli.id }, `${cli.id}（独立评审）`)),
-            ]),
-          ),
-        ),
+          ]
+        }),
+        h('div', { style: S.name }, h('span', { style: S.muted }, '验证用 CLI')),
+        h('select', {
+          style: { ...S.field, ...S.verdict },
+          value: draft.verificationCli ?? '',
+          onChange: (event) => setDraft({ ...draft, verificationCli: event.target.value }),
+        }, [
+          h('option', { key: '', value: '' }, '不用，跟随「验证复核」角色'),
+          ...(state.acp ?? []).filter((cli) => cli.available).map((cli) => h('option', { key: cli.id, value: cli.id }, `${cli.id}（独立评审）`)),
+        ]),
 
-        h('div', { style: S.muted },
-          `${routes.length} 条路由 · ${providers.length} 个 provider · 凭据：${(state.keys ?? []).join(', ') || '无'}`),
-
-        h('div', { style: { display: 'flex', gap: 12, alignItems: 'center' } },
+        h('div', { style: S.status }, `${routes.length} 条路由 · ${providers.length} 个 provider · 凭据：${(state.keys ?? []).join(', ') || '无'}`),
+        h('div', { style: S.actions },
           h('button', { type: 'button', style: S.primary, onClick: commit, disabled: save === 'saving' },
             save === 'saving' ? '保存中…' : '保存'),
           save === 'saved' ? h('span', { style: { color: 'var(--dsw-alias-state-success-primary)' } }, '已保存') : null,
