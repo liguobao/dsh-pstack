@@ -369,13 +369,28 @@ window.__ModuleLoader__.load({
         setDraft({ ...draft, models: { ...draft.models, [key]: parts.length === 0 ? 'inherit' : parts.join(',') } })
       }
 
-      // A list role collects routes; a single role holds exactly one. Both draw
-      // the same two selects, but the list role appends and the single replaces.
+      // A list role shows its first route in the same two selects a single role
+      // uses, so a filled role looks filled. Extra routes hang under it as plain
+      // rows; the picker below only ever appends.
       const listRow = ({ key, label, hint }) => {
         const current = draft.models[key] ?? 'inherit'
         const parts = current === 'inherit' || current.startsWith('cli:')
           ? []
           : current.split(',').map((part) => part.trim()).filter(Boolean)
+        const primary = parts[0] ?? ''
+        const isCliRoute = primary.startsWith('cli:')
+        const [primaryProvider, primaryModel] = primary === '' ? ['', ''] : isCliRoute ? [primary, ''] : split(primary)
+        const reachable = primaryProvider !== '' && primaryProvider !== '' && !isCliRoute
+        const extra = parts.slice(1)
+
+        const setPrimary = (provider, model) => {
+          const route = provider.startsWith('cli:')
+            ? provider
+            : provider === '' || model === '' ? '' : `${provider}/${model}`
+          if (route === '') return setRouteList(key, extra)
+          setRouteList(key, [route, ...extra])
+        }
+
         const pick = picker[key] ?? { provider: '', model: '' }
         const setPick = (next) => setPicker({ ...picker, [key]: next })
         const add = () => {
@@ -386,21 +401,22 @@ window.__ModuleLoader__.load({
           setRouteList(key, [...parts, route])
           setPick({ provider: '', model: '' })
         }
+
         return [
           h('div', { key: `${key}-label`, style: S.name },
             h('div', null, label),
             h('span', { style: S.nameSmall }, hint),
           ),
           h('select', {
-            key: `${key}-pick-provider`,
+            key: `${key}-provider`,
             style: { ...S.field, ...S.provider },
-            value: pick.provider,
+            value: primaryProvider,
             onChange: (event) => {
               const provider = event.target.value
-              setPick(provider.startsWith('cli:') ? { provider, model: '' } : { provider, model: modelsOf(provider)[0] ?? '' })
+              setPrimary(provider, modelsOf(provider)[0] ?? '')
             },
           }, [
-            h('option', { key: '', value: '' }, '选择厂商'),
+            h('option', { key: '', value: '' }, '跟随会话'),
             ...providers.map((p) => h('option', { key: p, value: p }, p)),
             ...visibleClis.length === 0
               ? []
@@ -408,26 +424,56 @@ window.__ModuleLoader__.load({
                 visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
           ]),
           h('select', {
-            key: `${key}-pick-model`,
+            key: `${key}-model`,
             style: { ...S.field, ...S.model },
-            value: pick.model,
-            disabled: pick.provider === '' || pick.provider.startsWith('cli:'),
-            onChange: (event) => setPick({ ...pick, model: event.target.value }),
-          }, pick.provider === ''
-            ? [h('option', { key: '', value: '' }, '选择模型')]
-            : pick.provider.startsWith('cli:')
+            value: primaryModel,
+            disabled: primaryProvider === '' || isCliRoute,
+            onChange: (event) => setPrimary(primaryProvider, event.target.value),
+          }, primaryProvider === ''
+            ? [h('option', { key: '', value: '' }, '—')]
+            : isCliRoute
               ? [h('option', { key: '', value: '' }, '由 CLI 决定')]
-              : modelsOf(pick.provider).map((m) => h('option', { key: m, value: m }, m))),
-          h('div', { key: `${key}-add`, style: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end' } },
-            h('button', { type: 'button', style: S.ghost, onClick: add }, '添加'),
+              : modelsOf(primaryProvider).map((m) => h('option', { key: m, value: m }, m))),
+          h('div', { key: `${key}-tools`, style: { gridColumn: '11 / span 2', display: 'flex', justifyContent: 'flex-end', gap: 6 } },
+            h('button', { type: 'button', style: { ...S.ghost, height: 26, padding: '0 8px' }, title: '再添加一条路由', onClick: add }, '+'),
+            extra.length === 0
+              ? null
+              : h('span', { style: { ...S.muted, alignSelf: 'center' } }, `共 ${parts.length} 条`),
           ),
-          ...parts.map((route, index) => h('div', { key: `${key}-${route}`, style: { gridColumn: '1 / span 10', display: 'flex', alignItems: 'center', gap: 8, ...S.muted, paddingLeft: 28 } },
-            h('span', { style: { opacity: 0.7 } }, index === 0 ? '↳ 池内路由' : ''),
+          h('div', { key: `${key}-addpick`, style: { gridColumn: '4 / span 5', display: 'flex', gap: 6 } },
+            h('select', {
+              style: { ...S.field },
+              value: pick.provider,
+              onChange: (event) => {
+                const provider = event.target.value
+                setPick(provider.startsWith('cli:') ? { provider, model: '' } : { provider, model: modelsOf(provider)[0] ?? '' })
+              },
+            }, [
+              h('option', { key: '', value: '' }, '追加一条：选择厂商'),
+              ...providers.map((p) => h('option', { key: p, value: p }, p)),
+              ...visibleClis.length === 0
+                ? []
+                : [h('optgroup', { key: 'cli', label: '本地 CLI' },
+                  visibleClis.map((cli) => h('option', { key: `cli:${cli.id}`, value: `cli:${cli.id}` }, cli.id)))],
+            ]),
+            h('select', {
+              style: { ...S.field },
+              value: pick.model,
+              disabled: pick.provider === '' || pick.provider.startsWith('cli:'),
+              onChange: (event) => setPick({ ...pick, model: event.target.value }),
+            }, pick.provider === ''
+              ? [h('option', { key: '', value: '' }, '选择模型')]
+              : pick.provider.startsWith('cli:')
+                ? [h('option', { key: '', value: '' }, '由 CLI 决定')]
+                : modelsOf(pick.provider).map((m) => h('option', { key: m, value: m }, m))),
+          ),
+          ...extra.map((route) => h('div', { key: `${key}-${route}`, style: { gridColumn: '4 / span 7', display: 'flex', alignItems: 'center', gap: 8, ...S.muted } },
+            h('span', null, route),
             h('button', {
               type: 'button',
-              style: { ...S.ghost, height: 24, padding: '0 8px' },
+              style: { ...S.ghost, height: 22, padding: '0 6px' },
               onClick: () => setRouteList(key, parts.filter((part) => part !== route)),
-            }, '移除'),
+            }, '✕'),
           )),
         ]
       }

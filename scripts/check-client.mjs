@@ -190,6 +190,21 @@ if (card === undefined) {
       for (const role of stillInherit) {
         if (!text.includes(role)) failures.push(`suggest: ${role} missing from the rendered plan`)
       }
+      // a filled role must show up as a select value, not only as an option in
+      // some picker, or the card looks empty right after suggesting
+      const collect = (node, type, out = []) => {
+        if (!node || typeof node !== 'object') return out
+        if (node.type === type) out.push(node)
+        for (const child of node.children ?? []) collect(child, type, out)
+        return out
+      }
+      // both halves count: a provider select holding 'openai' and a model select
+      // holding 'gpt-6.1-sol' are one filled role between them
+      const empty = new Set(['', '—', 'inherit', '跟随会话', '选择厂商', '选择模型'])
+      const filled = collect(after, 'select')
+        .map((node) => node.props?.value)
+        .filter((value) => typeof value === 'string' && !empty.has(value))
+      if (filled.length < 12) failures.push(`suggest: only ${filled.length} selects carry a choice after the click`)
       if (!text.includes('deepseek-v4-pro')) failures.push('suggest: a tie did not resolve toward the stronger sibling')
       if (!text.includes('openai/gpt-6.1-sol')) failures.push('suggest: the second vendor was not used for a comparison role')
     }
