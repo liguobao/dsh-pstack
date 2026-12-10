@@ -1,6 +1,6 @@
 {
   "name": "dsh-pstack",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "private": true,
   "description": "Full pstack port for DeepSeek Harness: 60 registered skills, 22 playbooks, 24 citable principles, and a bundled skill provider with no build step.",
   "type": "module",
@@ -9,10 +9,12 @@
     ".": "./index.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./client": "./client.js"
   },
   "files": [
     "index.js",
+    "client.js",
     "cordis.patch.yml",
     "lib",
     "dsh-plugin.json",
@@ -31,6 +33,16 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
     }
   },
   "keywords": [

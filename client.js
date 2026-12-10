@@ -1,0 +1,154 @@
+/**
+ * Browser half: a configuration card inside the Plugins settings page.
+ *
+ * The card is registered twice, matching how the Plugins page resolves
+ * configuration: once per row (`plugins.row.config`, keyed by
+ * `<package>#<row id>`) and once per bundle (`plugins.bundle.config`, keyed by
+ * package name). Both render the same component.
+ *
+ * Data comes from the Host half over `/dsh-pstack/config`, an `auth: 'required'`
+ * route, so the browser's existing session authorizes it.
+ */
+
+window.__ModuleLoader__.load({
+  id: 'dsh-pstack',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+
+    const ROUTE = '/dsh-pstack/config'
+
+    const label = {
+      title: 'pstack 模型设置',
+      hint: '这些值来自这台机器上已配置的 provider 与密钥，选完保存会立刻写入插件配置。',
+      route: '模型路由',
+      key: '已配置的凭据',
+      none: '（未检测到）',
+      save: '保存',
+      saving: '保存中…',
+      saved: '已保存',
+      loading: '读取中…',
+      failed: '读取失败',
+    }
+
+    const box = {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 10,
+      padding: '12px 0',
+      color: 'var(--dsw-alias-label-primary)',
+    }
+    const rowStyle = {
+      display: 'grid',
+      gridTemplateColumns: '120px 1fr',
+      alignItems: 'center',
+      gap: 12,
+    }
+    const muted = { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 }
+    const select = {
+      background: 'var(--dsw-alias-bg-layer-2)',
+      color: 'var(--dsw-alias-label-primary)',
+      border: '1px solid var(--dsw-alias-border-l1)',
+      borderRadius: 6,
+      padding: '4px 8px',
+      font: 'inherit',
+      width: '100%',
+    }
+
+    const ROLES = [
+      ['code', '写代码'],
+      ['judgment', '判断评审'],
+      ['verification', '验证复核'],
+      ['fanout', '扇出'],
+    ]
+
+    function SettingsCard() {
+      const [state, setState] = React.useState({ status: 'loading' })
+      const [draft, setDraft] = React.useState({})
+      const [save, setSave] = React.useState('idle')
+
+      React.useEffect(() => {
+        let alive = true
+        fetch(ROUTE, { credentials: 'same-origin' })
+          .then((response) => response.json())
+          .then((data) => {
+            if (!alive) return
+            setState({ status: 'ready', ...data })
+            setDraft({ ...(data.config?.models ?? {}) })
+          })
+          .catch((error) => alive && setState({ status: 'error', error: String(error) }))
+        return () => {
+          alive = false
+        }
+      }, [])
+
+      if (state.status === 'loading') return h('div', { style: muted }, label.loading)
+      if (state.status === 'error') {
+        return h('div', { style: { ...muted, color: 'var(--dsw-alias-state-error-primary)' } }, `${label.failed}: ${state.error}`)
+      }
+
+      const options = ['inherit', ...(state.routes ?? [])]
+
+      const commit = () => {
+        setSave('saving')
+        fetch(ROUTE, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ models: draft }),
+        })
+          .then((response) => response.json())
+          .then((data) => setSave(data.ok === true ? 'saved' : `error:${JSON.stringify(data)}`))
+          .catch((error) => setSave(`error:${String(error)}`))
+      }
+
+      return h('div', { style: box },
+        h('div', { style: { fontWeight: 600 } }, label.title),
+        h('div', { style: muted }, label.hint),
+        ...ROLES.map(([role, text]) =>
+          h('label', { key: role, style: rowStyle },
+            h('span', null, text),
+            h('select', {
+              style: select,
+              value: draft[role] ?? 'inherit',
+              onChange: (event) => setDraft({ ...draft, [role]: event.target.value }),
+            }, options.map((option) => h('option', { key: option, value: option }, option))),
+          ),
+        ),
+        h('div', { style: muted }, `${label.route}: ${(state.routes ?? []).join(' / ') || label.none}`),
+        h('div', { style: muted }, `${label.key}: ${(state.keys ?? []).join(', ') || label.none}`),
+        h('div', { style: { display: 'flex', gap: 12, alignItems: 'center' } },
+          h('button', {
+            type: 'button',
+            onClick: commit,
+            disabled: save === 'saving',
+            style: {
+              background: 'var(--dsw-alias-brand-primary)',
+              color: 'var(--dsw-alias-bg-base)',
+              border: 0,
+              borderRadius: 6,
+              padding: '6px 14px',
+              font: 'inherit',
+              cursor: 'pointer',
+            },
+          }, save === 'saving' ? label.saving : label.save),
+          save === 'saved' ? h('span', { style: { color: 'var(--dsw-alias-state-success-primary)' } }, label.saved) : null,
+          save.startsWith('error:') ? h('span', { style: { color: 'var(--dsw-alias-state-error-primary)' } }, save.slice(6)) : null,
+        ),
+      )
+    }
+
+    return {
+      inject: ['slots'],
+      apply(ctx) {
+        const shared = { locale: 'pstack' }
+        ctx.slots.inject('plugins.row.config', () =>
+          ctx.slots.register({ name: 'plugins.row.config', key: 'dsh-pstack#skill-pstack', ...shared, inject: () => ({}) }, SettingsCard),
+        )
+        ctx.slots.inject('plugins.bundle.config', () =>
+          ctx.slots.register({ name: 'plugins.bundle.config', key: 'dsh-pstack', ...shared, inject: () => ({}) }, SettingsCard),
+        )
+      },
+    }
+  },
+})

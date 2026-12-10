@@ -255,6 +255,90 @@ function createProvider(settings) {
   }
 }
 
+const ROUTE = '/dsh-pstack'
+
+/**
+ * Serves the configuration card's data and accepts its writes.
+ *
+ * The browser half cannot read this machine, and a client plugin has no host
+ * channel here, so the Host publishes one authorized loopback route. Values are
+ * validated against what detection actually reported, so the card cannot write
+ * a route this machine does not have.
+ *
+ * @param ctx - Cordis context.
+ */
+function registerConfigRoute(ctx) {
+  const webServer = ctx.get('webServer')
+  if (webServer === undefined || typeof webServer.register !== 'function') return
+
+  const handler = async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://dsh.internal')
+    if (url.pathname !== `${ROUTE}/config`) {
+      res.writeHead(404)
+      res.end('not found')
+      return
+    }
+
+    const send = (status, body) => {
+      const payload = JSON.stringify(body)
+      res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) })
+      res.end(payload)
+    }
+
+    if (req.method === 'GET') {
+      const settings = normalizeConfig(ctx.fiber?.entry?.config)
+      send(200, { ok: true, routes: DETECTED.routes, keys: DETECTED.keys, config: settings })
+      return
+    }
+
+    if (req.method !== 'POST') {
+      send(405, { ok: false, reason: 'method not allowed' })
+      return
+    }
+
+    const editor = ctx.get('configEditor')
+    if (editor === undefined || typeof editor.edit !== 'function') {
+      send(503, { ok: false, reason: 'this profile cannot save configuration' })
+      return
+    }
+
+    const chunks = []
+    for await (const chunk of req) chunks.push(chunk)
+    let body
+    try {
+      body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    } catch {
+      send(400, { ok: false, reason: 'body is not JSON' })
+      return
+    }
+
+    const allowed = new Set(['inherit', ...DETECTED.routes])
+    const models = {}
+    for (const [role] of ROLES) {
+      const value = body?.models?.[role]
+      if (value === undefined) continue
+      if (typeof value !== 'string' || !allowed.has(value)) {
+        send(400, { ok: false, reason: `${role}: ${String(value)} is not one of ${[...allowed].join(', ')}` })
+        return
+      }
+      models[role] = value
+    }
+
+    try {
+      await editor.edit(ctx.fiber.entry, (current) => ({ ...current, models: { ...(current?.models ?? {}), ...models } }))
+    } catch (error) {
+      send(500, { ok: false, reason: String(error?.message ?? error) })
+      return
+    }
+    send(200, { ok: true })
+  }
+
+  const dispose = webServer.register({ kind: 'prefix', path: ROUTE, auth: 'required', handler })
+  ctx.effect(() => () => {
+    void dispose()
+  })
+}
+
 /** Cordis plugin name. */
 export const name = 'skill-pstack'
 
@@ -269,4 +353,5 @@ export const inject = ['skills']
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
   ctx.skills.registerProvider(() => createProvider(settings))
+  registerConfigRoute(ctx)
 }
