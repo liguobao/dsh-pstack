@@ -424,6 +424,33 @@ function registerConfigRoute(ctx, settings) {
       return
     }
 
+    if (url.pathname === `${ROUTE}/skills`) {
+      const skills = ctx.get('skills')
+      if (skills === undefined || typeof skills.list !== 'function') {
+        send(503, { ok: false, reason: 'no skills service in this context' })
+        return
+      }
+      try {
+        const summaries = await skills.list()
+        send(200, {
+          ok: true,
+          total: summaries.length,
+          skills: summaries.map((entry) => ({
+            name: entry.name,
+            provider: entry.provider,
+            source: entry.source,
+            path: entry.path ?? '',
+            modelInvocable: entry.invocation?.modelInvocable === true,
+            userInvocable: entry.invocation?.userInvocable === true,
+            description: entry.description,
+          })),
+        })
+      } catch (error) {
+        send(500, { ok: false, reason: String(error?.message ?? error) })
+      }
+      return
+    }
+
     if (url.pathname === `${ROUTE}/efforts`) {
       const route = url.searchParams.get('route') ?? ''
       const cut = route.indexOf('/')
