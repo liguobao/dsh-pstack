@@ -373,6 +373,18 @@ function registerConfigRoute(ctx, settings) {
 
   const handler = async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://dsh.internal')
+    if (url.pathname !== `${ROUTE}/config`) {
+      res.writeHead(404)
+      res.end('not found')
+      return
+    }
+
+    const send = (status, body) => {
+      const payload = JSON.stringify(body)
+      res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) })
+      res.end(payload)
+    }
+
     if (url.pathname === `${ROUTE}/efforts`) {
       const route = url.searchParams.get('route') ?? ''
       const cut = route.indexOf('/')
@@ -392,18 +404,6 @@ function registerConfigRoute(ctx, settings) {
         send(200, { ok: false, efforts: [], reason: String(error?.message ?? error) })
       }
       return
-    }
-
-    if (url.pathname !== `${ROUTE}/config`) {
-      res.writeHead(404)
-      res.end('not found')
-      return
-    }
-
-    const send = (status, body) => {
-      const payload = JSON.stringify(body)
-      res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) })
-      res.end(payload)
     }
 
     if (req.method === 'GET') {
