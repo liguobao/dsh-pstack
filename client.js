@@ -449,16 +449,32 @@ window.__ModuleLoader__.load({
      * this conversation runs under, and disappears without a word when the
      * session is an ordinary single-model one.
      */
+    // The attachment is a still, so the breathing is done in CSS: a slow scale
+    // that reads as alive without pretending to be an animation that is not there.
+    const MOTION = `
+@keyframes dsh-pstack-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+.dsh-pstack-mark { animation: dsh-pstack-breathe 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .dsh-pstack-mark { animation: none; }
+}
+`
+
     function ModeMark(props) {
       if (readPreset(props) !== PRESET) return null
       return h('div', {
         title: '土豆姐模式：多模型协作已启用',
         style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
       },
+      h('style', { key: 'motion' }, MOTION),
       h('img', {
+        key: 'face',
+        className: 'dsh-pstack-mark',
         src: AVATAR,
         alt: '土豆姐模式',
-        style: { width: 18, height: 18, borderRadius: 9, objectFit: 'cover', display: 'block' },
+        style: { width: 18, height: 18, borderRadius: '50%', objectFit: 'cover', display: 'block' },
       }),
       '土豆姐模式')
     }
