@@ -581,48 +581,6 @@ window.__ModuleLoader__.load({
         h('div', { style: S.intro }, '每个步骤用哪个模型、哪个推理等级。值来自这台机器上能真正调用的 provider；保存后写进插件配置，并出现在 /pstack 的正文里。'),
 
         h('div', { style: S.divider }),
-        h('div', { style: { ...S.sectionTitle, gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
-          h('span', null, '角色'),
-          h('button', {
-            type: 'button',
-            style: { ...S.ghost, height: 32, padding: '0 12px', fontSize: 13, textTransform: 'none', letterSpacing: 0 },
-            title: '按模型名推断一次分工，填进表单但不保存',
-            disabled: suggesting,
-            onClick: async () => {
-              setSuggesting(true)
-              try {
-                const response = await fetch(`${BASE}/models`, { credentials: 'same-origin', signal: AbortSignal.timeout(15000) })
-                const data = await response.json()
-                const plan = planFromCapability(data.models ?? [], visibleClis)
-                if (plan === null) return
-                setDraft({
-                  ...draft,
-                  models: { ...draft.models, ...plan.models },
-                  pools: { ...draft.pools, ...plan.pools },
-                })
-              } catch (error) {
-                setSave(`error:评估失败 ${String(error?.message ?? error)}`)
-              } finally {
-                setSuggesting(false)
-              }
-            },
-          }, suggesting ? '评估中…' : '推荐'),
-        ),
-        discoveryErrors.length === 0
-          ? null
-          : h('div', { style: { gridColumn: '1 / -1', color: 'var(--dsw-alias-state-error-primary)', fontSize: 12 } },
-            `发现失败：${discoveryErrors.map((e) => `${e.provider}（${e.message}）`).join('；')}`),
-        ...roleRows.flat(),
-        h('div', { style: S.divider }),
-        h('div', { style: S.sectionTitle }, '多模型池'),
-        h('div', { style: { ...S.intro, marginBottom: 0 } },
-          '需要多个模型的任务从这里取：方案竞选用强+中各一条（不同厂商），交叉评审用强池（非作者厂商），并行执行用弱池，对抗评审用中池（不同厂商）。池为空就回退到会话模型。'),
-        h('div', { style: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' } },
-          ...POOLS.map((pool, index) => poolColumn(pool, index)),
-        ),
-        poolDialogView,
-
-        h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '本地 CLI'),
         h('div', { style: { ...S.intro, marginBottom: 0 } }, '用于「验证用 CLI」的独立评审。扫描到的是这台机器上找到的；ACP 的是 ds-harness-remote 配的；也可以自己加一条。'),
         ...visibleClis.flatMap((cli) => [
@@ -691,6 +649,48 @@ window.__ModuleLoader__.load({
           h('option', { key: '', value: '' }, '不用，跟随「验证复核」角色'),
           ...(state.acp ?? []).filter((cli) => cli.available).map((cli) => h('option', { key: cli.id, value: cli.id }, `${cli.id}（独立评审）`)),
         ]),
+
+        h('div', { style: S.divider }),
+        h('div', { style: { ...S.sectionTitle, gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
+          h('span', null, '角色'),
+          h('button', {
+            type: 'button',
+            style: { ...S.ghost, height: 32, padding: '0 12px', fontSize: 13, textTransform: 'none', letterSpacing: 0 },
+            title: '按模型名推断一次分工，填进表单但不保存',
+            disabled: suggesting,
+            onClick: async () => {
+              setSuggesting(true)
+              try {
+                const response = await fetch(`${BASE}/models`, { credentials: 'same-origin', signal: AbortSignal.timeout(15000) })
+                const data = await response.json()
+                const plan = planFromCapability(data.models ?? [], visibleClis)
+                if (plan === null) return
+                setDraft({
+                  ...draft,
+                  models: { ...draft.models, ...plan.models },
+                  pools: { ...draft.pools, ...plan.pools },
+                })
+              } catch (error) {
+                setSave(`error:评估失败 ${String(error?.message ?? error)}`)
+              } finally {
+                setSuggesting(false)
+              }
+            },
+          }, suggesting ? '评估中…' : '推荐'),
+        ),
+        discoveryErrors.length === 0
+          ? null
+          : h('div', { style: { gridColumn: '1 / -1', color: 'var(--dsw-alias-state-error-primary)', fontSize: 12 } },
+            `发现失败：${discoveryErrors.map((e) => `${e.provider}（${e.message}）`).join('；')}`),
+        ...roleRows.flat(),
+        h('div', { style: S.divider }),
+        h('div', { style: S.sectionTitle }, '多模型池'),
+        h('div', { style: { ...S.intro, marginBottom: 0 } },
+          '需要多个模型的任务从这里取：方案竞选用强+中各一条（不同厂商），交叉评审用强池（非作者厂商），并行执行用弱池，对抗评审用中池（不同厂商）。池为空就回退到会话模型。'),
+        h('div', { style: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' } },
+          ...POOLS.map((pool, index) => poolColumn(pool, index)),
+        ),
+        poolDialogView,
 
         h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '协作时机'),

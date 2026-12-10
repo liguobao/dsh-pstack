@@ -253,9 +253,11 @@ function normalizeConfig(config) {
     extraClis: typeof merged.extraClis === 'string' ? merged.extraClis : '',
     pools: Object.fromEntries(
       POOLS.map(({ key }) => {
+        const written = Object.prototype.hasOwnProperty.call(merged.pools ?? {}, key)
         const own = merged.pools?.[key]
         const resolved = typeof own === 'string' ? own.trim() : ''
-        if (resolved !== '') return [key, resolved]
+        // a written pool is the answer even when empty; emptying a pool must stick
+        if (written) return [key, resolved]
         // a profile written while these were roles still holds real routes
         for (const [oldKey, pool] of Object.entries(LEGACY_POOLS)) {
           if (pool !== key) continue
@@ -282,17 +284,19 @@ function normalizeConfig(config) {
       : '',
     models: Object.fromEntries(
       ROLES.map(({ key }) => {
-        const value = merged.models?.[key]
-        const resolved = typeof value === 'string' && value !== '' ? value : 'inherit'
-        if (resolved !== 'inherit') return [key, resolved]
-        // A profile written under the old key names may still hold a real choice;
-        // it fills the new role rather than being dropped on the floor.
+        const written = Object.prototype.hasOwnProperty.call(merged.models ?? {}, key)
+        if (written) {
+          const value = merged.models[key]
+          return [key, typeof value === 'string' && value !== '' ? value : 'inherit']
+        }
+        // Never written under this key: an older profile may hold the same intent
+        // under a retired name, and that value fills the role once.
         for (const [oldKey, target] of Object.entries(LEGACY_ROLES)) {
           if (target !== key) continue
           const legacy = merged.models?.[oldKey]
           if (typeof legacy === 'string' && legacy !== '' && legacy !== 'inherit') return [key, legacy]
         }
-        return [key, resolved]
+        return [key, 'inherit']
       }),
     ),
   }
