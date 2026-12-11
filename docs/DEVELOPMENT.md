@@ -1,4 +1,4 @@
-# Maintaining dsh-pstack
+# Maintaining DSH pstack
 
 [Documentation](README.md) · [Host compatibility](COMPATIBILITY.md)
 

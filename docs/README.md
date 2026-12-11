@@ -1,4 +1,4 @@
-# dsh-pstack 文档
+# DSH pstack 文档
 
 [中文首页](../README.zh.md) · [English README](../README.md)
 

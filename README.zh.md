@@ -1,8 +1,8 @@
-# dsh-pstack
+# DSH pstack
 
 [English](README.md) · **中文** · [文档](docs/README.md)
 
-将 Lauren Tan 的 pstack 工作流程移植到 DeepSeek Harness，支持按任务配置模型、多 Agent 讨论和交付验证。
+DSH pstack 是 DeepSeek Harness 的任务流程与多模型协作插件。它将 Lauren Tan 的 pstack 工作方法整理为可按需调用的技能，帮助智能体拆解任务、分工开发与评审，并在交付前检查执行结果和验证证据。
 
 - 五个任务角色、强／中／弱三档模型池，可配置推理等级和本地 CLI。
 - 每轮讨论支持 1–5 个 Agent，展示公开进展与结论，可开启用户选案确认。
@@ -13,12 +13,12 @@
 在 Harness 中打开 **插件 → 添加插件**，输入 GitHub 来源：
 
 ```text
-github:liguobao/dsh-pstack#main
+github:zzalancelot/dsh-pstack#main
 ```
 
-确认安装并启用，按宿主提示重启。配置在 **插件 → dsh-pstack** 详情页中修改。
+确认安装并启用，按宿主提示重启。配置在 **插件 → DSH pstack** 详情页中修改。
 
-npm 同名包不代表本 fork，请使用上面的仓库地址。CLI、本地安装和更新方式见[安装指南](docs/GUIDE.zh.md#安装)。
+CLI、本地安装和更新方式见[安装指南](docs/GUIDE.zh.md#安装)。
 
 ## 使用
 

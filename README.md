@@ -1,8 +1,8 @@
-# dsh-pstack
+# DSH pstack
 
 **English** · [中文](README.zh.md) · [Documentation](docs/README.md)
 
-A port of Lauren Tan's pstack workflow for DeepSeek Harness, with task-specific models, multi-agent discussion and delivery verification.
+DSH pstack is a task workflow and multi-model collaboration plugin for DeepSeek Harness. It adapts Lauren Tan's pstack methods into on-demand skills that help agents break down tasks, coordinate implementation and review, and check results and verification evidence before delivery.
 
 - Five task roles and strong, medium and weak model pools, with reasoning-effort and local CLI configuration.
 - 1–5 agents per discussion, public progress and conclusions, and optional user selection before continuing.
@@ -13,12 +13,12 @@ A port of Lauren Tan's pstack workflow for DeepSeek Harness, with task-specific 
 Open **Plugins → Add plugin** in Harness and enter this GitHub source:
 
 ```text
-github:liguobao/dsh-pstack#main
+github:zzalancelot/dsh-pstack#main
 ```
 
-Confirm installation, enable the plugin and restart if prompted. Configure it on the **Plugins → dsh-pstack** detail page.
+Confirm installation, enable the plugin and restart if prompted. Configure it on the **Plugins → DSH pstack** detail page.
 
-The npm package with the same name does not identify this fork; use the repository above. See [installation](docs/GUIDE.md#install) for CLI, local installation and updates.
+See [installation](docs/GUIDE.md#install) for CLI, local installation and updates.
 
 ## Use
 

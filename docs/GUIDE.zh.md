@@ -2,7 +2,7 @@
 
 [English](GUIDE.md) · [文档目录](README.md) · [项目首页](../README.zh.md)
 
-dsh-pstack 将 Lauren Tan 的 pstack 工程工作流程移植到 DeepSeek Harness。工作流程、技能和原则按需读取；设置卡片配置五个角色与强、中、弱三档模型池。
+DSH pstack 是 DeepSeek Harness 的任务流程与多模型协作插件。它将 Lauren Tan 的 pstack 工作方法整理为可按需调用的技能，帮助智能体拆解任务、分工开发与评审，并在交付前检查执行结果和验证证据。
 
 阅读顺序：[安装](#安装) → [进入与退出](#进入授权与退出) → [设置](#设置) → [并行讨论](#并行展示与交付) → [交付验证](#交付与验证)。
 
@@ -13,19 +13,19 @@ dsh-pstack 将 Lauren Tan 的 pstack 工程工作流程移植到 DeepSeek Harnes
 在 Harness 的 **插件 → 添加插件** 中输入：
 
 ```text
-github:liguobao/dsh-pstack#main
+github:zzalancelot/dsh-pstack#main
 ```
 
-确认安装并启用，按宿主提示重启。在 **插件 → dsh-pstack** 详情页配置模型与工作流程。安装不会配置模型凭据。
+确认安装并启用，按宿主提示重启。在 **插件 → DSH pstack** 详情页配置模型与工作流程。安装不会配置模型凭据。
 
-本 fork 使用上述 GitHub 来源。npm 上的 `dsh-pstack` 同名包指向其他仓库；直接输入包名不会安装本 fork。CI 生成 `.tgz` 产物，不自动发布 npm。
+上述地址是项目默认仓库。npm 上的 `dsh-pstack` 同名包指向其他仓库，请使用这里的 GitHub 来源。CI 生成 `.tgz` 产物，不自动发布 npm。
 
 ### 命令行安装
 
 使用对应 Desktop 安装提供的官方 `dsh` 启动器执行：
 
 ```sh
-dsh plugin --profile desktop add -w github:liguobao/dsh-pstack#main
+dsh plugin --profile desktop add -w github:zzalancelot/dsh-pstack#main
 ```
 
 独立 Web Host 使用它自己的 `dsh`、`DSH_HOME` 和 profile，将 `desktop` 改为实际使用的名称（通常为 `web`）。普通全局 CLI 不能代替 Desktop 启动器管理其保留的 `desktop` profile。

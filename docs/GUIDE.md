@@ -2,7 +2,7 @@
 
 [中文](GUIDE.zh.md) · [Documentation](README.md) · [Project](../README.md)
 
-dsh-pstack ports Lauren Tan's pstack engineering workflow to DeepSeek Harness. Skills, playbooks and principles load on demand; the plugin card configures five roles and three model pools.
+DSH pstack is a task workflow and multi-model collaboration plugin for DeepSeek Harness. It adapts Lauren Tan's pstack methods into on-demand skills that help agents break down tasks, coordinate implementation and review, and check results and verification evidence before delivery.
 
 Read in order: [install](#install) → [enter and exit](#entry-consent-and-exit) → [settings](#settings) → [discussion](#collaboration-and-delivery) → [verification](#delivery-and-verification).
 
@@ -13,19 +13,19 @@ Read in order: [install](#install) → [enter and exit](#entry-consent-and-exit)
 Open **Plugins → Add plugin** in Harness and enter:
 
 ```text
-github:liguobao/dsh-pstack#main
+github:zzalancelot/dsh-pstack#main
 ```
 
-Confirm installation, enable the plugin and restart if prompted. Configure models and workflow options on the **Plugins → dsh-pstack** detail page. Installation does not configure model credentials.
+Confirm installation, enable the plugin and restart if prompted. Configure models and workflow options on the **Plugins → DSH pstack** detail page. Installation does not configure model credentials.
 
-Use the GitHub source above for this fork. The npm package named `dsh-pstack` points to another repository; entering the bare package name will not install this fork. CI produces `.tgz` artifacts without publishing to npm.
+The address above is the default project repository. The npm package named `dsh-pstack` points to another repository; use this GitHub source. CI produces `.tgz` artifacts without publishing to npm.
 
 ### CLI installation
 
 Use the official `dsh` launcher supplied by the intended Desktop installation:
 
 ```sh
-dsh plugin --profile desktop add -w github:liguobao/dsh-pstack#main
+dsh plugin --profile desktop add -w github:zzalancelot/dsh-pstack#main
 ```
 
 For a standalone Web Host, use its own `dsh`, `DSH_HOME` and profile, replacing `desktop` with the actual name (usually `web`). A separate global CLI cannot manage Desktop's reserved `desktop` profile in place of its launcher.
