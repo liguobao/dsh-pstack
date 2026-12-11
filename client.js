@@ -307,6 +307,7 @@ window.__ModuleLoader__.load({
       const [picker, setPicker] = React.useState({})
       const [suggesting, setSuggesting] = React.useState(false)
       const [poolDialog, setPoolDialog] = React.useState(null)
+      const [health, setHealth] = React.useState({ key: '', checking: false, result: null, error: '' })
 
       React.useEffect(() => {
         let alive = true
@@ -417,6 +418,22 @@ window.__ModuleLoader__.load({
       const cliLines = draft.extraClis.split('\n').map((line) => line.trim()).filter(Boolean)
       // The Host already omits anything that is not on this machine.
       const visibleClis = state.acp ?? []
+      const healthInput = { models: draft.models, pools: draft.pools, efforts: draft.efforts,
+        cliPaths: draft.cliPaths, verificationCli: draft.verificationCli, extraClis: draft.extraClis }
+      const healthKey = JSON.stringify(healthInput)
+      const healthResult = health.key === healthKey ? health.result : null
+      const healthError = health.key === healthKey ? health.error : ''
+      const checkHealth = async () => {
+        if (health.checking) return
+        setHealth({ key: healthKey, checking: true, result: null, error: '' })
+        try {
+          const response = await fetch(`${BASE}/health`, { method: 'POST', credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' }, body: healthKey, signal: AbortSignal.timeout(20000) })
+          const data = await response.json()
+          if (!response.ok || data.ok !== true || typeof data.available !== 'boolean') throw new Error('检查失败，请重试')
+          setHealth({ key: healthKey, checking: false, result: data, error: '' })
+        } catch { setHealth({ key: healthKey, checking: false, result: null, error: '检查失败，请重试' }) }
+      }
 
       const commit = () => {
         setSave('saving')
@@ -661,6 +678,11 @@ window.__ModuleLoader__.load({
           'pstack 模型设置',
         ),
         h('div', { style: S.intro }, '每个步骤使用的模型和推理等级来自宿主目录；能否委派还要检查当前会话授权。保存后写入插件配置，并出现在 /pstack 正文和会话预检中。'),
+        h('div', { style: { gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
+          h('button', { type: 'button', style: S.ghost, disabled: health.checking, onClick: checkHealth,
+            title: '检查当前选中的模型（轻量试调用）与 CLI（启动检查）；跟随会话的项目不单独检查。' }, health.checking ? '检查中…' : '健康度检查'),
+          healthResult || healthError ? h('span', { role: 'status', style: { fontSize: 13, overflowWrap: 'anywhere',
+            color: healthResult?.available ? '#22c55e' : '#ef4444' } }, healthError || healthResult.message) : null),
 
         h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '本地 CLI'),

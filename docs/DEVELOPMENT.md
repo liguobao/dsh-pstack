@@ -53,6 +53,8 @@ Panel and audit state are **memory-only**. Never append unknown custom `pstack/*
 
 ## Checks
 
+Settings health uses authenticated POST `/api/dsh-pstack/health` and the current unsaved form values. `lib/settings-health.mjs` deduplicates selected routes, validates configured efforts and requires a successful native LLM stream finish (`stop` or `max-tokens`), rather than trusting catalogue metadata. Each model probe has a 15-second deadline and a 128-token output cap. Selected CLIs use executable resolution and a bounded `--version` process check. Only names and availability return to the client; raw errors, output and credentials are excluded. UI results are scoped to the form fingerprint so edits cannot retain stale green status. This is connectivity/startup health, separate from session authorization and independent review.
+
 ```sh
 npm run check
 node scripts/test-check-decisions.mjs

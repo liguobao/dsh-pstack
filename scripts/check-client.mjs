@@ -81,6 +81,10 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
     },
     console: { info: () => {}, error: () => {}, warn: () => {} },
     fetch: async (url, options) => {
+      if (String(url).endsWith('/health')) {
+        host.healthInput = JSON.parse(options.body)
+        return { ok: true, json: async () => ({ ok: true, ...(host.health ?? { available: true, unavailable: [], message: '都可用' }) }) }
+      }
       if (String(url).includes('/collaboration/select')) {
         const selected = JSON.parse(options.body)
         host.selection = selected
@@ -474,6 +478,28 @@ if (card !== undefined) {
     probe.unmount()
     if (!probe.observers.every(observer => observer.disconnected)) failures.push('model name leaked its resize observer')
   }
+}
+
+{
+  const host = {}, instance = loadClient({ host })
+  const card = instance.seats['dsh-pstack']
+  const nodes = (node, predicate) => !node || typeof node !== 'object' ? [] : Array.isArray(node)
+    ? node.flatMap(child => nodes(child, predicate)) : [...(predicate(node) ? [node] : []), ...node.children.flatMap(child => nodes(child, predicate))]
+  const renderCard = () => instance.render(card, { view: 'page' })
+  const button = () => nodes(renderCard(), node => node.type === 'button' && node.children.includes('健康度检查'))[0]
+  renderCard(); await instance.settle()
+  await button().props.onClick()
+  let status = nodes(renderCard(), node => node.props?.role === 'status')[0]
+  if (!status?.children.includes('都可用') || status.props.style.color !== '#22c55e') failures.push('healthy selections did not show the green result')
+  const verification = nodes(renderCard(), node => node.type === 'select' && node.props.value === 'codex')[0]
+  verification.props.onChange({ target: { value: '' } })
+  if (nodes(renderCard(), node => node.props?.role === 'status').length) failures.push('changed selections retained stale health status')
+  host.health = { available: false, unavailable: ['vendor/broken'], message: 'vendor/broken 不可用' }
+  await button().props.onClick()
+  status = nodes(renderCard(), node => node.props?.role === 'status')[0]
+  if (!status?.children.includes('vendor/broken 不可用') || status.props.style.color !== '#ef4444') failures.push('unavailable selections did not show the red result')
+  if (host.healthInput?.verificationCli !== '') failures.push('health check ignored the unsaved selection')
+  instance.unmount()
 }
 
 if (failures.length === 0) {

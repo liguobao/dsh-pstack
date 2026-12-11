@@ -28,6 +28,8 @@ Authorization does not prove execution or adapter support for explicit model sel
 
 ## Settings
 
+“健康度检查” probes the currently selected roles, extra bindings, pools and verification CLI without saving the form. It shows green “都可用” or a red list of unavailable routes/CLIs. Each unique model gets a small live test request; CLIs must successfully start with `--version`. Unselected CLIs and inherited session routes are skipped. Changing selections clears the old result. This checks neither per-session child authorization nor CLI login status.
+
 - `feature-refactoring`: development and refactoring.
 - `bug-fix`: reproduce, locate and fix defects.
 - `perf-issue`: measure before optimizing.
