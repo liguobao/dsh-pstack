@@ -2,6 +2,59 @@
 
 [Documentation](README.md) · [Host compatibility](COMPATIBILITY.md)
 
+## Development setup
+
+Use Node.js 20 or newer, as declared in [package.json](../package.json). Run the commands below from the repository root. The plugin ships plain ES modules; asset generation is separate from host installation.
+
+For local installation and reload steps, see the [user guide](GUIDE.md#install). Host-native tests require the actual Harness modules and runtime described in [compatibility](COMPATIBILITY.md#native-test-command).
+
+## Checks
+
+```sh
+npm run check
+node scripts/test-check-decisions.mjs
+```
+
+Without npm, run the individual commands in `package.json`: assets, links, decision log, client rendering, then `node --test scripts/*.test.mjs`. Link checks cover project documentation, assets, locale detail paths and literal package inclusions. Historical decision rows are append-only even when their referenced drafts are removed; old evidence remains available through Git history.
+
+Native integration tests require `DSH_HOST_MODULE_ROOT`; the [compatibility guide](COMPATIBILITY.md) gives the ASAR command. They use deterministic metadata, reviewers and summaries without paid model calls. Client rendering fixtures check component paths, not live application appearance. Reinstall and restart for an installed-app check after integration changes.
+
+After changing asset frontmatter or topology, regenerate `assets/registry.json` and coverage with `npm run build`. To compare an upstream checkout, generate a disposable report instead of committing a stale machine snapshot:
+
+```sh
+node scripts/report-fidelity.mjs /path/to/pstack > /tmp/pstack-fidelity.md
+```
+
+Keep current documentation organized through [the documentation index](README.md). Keep the English and Chinese READMEs and guides aligned; historical defect reports are context, not current contracts. Update existing guides after implementing a request; use Git history for completed requests, handoffs and review transcripts. Retain upstream licensing and assets when removing obsolete project docs.
+
+## npm packaging and CI
+
+Install the root package reproducibly with `npm ci --ignore-scripts`. The root has no third-party runtime dependencies; optional tools inside bundled skill directories have their own manifests and are not installed by this command.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run check
+npm run test:decisions
+npm run check:pack
+```
+
+`check:package` requires `package.json`, `dsh-plugin.json` and `package-lock.json` to agree on the package version. Update the plugin manifest when bumping the npm version, and refresh the lockfile with `npm install --package-lock-only --ignore-scripts`. On a tag build, the tag must be exactly `v<version>`.
+
+`npm pack` runs `prepack`: regenerate the skill registry and coverage, then check metadata, assets and documentation links. `npm run check:pack` runs that hook explicitly and packs once without repeating it, installs the resulting archive into a temporary project offline, checks the installed assets, links and browser render fixture, and loads every registered skill through the installed package's public entry point. It also checks the client, icon and bundle-patch exports. This verifies package completeness, not a running Harness installation.
+
+The verified archive and its file/integrity report are written to `artifacts/` (Git-ignored). To make an archive without the installation smoke check, use `npm pack`; that writes the archive to the current directory.
+
+GitHub Actions CI (`.github/workflows/ci.yml` in the source checkout) runs on pushes, pull requests and manual dispatch:
+
+1. Node 20, 22 and 24 jobs install from the lockfile, regenerate resources, reject uncommitted generated changes, and run the full checks plus decision-audit regression tests. Full Git history is fetched for the append-only baseline check.
+2. After every check job succeeds, a Node 24 job validates the real npm archive and uploads `artifacts/*.tgz` and `package-report.json` as a downloadable artifact for 14 days.
+
+CI does not publish to npm and needs no npm token. Native-host integration tests remain explicitly skipped without `DSH_HOST_MODULE_ROOT`; use the separate [native test procedure](COMPATIBILITY.md#native-test-command) for that evidence. A passing CI run does not establish desktop or mobile acceptance.
+
+For a registry release, first complete the checks above and confirm the intended version and npm account/package permissions, then publish the verified archive with `npm publish ./artifacts/dsh-pstack-<version>.tgz --access public`. Publishing an archive does not rerun the source checks. Source-directory `npm publish` also runs `prepublishOnly` (full checks and decision-audit tests) and `prepack`. Neither path is triggered by this CI workflow.
+
+Command semantics follow the [npm pack documentation](https://docs.npmjs.com/cli/v11/commands/npm-pack/) and [GitHub's Node.js CI guide](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs).
+
 ## Implementation boundaries
 
 `index.js` loads the host schema, registers providers and connects services. The host half uses plain ES modules; `client.js` remains self-contained because the desktop loader differs from a normal web server.
@@ -14,7 +67,6 @@
 - `lib/entry-authorization.mjs`: one pending validation job per session; entry consent writes only the first host policy, catches failures and exposes the result to preflight.
 - `lib/mode-command.mjs` and `lib/exit-mode.mjs`: native exit lifecycle, cancellation, idle waiting and optional compaction.
 - `lib/session-runtime.mjs`: route preflight, delegation guards, actual model participation, explicit fallback and closeout.
-- Discussion capacity is reserved synchronously in the native tool registry's monotonic guard, before child creation. `tools/execute` repeats admission for older hosts, and final tool results release reservations when later policy/approval stops dispatch. Published catalog entries convert matching reservations to real participants without double counting. Native `subagent` and `subagent_fork`, including nested tool delegation inside the active round, share its participant budget. Finish waits for startup reservations; completed participants retain their seats. No display rows are truncated to conceal existing excess work. Direct host service calls that bypass the tool pipeline are outside this tool guard.
 - `lib/project-checks.mjs` and `lib/verification.mjs`: prerequisites, fingerprints, decision checks and independent CLI review.
 - `lib/collaboration.mjs`: optional panel tool and public child lifecycle/stream capture; execution still belongs to normal subagent tools.
 - `client.js`: settings, mode mark, live parallel columns and audit presentation.
@@ -34,17 +86,25 @@ Preflight exposes `entryAuthorization`, repeats exclusion/failure issues in clos
 
 ## Collaboration and audit
 
+### Admission and user confirmation
+
+Discussion capacity is reserved synchronously in the native tool registry's monotonic guard, before child creation. `tools/execute` repeats admission for older hosts, and final tool results release reservations when later policy/approval stops dispatch. Published catalog entries convert matching reservations to real participants without double counting. Native `subagent` and `subagent_fork`, including nested tool delegation inside the active round, share its participant budget. Finish waits for startup reservations; completed participants retain their seats. No display rows are truncated to conceal existing excess work. Direct host service calls that bypass the tool pipeline are outside this tool guard.
+
 `discussionAgents` is an integer from 1 through 5, default 3; `humanConfirmation` defaults false. Both pass through schema, normalization, settings POST validation and the Active settings body. Each round snapshots these settings. Finish checks observed distinct participants. With confirmation enabled and viable proposals, it retains the active round as `awaiting-user`, clears automatic selections and denies subsequent parent tool calls until selection or explicit exit.
 
 The authenticated POST `/api/dsh-pstack/collaboration/select` validates exact session/group/child membership and completed nonempty results. Selection reserves the round synchronously, uses native `agents.get(sessionId).send(message, 'next-step', true)` to submit an identified user preference, and rolls back on send failure. Native input wakes an idle agent or steers its next step when still active. The clicked preference is normal user input; panel state remains memory-only. Duplicate, cross-session and stale selections are rejected. Missing input support fails visibly without claiming confirmation. Existing review gates remain independent of the user choice.
 
 The main agent explains assignments in ordinary text, opens a panel before spawning, and supplies its selection and summary after workers settle. One active round per parent session keeps membership unambiguous. Child streams include public assistant text and tool names/status, excluding hidden reasoning, arguments and raw result bodies. Text and tool activity are bounded.
 
+### Rendering and replay
+
 When `uiConversation` is available, the client registers a `pstack-collaboration` Chat definition and keyed `conversation.chat.node` renderer. It projects the existing collaboration tool lifecycle into a row with `groupTree=turn`, outside both step/tool grouping and whole-turn process folding. Exclusive Chat matches consume named preparation chunks, calls and tagged successful results, so the native tool renderer does not duplicate the panel. `output.presentationMeta` adds the `pstackCollaboration` marker to normal tool results; no custom event or extra model-facing message is written. Finish receipts produce no second panel, and failed/unrecognized calls retain visible errors.
 
 The independent “多 Agent 讨论” title folds the participant columns and defaults open. Bounded progress/conclusion areas and collapsed tool activity keep the columns compact; the main-agent summary remains below and outside this disclosure. Hosts without the conversation registry keep the tool-panel fallback. Native grouping tests use the installed assembler, tool projection and grouping sources to verify streaming, completion and replay; observable plumbing is supplied by the test fixture.
 
 Panel and audit state are **memory-only**. Never append unknown custom `pstack/*` events: this host cannot mark those log-only events ignorable, and an unknown type can make the entire session unreadable. The registered native authorization event is the sole new durable write in entry authorization. A plugin reload clears panels; original assistant messages remain in normal host history.
+
+## Routing and participation evidence
 
 `pstack_preflight` resolves role/extra bindings and `pool:<tier>`, differentiating empty pools from nonempty blocked pools. Delegation guards refuse unauthorized explicit routes and concealed inherited retries. A public `fallbackReason` records deliberate degradation. Actual identities come from assistant message sources in the current task and registered child runs.
 
@@ -54,27 +114,13 @@ The installed host requires `provider` and `model` together (and both for `reaso
 
 Role settings guide native delegation; the plugin does not automatically dispatch workers. Coding briefs must permit scoped implementation. Closeout requires write evidence for the selected coding role (or the default feature role), rather than merely a read-only reviewer using the same model. `tools/execute` compares workspace source fingerprints around successful file/shell tools, using the caller's observed message route. Writes outside that workspace, unchanged/read-only commands, failed commands and overlapping observed mutators do not establish attributed coding evidence. This adds source comparisons to mutating-capable tools; when comparison fails or concurrent attribution is ambiguous, use explicit fallback instead of claiming participation. Unknown tool names are not attributed. Participation failures are recomputed at closeout, so a later real implementation can satisfy them. Selecting a review role/pool does not replace the coding obligation. Provider policy refusals reported by child `turn/end` are branch failures; do not automatically rewrite or retry them.
 
+## Independent verification and closeout
+
 `pstack_verify` currently supports the Codex CLI adapter: `exec --sandbox read-only --ephemeral --skip-git-repo-check`, structured verdicts and an output file, without shell interpolation. Reports live in `.pstack/verification/<id>.json`. Exit zero alone is insufficient; findings mean ISSUES. Unsupported adapters return BLOCKED. Cancellation, timeout and unload drain the process.
 
 `pstack_closeout` checks reviewer identity, the exact evidence row, report and source fingerprint. Stale/missing review or unresolved routing failure means NOT_VERIFIED. Automatic turn stopping and panel finish recheck without another model turn. Unchanged read-only work needs no paid reviewer or invented log.
 
-## Checks
+
+## Settings health endpoint
 
 Settings health uses authenticated POST `/api/dsh-pstack/health` and the current unsaved form values. `lib/settings-health.mjs` deduplicates selected routes, validates configured efforts and requires a successful native LLM stream finish (`stop` or `max-tokens`), rather than trusting catalogue metadata. Each model probe has a 15-second deadline and a 128-token output cap. Selected CLIs use executable resolution and a bounded `--version` process check. Only names and availability return to the client; raw errors, output and credentials are excluded. UI results are scoped to the form fingerprint so edits cannot retain stale green status. This is connectivity/startup health, separate from session authorization and independent review.
-
-```sh
-npm run check
-node scripts/test-check-decisions.mjs
-```
-
-Without npm, run the individual commands in `package.json`: assets, links, decision log, client rendering, then `node --test scripts/*.test.mjs`. Link checks cover project documentation, assets, locale detail paths and literal package inclusions. Historical decision rows are append-only even when their referenced drafts are removed; old evidence remains available through Git history.
-
-Native integration tests require `DSH_HOST_MODULE_ROOT`; the [compatibility guide](COMPATIBILITY.md) gives the ASAR command. They use deterministic metadata, reviewers and summaries without paid model calls. Client rendering fixtures check component paths, not live application appearance. Reinstall and restart for an installed-app check after integration changes.
-
-After changing asset frontmatter or topology, regenerate `assets/registry.json` and coverage with `npm run build`. To compare an upstream checkout, generate a disposable report instead of committing a stale machine snapshot:
-
-```sh
-node scripts/report-fidelity.mjs /path/to/pstack > /tmp/pstack-fidelity.md
-```
-
-Keep current documentation in the five files indexed here. Update existing guides after implementing a request; use Git history for completed requests, handoffs and review transcripts. Retain upstream licensing and assets when removing obsolete project docs.

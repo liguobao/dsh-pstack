@@ -1,52 +1,85 @@
 # dsh-pstack
 
-**English** · [中文](README.zh.md)
+**English** · [中文](README.zh.md) · [Documentation](docs/README.md)
 
-pstack for DeepSeek Harness: an installable bundle that adds the `/pstack` skill, five configurable roles and three model pools, a settings card, and a Lauren Tan mark that sits at the left of the composer once you type the command.
+Bring Lauren Tan's pstack engineering workflow to DeepSeek Harness. Enter `/pstack <task>` in an existing conversation to load skills on demand, assign models to development, debugging, optimization and review, and check execution and verification evidence before delivery.
+
+## Features
+
+- **On-demand workflow**: enter with `/pstack`, exit with `/pstack-off`, and keep the same conversation. A mode mark appears beside the composer while typing the command.
+- **Roles and model pools**: five task roles and strong, medium and weak pools, with provider, model and reasoning-effort selection plus local CLI configuration.
+- **Multi-agent discussion**: side-by-side columns show real participants, public progress, models, tool activity and conclusions. Collapse the discussion while keeping the main-agent summary visible.
+- **Discussion controls**: choose 1–5 participants per round (default 3), with an optional user preference before continuation.
+- **Preflight and delivery**: check session authorization and route availability, record explicit fallbacks, and run independent Codex CLI review. Missing, failed or stale evidence is `NOT_VERIFIED`.
 
 ## Install
 
-```sh
-# from the profile that should own it
+In a conversation using the target DSH profile, call the host's `plugin_manager` tool to install a local checkout:
+
+```text
 plugin_manager install_bundle target=/absolute/path/to/this/checkout
 ```
 
-Or add the row yourself in the profile's `cordis.patch.yml`:
+This is a Harness tool call, not a shell command. See [installation](docs/GUIDE.md#install) for alternatives and linked-checkout updates. Installation does not configure model credentials.
 
-```yaml
-- id: skill-pstack
-  name: dsh-pstack
-```
+## Quick start
 
-From npm, once published: `plugin_manager install_bundle target=dsh-pstack`.
+1. Install the plugin and open **Settings → Plugins → dsh-pstack**.
+2. Configure roles and pools as needed; `inherit` follows the current session model.
+3. Enter a task in the conversation, for example:
 
-After editing a linked checkout, reinstall: `remove_bundle` then `install_bundle`. Linked packages do not hot-reload.
+   ```text
+   /pstack Fix this project's export bug. Reproduce it, implement the fix and verify it.
+   ```
 
-## Use
+4. Check the entry authorization result and actual participants. If user confirmation is enabled, choose a proposal after the discussion finishes.
+5. Read the delivery result and verification evidence. Enter `/pstack-off` to return to ordinary conversation.
 
-- **`/pstack`** — a skill entry point. Write `/pstack <task>` to load the workflow and active settings into this conversation. Typing previews the mark; a committed skill load confirms entry.
-- **Entry consent** — committing `/pstack` also authorizes catalogue-verified configured native child routes when this top-level session has no policy. Existing policies stay unchanged; CLI and unavailable routes are excluded. The entry reply reports the actual outcome. No second command is needed.
-- **`/pstack-off`** — a native command, without arguments. It waits for idle and exits without a model turn, compacting long history once and skipping short conversations. Subsequent requests stay in the same agent.
-- **Parallel collaboration** — a dedicated collapsible discussion title sits in the transcript outside the tool-call group. Real agents appear side by side with public progress, model, tool activity and conclusion; the main-agent summary stays below. Narrow windows scroll horizontally. Older hosts retain the tool-panel fallback.
-- **Discussion settings** — choose 1–5 concurrent agents (default 3), and optionally require a user preference before continuation. Eligible proposals show “我更倾向这个方案” buttons at the bottom of their columns.
-- **Session preflight and delivery** — `pstack_preflight` separates global model metadata from session authorization and exposes blocked/fallback routing. The configured Codex CLI runs through `pstack_verify`; `pstack_closeout` checks the reviewer, decision row and current source fingerprint. Missing, failed or stale evidence is `NOT_VERIFIED`. Other CLI adapters report unsupported rather than inventing a verdict.
-- **Settings** — the plugin's row in Settings → Plugins opens a card: five roles with provider → model → reasoning-effort selectors and three capability pools; local CLIs as role owners; a verification CLI; a multi-model review panel; and the gate that keeps collaboration off until `/pstack` is declared.
+Committing `/pstack` also consents to writing catalogue-verified native child routes into the host policy when this top-level session has no policy. Existing policies remain unchanged; CLI and unavailable routes are excluded. See [entry, consent and exit](docs/GUIDE.md#entry-consent-and-exit).
 
-## Verify
+## Roles and workflow
 
-```sh
-node scripts/check-assets.mjs
-node scripts/check-links.mjs
-node scripts/check-decisions.mjs
-```
+| Role | Purpose |
+| --- | --- |
+| Development and refactoring | Implement features and improve code structure |
+| Bug fixing | Reproduce, locate and fix defects |
+| Performance | Measure before optimizing |
+| Hillclimbing | Improve a metric iteratively |
+| Review and writing | Reviews, decisions and documentation |
 
-## Docs
+Role settings guide delegation; configuring a role does not automatically launch a worker. See [settings](docs/GUIDE.md#settings) for pools, CLI paths and health checks, and [delivery and verification](docs/GUIDE.md#delivery-and-verification) for participation evidence and independent review.
 
-- [Documentation](docs/README.md) — current guides and maintenance references
-- [Guide](docs/GUIDE.md) — roles, authorization, collaboration and delivery
-- [Development](docs/DEVELOPMENT.md) — implementation boundaries and checks
-- [Compatibility](docs/COMPATIBILITY.md) — tested host contracts and limitations
+## FAQ
 
-## Credit
+**Which Harness versions are tested?**
 
-pstack is MIT, copyright Lauren Tan. See `NOTICE` and `LICENSES`.
+Existing native integration verification uses DSH **0.2.2-rc.5**. See [compatibility](docs/COMPATIBILITY.md) for scope, optional services and fallback behavior; this is not a claim that every host version has been tested.
+
+**Why can a listed model still be blocked?**
+
+Catalogue metadata, credentials, session authorization and child-model selection support are separate checks. Editing settings does not expand an existing session policy. Read the reason reported by preflight.
+
+**Does a successful health check verify the task?**
+
+No. Health checks make small model requests and check CLI startup. Independent review also checks the report against the current source. The current review adapter supports Codex.
+
+**Will discussion panels return after a restart?**
+
+Panel and audit state are memory-only and clear on plugin reload. Original assistant messages remain in host history.
+
+## Documentation and development
+
+| Document | Contents |
+| --- | --- |
+| [Documentation index](docs/README.md) | User guides, development references and historical reports |
+| [User guide](docs/GUIDE.md) | Installation, settings, authorization, discussion and verification |
+| [Compatibility](docs/COMPATIBILITY.md) | Host dependencies, tested scope and limitations |
+| [Development](docs/DEVELOPMENT.md) | Repository structure, checks and implementation contracts |
+
+Run `npm run check` from the repository root for development checks. The source version is recorded in [package.json](package.json).
+
+Packaging: `npm run check:pack` creates and validates an installable archive in `artifacts/`. [CI and release steps](docs/DEVELOPMENT.md#npm-packaging-and-ci).
+
+## License and credits
+
+This project uses the [MIT license](LICENSE). Upstream pstack is copyright Lauren Tan; see [NOTICE](NOTICE) and [LICENSES](LICENSES/) for attribution.
