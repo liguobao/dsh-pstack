@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { detectModels, detectLocalClis, scanLocalClis } from './lib/detect-models.mjs'
 import { registerExitCommand } from './lib/exit-mode.mjs'
+import { registerEnterCommand } from './lib/enter-mode.mjs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -422,7 +423,7 @@ function renderSettings(settings, health) {
   return lines.join('\n')
 }
 
-function buildCandidates(entries, settings, nativeExit) {
+function buildCandidates(entries, settings, nativeExit, nativeEnter) {
   const byName = new Map()
   for (const entry of entries) {
     const isMode = entry.group === 'router' || entry.name === MODE_SKILL
@@ -435,7 +436,9 @@ function buildCandidates(entries, settings, nativeExit) {
       invocation: {
         // Native exit owns its palette entry; skill-only hosts keep a fallback.
         modelInvocable: isMode ? settings.autoInvoke : entry.modelInvocable === true,
-        userInvocable: isMode || (entry.name === MODE_OFF_SKILL && !nativeExit),
+        // A command that registers takes the palette slot; the skill keeps serving
+        // the body, and stays a command only when no command could be registered.
+        userInvocable: isMode ? !nativeEnter : (entry.name === MODE_OFF_SKILL && !nativeExit),
       },
       provider: PROVIDER_NAME,
       source: 'bundled',
@@ -457,12 +460,12 @@ function buildCandidates(entries, settings, nativeExit) {
   return byName
 }
 
-function createProvider(ctx, settings, nativeExit) {
+function createProvider(ctx, settings, nativeExit, nativeEnter) {
   let cachedNames = undefined
 
   async function candidates() {
     if (cachedNames !== undefined) return cachedNames
-    cachedNames = buildCandidates(await loadRegistry(), settings, nativeExit)
+    cachedNames = buildCandidates(await loadRegistry(), settings, nativeExit, nativeEnter)
     return cachedNames
   }
 
@@ -973,6 +976,7 @@ export const inject = ['skills']
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
   const nativeExit = registerExitCommand(ctx, settings)
-  ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit))
+  const nativeEnter = registerEnterCommand(ctx, settings)
+  ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit, nativeEnter))
   registerConfigRoute(ctx, settings)
 }

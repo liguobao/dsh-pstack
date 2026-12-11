@@ -137,9 +137,11 @@ test('the provider exposes one exit entry, using the native command or the fallb
     apply(ctx, {})
     const entries = await provider.list()
     const visible = entries.filter(entry => entry.invocation.userInvocable).map(entry => entry.name)
-    assert.deepEqual(visible, native ? ['pstack'] : ['pstack', 'pstack-off'])
-    assert.equal(commands.length, native ? 1 : 0)
-    if (native) assert.equal(commands[0].name, 'pstack-off')
+    // Both doors are commands when the host has a command service; neither comes
+    // from the skill catalogue then. Without one, both remain skill commands.
+    assert.deepEqual(visible, native ? [] : ['pstack', 'pstack-off'])
+    assert.equal(commands.length, native ? 2 : 0)
+    if (native) assert.deepEqual(commands.map(entry => entry.name).sort(), ['pstack', 'pstack-off'])
     const exit = await provider.get(entries.find(entry => entry.name === 'pstack-off'))
     assert.ok(exit.content.includes('native compaction'))
     assert.ok(!exit.content.includes('Create a fresh'))

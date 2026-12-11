@@ -263,16 +263,31 @@ window.__ModuleLoader__.load({
       return answered.length === 0 ? [] : answered[0][1]
     }
 
-    /** Field form, slash form, and the rendered echo this shell writes. */
-    const NEWEST_EXIT = new RegExp(
-      '"(?:name|command|id)"\\s*:\\s*"' + MODE_OFF_COMMAND + '"|/'
-      + MODE_OFF_COMMAND + '\\b|(?:^|[\\s>`])' + MODE_OFF_COMMAND + '\\s*[\u00b7:]',
-      'i',
-    )
-    const NEWEST_ENTER = new RegExp(
-      '"(?:name|command|id)"\\s*:\\s*"' + MODE_COMMAND + '"|/' + MODE_COMMAND + '(?![-\\w])',
-      'i',
-    )
+    /**
+     * Which command a row carries, if any.
+     *
+     * Four shapes, in order of trust. The structured name field first; then the
+     * rendered echo (`pstack-off · …`), because that echo can mention the other
+     * command in its text - "已进入 pstack。用 /pstack-off 退出。" - so a bare
+     * substring test over the whole row would read an entry as an exit. Only then
+     * the slash forms, and only with the exit checked first.
+     */
+    const ROW_FIELDS_EXIT = new RegExp('"(?:name|command|id)"\\s*:\\s*"' + MODE_OFF_COMMAND + '"', 'i')
+    const ROW_FIELDS_ENTER = new RegExp('"(?:name|command|id)"\\s*:\\s*"' + MODE_COMMAND + '"', 'i')
+    const ROW_ECHO_EXIT = new RegExp(MODE_OFF_COMMAND + '\\s*[\u00b7:]', 'i')
+    const ROW_ECHO_ENTER = new RegExp(MODE_COMMAND + '\\s*[\u00b7:]', 'i')
+    const ROW_SLASH_EXIT = new RegExp('/' + MODE_OFF_COMMAND + '\\b', 'i')
+    const ROW_SLASH_ENTER = new RegExp('/' + MODE_COMMAND + '(?![-\\w])', 'i')
+
+    function commandInRow(blob) {
+      if (ROW_FIELDS_EXIT.test(blob)) return 'off'
+      if (ROW_FIELDS_ENTER.test(blob)) return 'on'
+      if (ROW_ECHO_EXIT.test(blob)) return 'off'
+      if (ROW_ECHO_ENTER.test(blob)) return 'on'
+      if (ROW_SLASH_EXIT.test(blob)) return 'off'
+      if (ROW_SLASH_ENTER.test(blob)) return 'on'
+      return ''
+    }
 
     /** Which command the newest mode-bearing row carries, scanning newest first. */
     function commandFromRows(rows) {
@@ -284,12 +299,8 @@ window.__ModuleLoader__.load({
           continue
         }
         if (blob.length > 8000) continue
-        // The exit prefix is a prefix of the entry command: test it first, always.
-        // A command row may carry the name as a field or as a rendered echo
-        // (`pstack-off · …`), so both are accepted; the bare word is not, because
-        // the mode body itself mentions the command and would read as an exit.
-        if (NEWEST_EXIT.test(blob)) return 'off'
-        if (NEWEST_ENTER.test(blob)) return 'on'
+        const kind = commandInRow(blob)
+        if (kind !== '') return kind
       }
       return ''
     }
