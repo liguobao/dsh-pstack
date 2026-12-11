@@ -79,7 +79,14 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
         setItem: (key, value) => notes.set(key, value) },
     },
     console: { info: () => {}, error: () => {}, warn: () => {} },
-    fetch: async (url) => ({
+    fetch: async (url, options) => {
+      if (String(url).includes('/collaboration/select')) {
+        const selected = JSON.parse(options.body)
+        host.selection = selected
+        if (host.rejectSelection) return { ok: false, json: async () => ({ ok: false, reason: 'Selection rejected' }) }
+        host.collaboration = { ...host.collaboration, status: 'completed', humanChoice: selected.agent, selected: [selected.agent] }
+      }
+      return ({
       ok: !String(url).includes('/collaboration') || host.collaboration !== undefined,
       status: String(url).includes('/collaboration') && host.collaboration === undefined ? 404 : 200,
       json: async () => (String(url).includes('/collaboration')
@@ -98,7 +105,7 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
           ],
         }
         : PAYLOAD),
-    }),
+    }) },
     AbortSignal,
     AbortController,
     setTimeout: callback => { timers.set(++timerId, callback); return timerId },
@@ -383,6 +390,32 @@ if (card !== undefined) {
   await missing.settle()
   if (!JSON.stringify(missing.render(missing.seats.pstack_collaboration, props)).includes('尚未读取到参与者')) failures.push('missing panel failed silently')
   missing.unmount()
+}
+
+{
+  const host = { collaboration: { id: 'choose-round', title: '选择方案', status: 'awaiting-user', humanConfirmation: true, choiceAvailable: true,
+    selected: [], summary: '等待用户确认后继续', agents: ['a', 'b', 'c'].map(id => ({ id, name: id, model: 'provider/model', status: 'completed', progress: '', conclusion: `方案 ${id}`, activity: [] })) } }
+  const instance = loadClient({ host }), component = instance.seats.pstack_collaboration
+  const props = { sessionId: 'choose-session', callId: 'choose-round', phase: 'result', block: { call: { argsRaw: '{"action":"start"}' } } }
+  instance.render(component, props)
+  await instance.settle()
+  const collect = (node, predicate) => !node || typeof node !== 'object' ? [] : Array.isArray(node)
+    ? node.flatMap(child => collect(child, predicate)) : [...(predicate(node) ? [node] : []), ...node.children.flatMap(child => collect(child, predicate))]
+  let tree = instance.render(component, props)
+  const buttons = collect(tree, node => node.type === 'button' && node.children.includes('我更倾向这个方案'))
+  if (buttons.length !== 3) failures.push('human confirmation did not render a preference button for each proposal')
+  else {
+    host.rejectSelection = true
+    await buttons[0].props.onClick()
+    if (!JSON.stringify(instance.render(component, props)).includes('Selection rejected')) failures.push('proposal submission error is not visible')
+    host.rejectSelection = false
+    await buttons[1].props.onClick()
+    tree = instance.render(component, props)
+    if (host.selection?.agent !== 'b' || host.selection?.session !== 'choose-session') failures.push('proposal button submitted the wrong agent or session')
+    if (!JSON.stringify(tree).includes('用户已选择此方案')) failures.push('confirmed proposal is not marked')
+    if (collect(tree, node => node.type === 'button').length) failures.push('confirmed discussion still permits another choice')
+  }
+  instance.unmount()
 }
 
 {

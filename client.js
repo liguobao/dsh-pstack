@@ -270,7 +270,7 @@ window.__ModuleLoader__.load({
     function SettingsCard(props) {
       const view = props?.view === 'summary' ? 'summary' : 'page'
       const [state, setState] = React.useState({ status: 'loading' })
-      const [draft, setDraft] = React.useState({ models: {}, pools: {}, efforts: {}, cliPaths: {}, verificationCli: '', extraClis: '', collaboration: 'gated' })
+      const [draft, setDraft] = React.useState({ models: {}, pools: {}, efforts: {}, cliPaths: {}, verificationCli: '', extraClis: '', collaboration: 'gated', humanConfirmation: false, discussionAgents: 3 })
       const [effortCache, setEffortCache] = React.useState({})
       const [save, setSave] = React.useState('idle')
       const [adding, setAdding] = React.useState({ id: '', path: '' })
@@ -316,6 +316,8 @@ window.__ModuleLoader__.load({
               verificationCli: data.config?.verificationCli ?? '',
               extraClis: data.config?.extraClis ?? '',
               collaboration: data.config?.collaboration ?? 'gated',
+              humanConfirmation: data.config?.humanConfirmation === true,
+              discussionAgents: data.config?.discussionAgents ?? 3,
             })
           })
           .catch((error) => alive && setState({ status: 'error', error: String(error) }))
@@ -381,6 +383,8 @@ window.__ModuleLoader__.load({
             verificationCli: draft.verificationCli,
             extraClis: cliLines.join('\n'),
             collaboration: draft.collaboration,
+            humanConfirmation: draft.humanConfirmation,
+            discussionAgents: draft.discussionAgents,
           }),
         })
           .then((r) => r.json())
@@ -722,7 +726,14 @@ window.__ModuleLoader__.load({
         poolDialogView,
 
         h('div', { style: S.divider }),
-        h('div', { style: S.sectionTitle }, '协作时机'),
+        h('div', { style: S.sectionTitle }, '多 Agent 协作'),
+        h('div', { style: S.name }, '同时参与讨论的 Agent 数量'),
+        h('select', { style: { ...S.field, ...S.wide }, value: draft.discussionAgents,
+          onChange: event => setDraft({ ...draft, discussionAgents: Number(event.target.value) }) },
+          ...[1, 2, 3, 4, 5].map(count => h('option', { key: count, value: count }, `${count} 个${count === 3 ? '（默认）' : ''}`))),
+        h('label', { style: { gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 8 } },
+          h('input', { type: 'checkbox', checked: draft.humanConfirmation,
+            onChange: event => setDraft({ ...draft, humanConfirmation: event.target.checked }) }), '讨论结果由用户二次确认'),
         h('div', { style: { ...S.intro, marginBottom: 0 } }, '多模型协作不是默认开着的。默认只有在你于本次会话里打出 /pstack 之后，上面这些角色、模型池和验证用 CLI 才生效；在那之前就是一个模型干活。'),
         h('div', { style: S.name }, h('span', { style: S.muted }, '启用方式')),
         h('select', {
@@ -847,6 +858,7 @@ window.__ModuleLoader__.load({
       error: '未完成', unknown: '状态待确认', 'awaiting-summary': '等待汇总',
       interrupted: '本轮已中断', exited: '已退出',
       'not-verified': '收尾未验证',
+      'awaiting-user': '等待用户选择',
     }
 
     const COLLAB_NODE = 'pstack-collaboration'
@@ -922,6 +934,8 @@ window.__ModuleLoader__.load({
       const session = props.sessionId
       const key = `${session ?? ''}:${groupId ?? ''}`
       const [answer, setAnswer] = React.useState({ key, group: null, error: '' })
+      const [choice, setChoice] = React.useState({ key, pending: false, error: '' })
+      const choosing = choice.key === key && choice.pending
       const current = answer.key === key ? answer : { group: null, error: '' }
       const failed = props.phase === 'result' && props.block?.isError
       React.useEffect(() => {
@@ -939,7 +953,8 @@ window.__ModuleLoader__.load({
             const data = await response.json()
             if (!data.ok || data.group?.id !== groupId) throw new Error('协作记录暂不可用，正在重试。')
             if (!alive) return
-            setAnswer({ key, group: data.group, error: '' })
+            setAnswer(previous => previous.key === key && previous.group?.humanChoice && !data.group.humanChoice
+              ? previous : { key, group: data.group, error: '' })
             done = ['completed', 'not-verified', 'exited', 'interrupted'].includes(data.group.status)
               && !data.group.agents.some(agent => ['running', 'pending'].includes(agent.status))
           } catch (error) {
@@ -958,6 +973,18 @@ window.__ModuleLoader__.load({
       const group = current.group
       const small = { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 }
       const body = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.6, margin: 0, fontSize: 13 }
+      const selectProposal = async agentId => {
+        if (choosing) return
+        setChoice({ key, pending: true, error: '' })
+        try {
+          const response = await fetch(`${BASE}/collaboration/select`, { method: 'POST', credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session, group: groupId, agent: agentId }), signal: AbortSignal.timeout(10000) })
+          const data = await response.json()
+          if (!response.ok || !data.ok) throw new Error(data.reason ?? '选择未提交，请重试。')
+          setAnswer({ key, group: data.group, error: '' })
+          setChoice({ key, pending: false, error: '' })
+        } catch (error) { setChoice({ key, pending: false, error: error.message }) }
+      }
       return h('section', {
         'aria-label': group?.title ?? args.title ?? '多 Agent 协作',
         style: { width: '100%', minWidth: 0, border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 10,
@@ -975,7 +1002,7 @@ window.__ModuleLoader__.load({
           style: { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(240px, 1fr)', overflowX: 'auto', alignItems: 'stretch' } },
         ...group.agents.map((agent, index) => h('article', { key: agent.id, 'aria-label': `Agent ${index + 1} ${agent.name}`,
           style: { minWidth: 0, borderTop: '1px solid var(--dsw-alias-border-l1)',
-            borderLeft: index ? '1px solid var(--dsw-alias-border-l1)' : undefined, padding: 12 } },
+            borderLeft: index ? '1px solid var(--dsw-alias-border-l1)' : undefined, padding: 12, display: 'flex', flexDirection: 'column' } },
         h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 } },
           h('strong', null, `Agent ${index < 26 ? String.fromCharCode(65 + index) : index + 1}`),
           h('span', { style: small }, COLLAB_STATUS[agent.status] ?? '状态待确认')),
@@ -994,9 +1021,18 @@ window.__ModuleLoader__.load({
         agent.conclusion ? h('div', { style: { marginTop: 12 } },
           h('div', { style: small }, agent.status === 'completed' ? '结论' : '已返回的部分结果'),
           h('p', { style: { ...body, maxHeight: 280, overflowY: 'auto' } }, agent.conclusion)) : null,
-        group.selected.includes(agent.id) ? h('div', { style: { ...small, marginTop: 10, color: 'var(--dsw-alias-brand-primary)' } }, '主 Agent 已选用') : null)))),
+        group.humanConfirmation && group.status === 'awaiting-user' ? h('div', { style: { marginTop: 'auto', paddingTop: 14 } }, h('button', {
+          type: 'button', style: { ...S.primary, width: '100%' },
+          disabled: choosing || !group.choiceAvailable || agent.status !== 'completed' || !agent.conclusion,
+          onClick: () => selectProposal(agent.id),
+        }, choosing ? '提交选择中…' : '我更倾向这个方案')) : null,
+        group.selected.includes(agent.id) ? h('div', { style: { ...small, marginTop: 10, color: 'var(--dsw-alias-brand-primary)' } },
+          group.humanChoice === agent.id ? '用户已选择此方案' : '主 Agent 已选用') : null)))),
       h('div', { style: { borderTop: '1px solid var(--dsw-alias-border-l1)', padding: '12px 14px' } },
         h('strong', { style: { fontSize: 13 } }, '主 Agent 汇总'),
+        group?.status === 'awaiting-user' ? h('p', { role: 'status', style: { ...body, marginTop: 8 } },
+          group.choiceAvailable ? '请在上方选择更倾向的方案；确认后继续执行。' : '当前宿主暂不能提交方案选择，本轮保持等待。') : null,
+        choice.key === key && choice.error ? h('p', { role: 'alert', style: { ...body, marginTop: 8 } }, choice.error) : null,
         group?.audit?.issues?.length ? h('p', { role: 'status', style: { ...body, marginTop: 8 } },
           '编排提示：', group.audit.issues.map(issue => issue.message).join('；')) : null,
         group?.audit?.fallbackReason ? h('p', { style: { ...body, marginTop: 8 } }, `明确降级：${group.audit.fallbackReason}`) : null,

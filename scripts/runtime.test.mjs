@@ -188,6 +188,11 @@ test('collaboration finish cannot mark an unreviewed configured verification gat
   await f.call('pstack_preflight')
   const panel = registerCollaboration(f.ctx, { ...f.settings, runtime: f.runtime })
   await f.call('pstack_collaboration', { action: 'start', title: 'Runtime status' })
+  for (let i = 0; i < 3; i++) {
+    const child = f.session(`discussion-${i}`, 'parent')
+    f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: `run-${i}` })
+    f.emit('subagent/end', { id: child.id, parentSessionId: 'parent', runId: `run-${i}`, stopReason: 'completed', lastAssistantMessage: [{ type: 'text', text: 'Review conclusion' }] })
+  }
   const result = await f.call('pstack_collaboration', { action: 'finish', groupId: 'call-pstack_collaboration', summary: 'Author says done' })
   assert.equal(result.status, 'not-verified')
   assert.equal(panel.query('parent', result.groupId).status, 'not-verified')
@@ -266,6 +271,11 @@ test('finishing a collaboration rechecks source after an earlier verified closeo
   assert.equal((await f.call('pstack_closeout')).verdict, 'VERIFIED_WITH_DEGRADATION')
   registerCollaboration(f.ctx, { ...f.settings, runtime: f.runtime })
   await f.call('pstack_collaboration', { action: 'start', title: 'Late mutation' })
+  for (let i = 0; i < 3; i++) {
+    const child = f.session(`discussion-${i}`, 'parent')
+    f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: `run-${i}` })
+    f.emit('subagent/end', { id: child.id, parentSessionId: 'parent', runId: `run-${i}`, stopReason: 'completed', lastAssistantMessage: [{ type: 'text', text: 'Review conclusion' }] })
+  }
   await writeFile(join(f.cwd, 'source.js'), 'changed after closeout')
   const result = await f.call('pstack_collaboration', { action: 'finish', groupId: 'call-pstack_collaboration', summary: 'Claimed done' })
   assert.equal(result.status, 'not-verified')

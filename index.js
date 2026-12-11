@@ -97,6 +97,8 @@ export const Config = schema === undefined
       .description('多模型协作什么时候启用。gated：本次会话里声明过 /pstack 之后一直有效；per-task：只对声明它的那次任务有效，任务结束即回到普通行为；always：随时可协作。'),
     exitCompactMinTokens: schema.number().min(0).default(8000)
       .description('退出模式时触发原生压缩的历史 Token 门槛，不计系统提示。默认 8000；短对话不付摘要成本。'),
+    humanConfirmation: schema.boolean().default(false).description('讨论结果由用户二次确认；在各方案底部显示选择按钮。'),
+    discussionAgents: schema.number().min(1).max(5).default(3).description('每轮同时参与讨论的不同 Agent 数量，整数 1–5，默认 3。'),
     efforts: schema
       .object(
         Object.fromEntries(

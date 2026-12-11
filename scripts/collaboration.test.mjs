@@ -5,15 +5,18 @@ import { registerCollaboration } from '../lib/collaboration.mjs'
 import { registerConfigRoute } from '../lib/settings-route.mjs'
 import { normalizeConfig, renderSettings } from '../lib/settings.mjs'
 
-function fixture() {
+function fixture(options = {}) {
   const listeners = new Map()
   const sessions = new Map()
   let tool, registration
+  const sent = []
+  let sendError = false
   const emit = (name, ...args) => listeners.get(name)?.(...args)
   const ctx = {
     on: (name, callback) => listeners.set(name, callback),
     get: name => name === 'sessions' ? { get: id => sessions.get(id), list: () => [...sessions.values()] }
-      : name === 'tools' ? { register: (definition, options) => { tool = definition; registration = options } } : undefined,
+      : name === 'tools' ? { register: (definition, options) => { tool = definition; registration = options } }
+      : name === 'agents' ? { get: id => sessions.has(id) ? { send: (...args) => { if (sendError) throw new Error('delivery failed'); sent.push(args) } } : undefined } : undefined,
   }
   const session = (id, seed = [], inherited = 0) => {
     const log = [...seed]
@@ -32,7 +35,7 @@ function fixture() {
     return value
   }
   const parent = session('parent')
-  const panel = registerCollaboration(ctx)
+  const panel = registerCollaboration(ctx, options)
   const call = (args, id = 'panel-1', owner = parent) => tool.execute(args, {
     agent: { session: owner }, callId: id, signal: new AbortController().signal,
   })
@@ -44,8 +47,77 @@ function fixture() {
   }
   const endChild = (id, stopReason = 'completed', blocks = [{ type: 'text', text: `Result ${id}` }], runId = `run-${id}`) =>
     emit('subagent/end', { parentSessionId: parent.id, id, runId, stopReason, lastAssistantMessage: blocks })
-  return { ctx, emit, session, parent, panel, call, startChild, endChild, tool: () => tool, registration: () => registration }
+  return { ctx, emit, session, parent, panel, call, startChild, endChild, tool: () => tool, registration: () => registration, sent, failSend: () => { sendError = true } }
 }
+
+test('human confirmation waits for a real choice, gates tools and submits exactly one follow-up', async () => {
+  const f = fixture({ humanConfirmation: true, discussionAgents: 3 })
+  await f.call({ action: 'start', title: 'Three proposals' })
+  f.startChild('a'); f.endChild('a')
+  await assert.rejects(f.call({ action: 'finish', groupId: 'panel-1', summary: 'Too few' }), /requires 3/)
+  for (const id of ['b', 'c']) { f.startChild(id); f.endChild(id) }
+  const result = await f.call({ action: 'finish', groupId: 'panel-1', summary: 'Compare three proposals', selected: ['a'], selectionReason: 'Model recommendation' })
+  assert.equal(result.status, 'awaiting-user')
+  assert.deepEqual(f.panel.query('parent', 'panel-1').selected, [])
+  f.parent.append('turn/end', { reason: { kind: 'cancelled' } })
+  assert.equal(f.panel.query('parent', 'panel-1').status, 'awaiting-user')
+  assert.equal((await f.emit('tools/pre-execute', { agent: { session: f.parent }, name: 'write' }, async () => ({ kind: 'allow' }))).kind, 'deny')
+  assert.throws(() => f.panel.select('other-parent', 'panel-1', 'b'), /不在等待/)
+  assert.throws(() => f.panel.select('parent', 'panel-1', 'missing'), /只能选择/)
+  const chosen = f.panel.select('parent', 'panel-1', 'b')
+  assert.equal(chosen.humanChoice, 'b')
+  assert.deepEqual(chosen.selected, ['b'])
+  assert.equal(f.sent.length, 1)
+  assert.equal((await f.emit('tools/pre-execute', { agent: { session: f.parent }, name: 'write' }, async () => ({ kind: 'allow' }))).kind, 'allow')
+  assert.match(f.sent[0][0].content[0].text, /agentId=b/)
+  assert.deepEqual(f.sent[0].slice(1), ['next-step', true])
+  assert.throws(() => f.panel.select('parent', 'panel-1', 'a'), /已经选择/)
+  assert.equal(f.sent.length, 1)
+  assert.equal(f.parent.snapshotEvents().some(event => event.type.startsWith('pstack/')), false)
+})
+
+test('failed choice delivery leaves confirmation pending and failed proposals cannot be selected', async () => {
+  const f = fixture({ humanConfirmation: true, discussionAgents: 2 })
+  await f.call({ action: 'start', title: 'Two proposals' })
+  f.startChild('a'); f.endChild('a')
+  f.startChild('b'); f.endChild('b', 'error')
+  await f.call({ action: 'finish', groupId: 'panel-1', summary: 'One viable proposal' })
+  assert.throws(() => f.panel.select('parent', 'panel-1', 'b'), /只能选择/)
+  f.failSend()
+  assert.throws(() => f.panel.select('parent', 'panel-1', 'a'), /delivery failed/)
+  assert.equal(f.panel.query('parent', 'panel-1').status, 'awaiting-user')
+  assert.deepEqual(f.panel.query('parent', 'panel-1').selected, [])
+})
+
+test('discussion settings default to three and clamp invalid persisted counts without enabling confirmation', () => {
+  assert.equal(normalizeConfig({}).discussionAgents, 3)
+  assert.equal(normalizeConfig({}).humanConfirmation, false)
+  for (const count of [0, 6, 1.5, '3']) assert.equal(normalizeConfig({ discussionAgents: count }).discussionAgents, 3)
+  for (const count of [1, 5]) assert.equal(normalizeConfig({ discussionAgents: count, humanConfirmation: true }).discussionAgents, count)
+  assert.match(renderSettings(normalizeConfig({ humanConfirmation: true, discussionAgents: 5 }), []), /launch 5 distinct agents/)
+})
+
+test('settings API validates integer discussion counts and selection API binds session, round and child', async () => {
+  const f = fixture({ humanConfirmation: true, discussionAgents: 1 })
+  await f.call({ action: 'start', title: 'One proposal' })
+  f.startChild('a'); f.endChild('a')
+  await f.call({ action: 'finish', groupId: 'panel-1', summary: 'Ready' })
+  let handler, saved
+  registerConfigRoute({ ...f.ctx, fiber: { entry: {} }, effect() {}, get: key => key === 'webServer' ? { register: spec => { handler = spec.handler } }
+    : key === 'configEditor' ? { edit: async (_entry, change) => { saved = change({}) } } : f.ctx.get(key) }, normalizeConfig({}), f.panel)
+  const request = async (url, body) => {
+    let status, data
+    await handler({ method: 'POST', url, async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify(body)) } },
+      { writeHead: code => { status = code }, end: bytes => { data = JSON.parse(bytes) } })
+    return { status, data }
+  }
+  for (const count of [0, 6, 2.5, '3']) assert.equal((await request('/api/dsh-pstack/config', { discussionAgents: count })).status, 400)
+  assert.equal((await request('/api/dsh-pstack/config', { discussionAgents: 5, humanConfirmation: true })).status, 200)
+  assert.equal(saved.discussionAgents, 5); assert.equal(saved.humanConfirmation, true)
+  assert.equal((await request('/api/dsh-pstack/collaboration/select', { session: 'wrong', group: 'panel-1', agent: 'a' })).status, 409)
+  assert.equal((await request('/api/dsh-pstack/collaboration/select', { session: 'parent', group: 'panel-1', agent: 'a' })).status, 200)
+  assert.equal(f.sent.length, 1)
+})
 
 test('three real participants stream public text and tools, then receive an evidenced selection below the columns', async () => {
   const f = fixture()
