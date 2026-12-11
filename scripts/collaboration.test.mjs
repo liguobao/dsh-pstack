@@ -10,12 +10,14 @@ function fixture(options = {}) {
   const sessions = new Map()
   let tool, registration
   const sent = []
+  const guards = []
   let sendError = false
   const emit = (name, ...args) => listeners.get(name)?.(...args)
   const ctx = {
     on: (name, callback) => listeners.set(name, callback),
     get: name => name === 'sessions' ? { get: id => sessions.get(id), list: () => [...sessions.values()] }
-      : name === 'tools' ? { register: (definition, options) => { tool = definition; registration = options } }
+      : name === 'tools' ? { register: (definition, options) => { tool = definition; registration = options },
+        ...(options.legacyHooks ? {} : { guard: guard => { guards.push(guard) } }) }
       : name === 'agents' ? { get: id => sessions.has(id) ? { send: (...args) => { if (sendError) throw new Error('delivery failed'); sent.push(args) } } : undefined } : undefined,
   }
   const session = (id, seed = [], inherited = 0) => {
@@ -47,8 +49,82 @@ function fixture(options = {}) {
   }
   const endChild = (id, stopReason = 'completed', blocks = [{ type: 'text', text: `Result ${id}` }], runId = `run-${id}`) =>
     emit('subagent/end', { parentSessionId: parent.id, id, runId, stopReason, lastAssistantMessage: blocks })
-  return { ctx, emit, session, parent, panel, call, startChild, endChild, tool: () => tool, registration: () => registration, sent, failSend: () => { sendError = true } }
+  const dispatch = async (args, body, owner = parent, name = 'subagent') => {
+    const exec = { agent: { session: owner }, name, arguments: args, token: {}, signal: new AbortController().signal }
+    let result
+    try {
+      const policy = await emit('tools/pre-execute', exec, async () => ({ kind: 'allow' }))
+      const denial = policy.kind === 'allow' ? guards.map(guard => guard(exec)).find(Boolean) : policy
+      result = denial ? { isError: true, error: { message: denial.reason, info: denial.info } }
+        : await emit('tools/execute', exec, body)
+    } catch (error) { result = { isError: true, error: { message: error.message, info: error.info } } }
+    emit('tools/result', exec, result)
+    return result
+  }
+  return { ctx, emit, session, parent, panel, call, startChild, endChild, dispatch, guards, tool: () => tool, registration: () => registration, sent, failSend: () => { sendError = true } }
 }
+
+for (const legacyHooks of [false, true]) test(`discussion cap reserves concurrent startups and refuses the fourth participant before execution (legacy=${legacyHooks})`, async () => {
+  const f = fixture({ discussionAgents: 3, legacyHooks })
+  await f.call({ action: 'start', title: 'Three coder limit' })
+  let release, started = 0
+  const ready = new Promise(resolve => { release = resolve })
+  const running = ['a', 'b', 'c'].map(id => f.dispatch({ name: id }, async () => {
+    started++
+    await ready
+    f.startChild(id); f.endChild(id)
+    return { isError: false }
+  }))
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(started, 3)
+  assert.equal(f.panel.query('parent', 'panel-1').agents.length, 0)
+  await assert.rejects(f.call({ action: 'finish', groupId: 'panel-1', summary: 'Premature' }), /still starting/)
+  const forbidden = await f.dispatch({ name: 'd' }, async () => { started++; f.startChild('d'); return { isError: false } })
+  assert.equal(forbidden.isError, true)
+  assert.equal(forbidden.error.info.code, 'PSTACK_PARTICIPANT_LIMIT')
+  assert.match(forbidden.error.message, /最多 3/)
+  assert.equal(started, 3)
+  release(); assert.ok((await Promise.all(running)).every(result => !result.isError))
+  assert.equal(f.panel.query('parent', 'panel-1').agents.length, 3)
+  // Completed seats still belong to this round; completing a worker is not an
+  // invitation to add a fourth distinct proposal to the same discussion.
+  assert.equal((await f.dispatch({ name: 'd' }, async () => { throw new Error('must not execute') })).error.info.code, 'PSTACK_PARTICIPANT_LIMIT')
+  assert.equal((await f.call({ action: 'finish', groupId: 'panel-1', summary: 'Three real results' })).status, 'completed')
+  await f.call({ action: 'start', title: 'A separate next round' }, 'panel-2')
+  assert.equal((await f.dispatch({ name: 'd' }, async () => { f.startChild('d'); return { isError: false } })).isError, false)
+})
+
+test('published participants replace their reserved seats without double counting and descendant delegation shares the round cap', async () => {
+  const f = fixture({ discussionAgents: 3 })
+  await f.call({ action: 'start', title: 'Catalog before tool return' })
+  let release
+  const wait = new Promise(resolve => { release = resolve })
+  const running = ['a', 'b', 'c'].map(id => f.dispatch({ name: id }, async () => {
+    f.startChild(id)
+    await wait
+    return { isError: false }
+  }))
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(f.panel.query('parent', 'panel-1').agents.length, 3)
+  const nested = await f.dispatch({ name: 'nested' }, async () => { throw new Error('must not execute') }, f.ctx.get('sessions').get('a'))
+  assert.equal(nested.error.info.code, 'PSTACK_PARTICIPANT_LIMIT')
+  release(); assert.ok((await Promise.all(running)).every(result => !result.isError))
+})
+
+test('failed startup and a later policy rejection release seats, and caps stay isolated between sessions', async () => {
+  const f = fixture({ discussionAgents: 1 })
+  await f.call({ action: 'start', title: 'One seat' })
+  assert.equal((await f.dispatch({ name: 'failed' }, async () => { throw new Error('startup failed') })).isError, true)
+  const prepared = { agent: { session: f.parent }, name: 'subagent', arguments: {}, token: {} }
+  assert.equal(f.guards[0](prepared), undefined)
+  f.emit('tools/result', prepared, { isError: true }) // Denied after admission, before dispatch.
+  assert.equal((await f.dispatch({}, async () => { f.startChild('automatic-name'); return { isError: false } })).isError, false)
+  const other = f.session('other-parent')
+  await f.call({ action: 'start', title: 'Independent seat' }, 'other-round', other)
+  assert.equal((await f.dispatch({ name: 'other-child' }, async () => { f.startChild('other-child', 'other-run', other); return { isError: false } }, other)).isError, false)
+  assert.equal(f.panel.query('parent', 'panel-1').agents.length, 1)
+  assert.equal(f.panel.query('other-parent', 'other-round').agents.length, 1)
+})
 
 test('human confirmation waits for a real choice, gates tools and submits exactly one follow-up', async () => {
   const f = fixture({ humanConfirmation: true, discussionAgents: 3 })
@@ -282,6 +358,23 @@ test('native DSH Tool registry, SessionStore and event carrier support live coll
   await definition.execute({ action: 'finish', groupId: 'native-call', summary: 'Native summary', selected: ['agent-a'], selectionReason: 'Verified evidence' }, { agent: { session: parent }, signal: new AbortController().signal })
   assert.equal(panel.query(parent.id, 'native-call').status, 'completed')
   assert.equal(parent.deriveMessages().length, 1) // Presentation facts never inflate model-facing history.
+  // Exercise the installed monotonic guard, not only a fake pre-execute hook.
+  // A new round has its own budget; starting calls occupy it before any child exists.
+  const cappedCtx = new Context(), cappedSessions = new SessionStore(cappedCtx)
+  cappedCtx.provide('systemPrompt', { tools: () => () => {} })
+  const cappedTools = new ToolsService(cappedCtx)
+  const cappedPanel = registerCollaboration(cappedCtx, { discussionAgents: 3 })
+  const cappedParent = cappedSessions.create('session-native-capped')
+  cappedParent.append('user/message', { id: 'entry', role: 'user', source: { kind: 'skill-invocation', name: 'pstack', form: 'instructions' }, content: [] }, { surfaceOp: 'append' })
+  const cappedAgent = { id: 'cap-lead', sessionId: cappedParent.id, session: cappedParent, ctx: cappedCtx }
+  await cappedTools.get('pstack_collaboration').execute({ action: 'start', title: 'Cap before publication' }, { agent: cappedAgent, callId: 'native-cap-round', signal: new AbortController().signal })
+  const execs = ['a', 'b', 'c', 'd'].map(name => ({ agent: cappedAgent, name: 'subagent', arguments: { name }, token: Symbol(name) }))
+  for (const exec of execs.slice(0, 3)) assert.equal(cappedTools.checkGuards(exec), undefined)
+  assert.equal(cappedTools.checkGuards(execs[0]), undefined) // Idempotent per execution token.
+  assert.equal(cappedTools.checkGuards(execs[3]).info.code, 'PSTACK_PARTICIPANT_LIMIT')
+  assert.equal(cappedPanel.query(cappedParent.id, 'native-cap-round').agents.length, 0)
+  agentEvents(cappedCtx, cappedAgent).emit('tools/result', execs[0], { isError: true, error: { message: 'cancelled before dispatch' }, content: [] })
+  assert.equal(cappedTools.checkGuards(execs[3]), undefined)
   const replay = registerCollaboration({ get: name => name === 'tools' ? { register: () => {} } : ctx.get(name), on: () => {} })
   assert.equal(replay.query(parent.id, 'native-call'), null)
   assert.ok(parent.snapshotEvents().every(event => !event.type.startsWith('pstack/')))

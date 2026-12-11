@@ -121,6 +121,15 @@ test('incomplete native selection is a usage error, not an authorization failure
   assert.ok(f.runtime.query('parent').issues.some(item => item.kind === 'routing' && item.route === 'deepseek/nope'))
 })
 
+test('an extra discussion seat denied by the count guard does not become a route authorization failure', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight')
+  f.emit('tools/result', { agent: f.agent, name: 'subagent', arguments: { provider: 'openai', model: 'code' } }, {
+    isError: true, error: { message: 'pstack: 本轮讨论最多 3 个 Agent', info: { name: 'PstackParticipantLimitError', code: 'PSTACK_PARTICIPANT_LIMIT' } },
+  })
+  assert.ok(f.runtime.query('parent').issues.every(issue => issue.kind !== 'routing'))
+})
+
 test('spawn observation requires a registered child output and survives new tasks without proving their participation', async t => {
   const f = await fixture(t)
   f.parent.append('subagent/model-selection-policy', { allowedModels: [{ provider: 'openai', model: 'code' }] })

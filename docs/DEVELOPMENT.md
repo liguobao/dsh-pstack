@@ -14,6 +14,7 @@
 - `lib/entry-authorization.mjs`: one pending validation job per session; entry consent writes only the first host policy, catches failures and exposes the result to preflight.
 - `lib/mode-command.mjs` and `lib/exit-mode.mjs`: native exit lifecycle, cancellation, idle waiting and optional compaction.
 - `lib/session-runtime.mjs`: route preflight, delegation guards, actual model participation, explicit fallback and closeout.
+- Discussion capacity is reserved synchronously in the native tool registry's monotonic guard, before child creation. `tools/execute` repeats admission for older hosts, and final tool results release reservations when later policy/approval stops dispatch. Published catalog entries convert matching reservations to real participants without double counting. Native `subagent` and `subagent_fork`, including nested tool delegation inside the active round, share its participant budget. Finish waits for startup reservations; completed participants retain their seats. No display rows are truncated to conceal existing excess work. Direct host service calls that bypass the tool pipeline are outside this tool guard.
 - `lib/project-checks.mjs` and `lib/verification.mjs`: prerequisites, fingerprints, decision checks and independent CLI review.
 - `lib/collaboration.mjs`: optional panel tool and public child lifecycle/stream capture; execution still belongs to normal subagent tools.
 - `client.js`: settings, mode mark, live parallel columns and audit presentation.
