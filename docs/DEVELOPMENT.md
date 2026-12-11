@@ -19,7 +19,7 @@
 - `client.js`: settings, mode mark, live parallel columns and audit presentation.
 - `assets/`: skill bodies and on-demand playbooks, principles and guides.
 
-The mode mark subscribes to session/input Hooks before deciding visibility; busy/idle must not change Hook order. The native session-status hook returns a Map keyed by session id. Agent public progress, tool activity and conclusions display directly without nested collapse or fixed-height scrolling. Verification results stay in tool results and final delivery text; no persistent composer verification card is mounted.
+The mode mark subscribes to session/input Hooks before deciding visibility; busy/idle must not change Hook order. The native session-status hook returns a Map keyed by session id. Agent progress and conclusions use bounded scroll areas (220px and 280px); tool activity is collapsed by default to keep parallel columns compact. Verification results stay in tool results and final delivery text; no persistent composer verification card is mounted.
 
 ## Entry authorization
 
