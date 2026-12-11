@@ -213,185 +213,6 @@ window.__ModuleLoader__.load({
      * `useChat` with a bare `nodes` array. Both are tried, because guessing one
      * shape is how the mark lied about the mode for two rounds.
      */
-    /** One line, once, so a wrong reading of the shell's shape is visible at once. */
-    let REPORTED_SOURCES = false
-
-    /**
-     * Rows out of the conversation, whatever selector shape this build answers.
-     *
-     * `useConversation(s => s)` returned something with none of the shapes we
-     * guessed, so ask with several fixed selectors instead of reading a snapshot we
-     * cannot see into. The hook count is constant: same hooks, same order, every
-     * render.
-     */
-    function conversationRows(props) {
-      // Measured shape on this build: useChat answers { order, nodes, locations,
-      // navigation, timeline, legacy } - nodes is a keyed map and order is the seq
-      // list, so no array ever came back. useConversation answers { views,
-      // activeTargets }.
-      const found = []
-      const note = (name, rows) => {
-        if (rows.length > 0) found.push([name, rows])
-      }
-
-      if (typeof props.useChat === 'function') {
-        let chat
-        try {
-          chat = props.useChat((state) => state)
-        } catch {
-          chat = undefined
-        }
-        note('useChat.order', rowsFromKeyedOrder(chat?.order, chat?.nodes))
-      }
-
-      if (typeof props.useConversation === 'function') {
-        let conversation
-        try {
-          conversation = props.useConversation((state) => state)
-        } catch {
-          conversation = undefined
-        }
-        let grouped
-        try {
-          grouped = conversation?.views?.grouped?.('chat')
-        } catch {
-          grouped = undefined
-        }
-        const entries = grouped?.entries ?? grouped?.nodes
-        if (Array.isArray(entries)) note('useConversation.grouped', entries)
-      }
-
-      if (typeof props.useTrajectory === 'function') {
-        let trajectory
-        try {
-          trajectory = props.useTrajectory((state) => state)
-        } catch {
-          trajectory = undefined
-        }
-        const events = toArray(trajectory?.eventNodes)
-        if (events.length > 0) note('useTrajectory.eventNodes', events)
-      }
-
-      if (!REPORTED_SOURCES) {
-        REPORTED_SOURCES = true
-        try {
-          const shapes = typeof props.useChat === 'function'
-            ? (() => {
-              try {
-                const chat = props.useChat((state) => state)
-                const nodeKeys = Object.keys(chat?.nodes ?? {}).slice(0, 3)
-                const inner = nodeKeys.map((key) => `${key}=${shapeOf(chat.nodes[key])}`).join(',')
-                const deeper = ['timeline', 'legacy', 'locations', 'navigation']
-                  .map((key) => `${key}=${shapeOf(chat?.[key])}`).join(' ')
-                return `chat.order=${shapeOf(chat?.order)} chat.nodes=${shapeOf(chat?.nodes)}{${inner}} ${deeper}`
-              } catch {
-                return 'chat=throw'
-              }
-            })()
-            : 'chat=absent'
-          const detail = found.map(([name, rows]) => `${name}:${rows.length}`).join(' ') || 'no rows'
-          const last = found.length === 0 ? undefined : found[0][1][found[0][1].length - 1]
-          const keys = last !== undefined && typeof last === 'object' ? Object.keys(last).slice(0, 8).join('/') : typeof last
-          console.info(`[dsh-pstack] mark rows: ${detail} last{${keys}} | ${shapes}`)
-        } catch {
-          /* diagnostics must never break a render */
-        }
-      }
-
-      return found.length === 0 ? [] : found[0][1]
-    }
-
-    /** Anything list-shaped, as an array: array, Map, or a plain keyed object. */
-    function toArray(value) {
-      if (Array.isArray(value)) return value
-      if (value instanceof Map) return [...value.values()]
-      if (value !== null && typeof value === 'object') return Object.values(value)
-      return []
-    }
-
-    /** A keyed node map joined with its order list into a plain array. */
-    function rowsFromKeyedOrder(order, nodes) {
-      const read = (key) => {
-        if (nodes === null || typeof nodes !== 'object') return undefined
-        if (nodes instanceof Map) return nodes.get(key) ?? nodes.get(String(key))
-        return nodes[key] ?? nodes[String(key)]
-      }
-      const usable = (row) => row !== null && typeof row === 'object'
-      const ordered = toArray(order).map(read).filter(usable)
-      if (ordered.length > 0) return ordered
-      // A map of booleans is a per-node flag set, not the rows themselves; only an
-      // object can carry a message, so anything else is dropped rather than counted.
-      return toArray(nodes).filter(usable)
-    }
-
-    /** What a value really is, for the one diagnostic line. */
-    function shapeOf(value) {
-      if (Array.isArray(value)) return `array(${value.length})`
-      if (value instanceof Map) return `map(${value.size})`
-      if (value === null) return 'null'
-      if (value === undefined) return 'undefined'
-      if (typeof value === 'object') return `object(${Object.keys(value).length})`
-      return typeof value
-    }
-
-    /**
-     * Which command a row carries, if any.
-     *
-     * Four shapes, in order of trust. The structured name field first; then the
-     * rendered echo (`pstack-off · …`), because that echo can mention the other
-     * command in its text - "已进入 pstack。用 /pstack-off 退出。" - so a bare
-     * substring test over the whole row would read an entry as an exit. Only then
-     * the slash forms, and only with the exit checked first.
-     */
-    const ROW_FIELDS_EXIT = new RegExp('"(?:name|command|id)"\\s*:\\s*"' + MODE_OFF_COMMAND + '"', 'i')
-    const ROW_FIELDS_ENTER = new RegExp('"(?:name|command|id)"\\s*:\\s*"' + MODE_COMMAND + '"', 'i')
-    const ROW_ECHO_EXIT = new RegExp(MODE_OFF_COMMAND + '\\s*[\u00b7:]', 'i')
-    const ROW_ECHO_ENTER = new RegExp(MODE_COMMAND + '\\s*[\u00b7:]', 'i')
-    const ROW_SLASH_EXIT = new RegExp('/' + MODE_OFF_COMMAND + '\\b', 'i')
-    const ROW_SLASH_ENTER = new RegExp('/' + MODE_COMMAND + '(?![-\\w])', 'i')
-
-    function commandInRow(blob) {
-      if (ROW_FIELDS_EXIT.test(blob)) return 'off'
-      if (ROW_FIELDS_ENTER.test(blob)) return 'on'
-      if (ROW_ECHO_EXIT.test(blob)) return 'off'
-      if (ROW_ECHO_ENTER.test(blob)) return 'on'
-      if (ROW_SLASH_EXIT.test(blob)) return 'off'
-      if (ROW_SLASH_ENTER.test(blob)) return 'on'
-      return ''
-    }
-
-    /** Which command the newest mode-bearing row carries, scanning newest first. */
-    function commandFromRows(rows) {
-      for (let index = rows.length - 1; index >= 0; index -= 1) {
-        let blob
-        try {
-          blob = JSON.stringify(rows[index] ?? {})
-        } catch {
-          continue
-        }
-        if (blob.length > 8000) continue
-        const kind = commandInRow(blob)
-        if (kind !== '') return kind
-      }
-      return ''
-    }
-
-    /**
-     * Whether the most recent request declared the mode. Under the per-task gate
-     * a declaration belongs to one task, so an older `/pstack` in the log must not
-     * keep the mode alive.
-     */
-    function readLastRequestCommand(rows) {
-      // Only the newest row counts here: under the per-task gate an old command
-      // must not keep the mode alive.
-      if (rows.length === 0) return ''
-      return commandFromRows([rows[rows.length - 1]])
-    }
-
-    /** Last explicit mode command; ordinary follow-ups do not undo an exit. */
-    function readHistoryCommand(rows) {
-      return commandFromRows(rows)
-    }
 
     /**
      * 土豆姐姐 beside the composer, once this session declares the mode.
@@ -1005,6 +826,9 @@ window.__ModuleLoader__.load({
       return false
     }
 
+    /** One line about the host's answer, so an id mismatch is visible. */
+    let REPORTED_HOST = false
+
     /** The host's own answer, cached briefly. Undefined means "not asked yet". */
     const HOST_MODE = { value: undefined, at: 0, session: '' }
 
@@ -1014,51 +838,7 @@ window.__ModuleLoader__.load({
       return undefined
     }
 
-    /** One-shot report of every conversation-shaped hook this slot received. */
-    let PROBED = false
-
-    function describeValue(value) {
-      if (value === null) return 'null'
-      if (value === undefined) return 'undefined'
-      if (Array.isArray(value)) {
-        const first = value[0]
-        const keys = first && typeof first === 'object' ? Object.keys(first).slice(0, 8).join('/') : typeof first
-        return `array(${value.length})[${keys}]`
-      }
-      if (typeof value === 'object') {
-        return `object{${Object.keys(value).slice(0, 10).join('/')}}`
-      }
-      return typeof value
-    }
-
-    function probeHooks(props) {
-      if (PROBED) return
-      PROBED = true
-      const lines = []
-      const call = (name, invoke) => {
-        try {
-          lines.push(`${name}:${describeValue(invoke())}`)
-        } catch (error) {
-          lines.push(`${name}:throw(${error?.message ?? 'error'})`)
-        }
-      }
-      // Fixed order, fixed count: hooks may only be called the same way every render.
-      if (typeof props.useSession === 'function') call('useSession', () => props.useSession(props.sessionId))
-      if (typeof props.useSessionStatus === 'function') call('useSessionStatus', () => props.useSessionStatus(props.sessionId))
-      if (typeof props.useTrajectory === 'function') call('useTrajectory', () => props.useTrajectory((state) => state))
-      if (typeof props.useProjection === 'function') call('useProjection', () => props.useProjection((state) => state))
-      if (typeof props.useSessions === 'function') call('useSessions', () => props.useSessions((state) => state?.byId?.[props.sessionId]))
-      if (typeof props.useChat === 'function') call('useChat', () => props.useChat((state) => state))
-      if (typeof props.useConversation === 'function') call('useConversation', () => props.useConversation((state) => state))
-      try {
-        console.info('[dsh-pstack] probe:', lines.join(' '))
-      } catch {
-        /* diagnostics must never break a render */
-      }
-    }
-
     function ModeMark(props) {
-      probeHooks(props)
       const typed = readTyped(props)
       // Remember which door was used, so a reload still knows where this
       // conversation stands. Storing the command - not a boolean - is what lets an
@@ -1081,6 +861,15 @@ window.__ModuleLoader__.load({
             HOST_MODE.at = Date.now()
             HOST_MODE.session = session
             setHostMode(HOST_MODE.value)
+            if (!REPORTED_HOST) {
+              REPORTED_HOST = true
+              try {
+                const onRecord = Array.isArray(data?.onRecord) ? data.onRecord.map((id) => String(id).slice(0, 8)).join(',') : ''
+                console.info(`[dsh-pstack] mode: asked=${String(session).slice(0, 8)} mode=${HOST_MODE.value || '-'} known=${data?.known === true} onRecord=${onRecord || '-'}`)
+              } catch {
+                /* diagnostics must never break a render */
+              }
+            }
           })
           .catch(() => {})
         return () => {
@@ -1089,23 +878,15 @@ window.__ModuleLoader__.load({
       }, [props.sessionId, typed])
 
       const gate = readGate()
-      // One read of the conversation per render, shared by both readers.
-      const rows = conversationRows(props)
-      const lastRequest = readLastRequestCommand(rows)
-      const history = readHistoryCommand(rows)
-      // Explicit commands in history survive ordinary follow-ups, including in
-      // the always gate. Per-task additionally requires the latest request.
-      // Newest evidence first: the box, then the newest row that carries a command,
-      // then what this browser remembered. A remembered entry is the weakest of the
-      // three and must never outvote a command the session actually recorded.
-      const newest = typed || hostMode || history || readRemembered(props)
+      // Three sources only, in order of authority: what this session recorded through
+      // the host, what is in the box, what this browser remembered. The transcript is
+      // not read - its shape has changed under us on every attempt.
+      const newest = typed || hostMode || readRemembered(props)
       const active = newest === 'off'
         ? false
         : newest === 'on'
           ? true
-          : gate === 'per-task'
-            ? lastRequest === 'on'
-            : gate === 'always'
+          : gate === 'always'
       if (!active) return null
       const busy = readBusy(props)
       return h('div', {

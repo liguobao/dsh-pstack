@@ -680,7 +680,16 @@ function registerConfigRoute(ctx, settings) {
     if (sub === `${ROUTE}/mode`) {
       const id = url.searchParams.get('session') ?? ''
       const entry = MODE_STATE.get(id)
-      send(200, { ok: true, mode: entry === undefined ? '' : entry.mode, at: entry?.at ?? 0 })
+      // `known: false` plus the ids actually on record is what makes a mismatch
+      // between the browser's session id and the agent's visible in one line.
+      send(200, {
+        ok: true,
+        mode: entry === undefined ? '' : entry.mode,
+        at: entry?.at ?? 0,
+        known: entry !== undefined,
+        asked: id,
+        onRecord: [...MODE_STATE.keys()].slice(-3),
+      })
       return
     }
 

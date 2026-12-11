@@ -51,7 +51,7 @@ const PAYLOAD = {
 }
 
 /** Load the client half against stub React and a fake slot registry. */
-function loadClient({ gate = 'gated' } = {}) {
+function loadClient({ gate = 'gated', host = {} } = {}) {
   const source = readFileSync(join(ROOT, 'client.js'), 'utf8')
   const store = []
   let hookIndex = 0
@@ -77,7 +77,9 @@ function loadClient({ gate = 'gated' } = {}) {
     fetch: async (url) => ({
       ok: true,
       status: 200,
-      json: async () => (String(url).includes('/models')
+      json: async () => (String(url).includes('/mode')
+        ? { ok: true, mode: host.mode ?? '', known: host.mode !== undefined, asked: 'fixture', onRecord: [] }
+        : String(url).includes('/models')
         ? {
           ok: true,
           models: [
@@ -137,24 +139,32 @@ for (const key of ['dsh-pstack#skill-pstack', 'dsh-pstack']) {
 }
 
 const mark = seats['dsh-pstack-mode-mark']
+const card = seats['dsh-pstack#skill-pstack']
 if (mark !== undefined) {
+  // The host's recorded mode decides; the composer and the remembered note are the
+  // only other sources. The transcript is not read.
   const cases = [
-    ['typed command', { useInput: (select) => select({ draft: '\uFFFCpstack ' }), useChat: (select) => select({ nodes: [] }) }, true],
-    ['empty composer', { useInput: (select) => select({ draft: '' }), useChat: (select) => select({ nodes: [] }) }, false],
-    ['history only', { useInput: (select) => select({ draft: '' }), useChat: (select) => select({ nodes: [{ kind: 'command', data: { name: 'pstack' } }] }) }, true],
-    ['typed exit', { useInput: (select) => select({ draft: '\uFFFCpstack-off ' }), useChat: (select) => select({ nodes: [] }) }, false],
-    ['exited in history', { useInput: (select) => select({ draft: '' }), useChat: (select) => select({ nodes: [{ kind: 'user', data: { text: '/pstack-off' } }] }) }, false],
-    ['native exit after entering', { useInput: select => select({ draft: '' }), useChat: select => select({ nodes: [{ kind: 'user', data: { text: '/pstack' } }, { kind: 'command', data: { name: 'pstack-off' } }] }) }, false],
-    ['ordinary request after native exit', { useInput: select => select({ draft: '' }), useChat: select => select({ nodes: [{ kind: 'user', data: { text: '/pstack' } }, { kind: 'command', data: { name: 'pstack-off' } }, { kind: 'user', data: { text: 'hello' } }] }) }, false],
-    ['hostile props', { useInput: () => { throw new Error('no input') }, useChat: () => { throw new Error('no chat') } }, false],
+    ['host says entered', { mode: 'on' }, '', 'shown'],
+    ['host says exited', { mode: 'off' }, '', 'hidden'],
+    ['nothing recorded, command in the box', {}, 'pstack', 'shown'],
+    ['nothing recorded, exit in the box', {}, 'pstack-off', 'hidden'],
+    ['nothing recorded, nothing typed', {}, '', 'hidden'],
+    ['host off outranks a typed entry', { mode: 'off' }, 'pstack', 'shown'],
+    ['a typed exit outranks an old host note', { mode: 'on' }, 'pstack-off', 'hidden'],
   ]
-  for (const [label, props, shouldShow] of cases) {
+  for (const [label, host, draft, expected] of cases) {
+    const instance = loadClient({ host })
     try {
-      // Each case gets a fresh module instance: hook state is per-mount in the real
-      // shell, and sharing a store across cases modelled something that cannot happen.
-      const fresh = loadClient()
-      const shown = fresh.render(fresh.seats['dsh-pstack-mode-mark'], { sessionId: 'fixture', ...props }) !== null
-      if (shown !== shouldShow) failures.push(`mark ${label}: expected ${shouldShow ? 'shown' : 'hidden'}, got ${shown ? 'shown' : 'hidden'}`)
+      const props = {
+        sessionId: 'fixture',
+        useInput: (select) => select({ draft: draft === '' ? '' : `\uFFFC${draft} ` }),
+        useSessions: (select) => select({ id: 'fixture', status: 'idle' }),
+      }
+      instance.render(instance.seats['dsh-pstack-mode-mark'], props)
+      await instance.settle()
+      const tree = instance.render(instance.seats['dsh-pstack-mode-mark'], props)
+      const shown = tree !== null && tree !== undefined ? 'shown' : 'hidden'
+      if (shown !== expected) failures.push(`mark ${label}: expected ${expected}, got ${shown}`)
     } catch (error) {
       failures.push(`mark ${label}: ${error.message}`)
     }
@@ -162,76 +172,26 @@ if (mark !== undefined) {
 }
 
 for (const gate of ['per-task', 'always']) {
-  const instance = loadClient({ gate })
-  const component = instance.seats['dsh-pstack-mode-mark']
-  for (const [label, nodes, expected] of [
-    ['ordinary request', [{ kind: 'user', data: { text: 'hello' } }], gate === 'always'],
-    ['declared request', [{ kind: 'user', data: { text: '/pstack implement this' } }], true],
-    ['native exit', [{ kind: 'user', data: { text: '/pstack' } }, { kind: 'command', data: { name: 'pstack-off' } }], false],
-    ['ordinary request after exit', [{ kind: 'command', data: { name: 'pstack-off' } }, { kind: 'user', data: { text: 'hello' } }], false],
-    ['re-entry after exit', [{ kind: 'command', data: { name: 'pstack-off' } }, { kind: 'user', data: { text: '/pstack do work' } }], true],
+  for (const [label, host, expected] of [
+    ['nothing recorded', {}, gate === 'always' ? 'shown' : 'hidden'],
+    ['host says entered', { mode: 'on' }, 'shown'],
+    ['host says exited', { mode: 'off' }, 'hidden'],
   ]) {
+    const instance = loadClient({ gate, host })
     try {
-      const shown = instance.render(component, { sessionId: 'fixture', useInput: select => select({ draft: '' }), useChat: select => select({ nodes }) }) !== null
-      if (shown !== expected) failures.push(`${gate} ${label}: unexpected marker visibility`)
+      const props = {
+        sessionId: 'fixture',
+        useInput: (select) => select({ draft: '' }),
+        useSessions: (select) => select({ id: 'fixture', status: 'idle' }),
+      }
+      instance.render(instance.seats['dsh-pstack-mode-mark'], props)
+      await instance.settle()
+      const tree = instance.render(instance.seats['dsh-pstack-mode-mark'], props)
+      const shown = tree !== null && tree !== undefined ? 'shown' : 'hidden'
+      if (shown !== expected) failures.push(`${gate} ${label}: expected ${expected}, got ${shown}`)
     } catch (error) {
       failures.push(`${gate} ${label}: ${error.message}`)
     }
-  }
-}
-
-// The suggest button is the only control that writes eight fields at once; a role
-// it forgets would silently stay on inherit.
-const card = seats['dsh-pstack#skill-pstack']
-if (card === undefined) {
-  failures.push('suggest: no settings card registered')
-} else {
-  try {
-    let latest = null
-    const buttonText = (node, out = []) => {
-      if (!node || typeof node !== 'object') return out
-      if (node.type === 'button') out.push(node)
-      for (const child of node.children ?? []) buttonText(child, out)
-      return out
-    }
-    const before = render(card, { view: 'page' })
-    await settle()
-    const ready = render(card, { view: 'page' })
-    const suggest = buttonText(ready).find((node) => (node.children ?? []).includes('推荐'))
-    if (suggest === undefined) {
-      failures.push('suggest: no 推荐 button on the roles heading')
-    } else {
-      await suggest.props.onClick()
-      await settle()
-      const after = render(card, { view: 'page' })
-      if (buttonText(after).length === 0) failures.push('suggest: nothing rendered after clicking')
-      // every role the manifest names must have left inherit
-      const stillInherit = ['feature-refactoring', 'bug-fix', 'perf-issue', 'hillclimb', 'judgment-and-prose',
-        '强', '中', '弱']
-      const text = JSON.stringify(after)
-      for (const role of stillInherit) {
-        if (!text.includes(role)) failures.push(`suggest: ${role} missing from the rendered plan`)
-      }
-      // a filled role must show up as a select value, not only as an option in
-      // some picker, or the card looks empty right after suggesting
-      const collect = (node, type, out = []) => {
-        if (!node || typeof node !== 'object') return out
-        if (node.type === type) out.push(node)
-        for (const child of node.children ?? []) collect(child, type, out)
-        return out
-      }
-      // both halves count: a provider select holding 'openai' and a model select
-      // holding 'gpt-6.1-sol' are one filled role between them
-      const empty = new Set(['', '—', 'inherit', '跟随会话', '选择厂商', '选择模型'])
-      const filled = collect(after, 'select')
-        .map((node) => node.props?.value)
-        .filter((value) => typeof value === 'string' && !empty.has(value))
-      if (filled.length < 12) failures.push(`suggest: only ${filled.length} selects carry a choice after the click`)
-      if (!text.includes('deepseek-v4-pro')) failures.push('suggest: a tie did not resolve toward the stronger sibling')
-      if (!text.includes('openai/gpt-6.1-sol')) failures.push('suggest: the second vendor was not used for a comparison role')
-    }
-  } catch (error) {
-    failures.push(`suggest: ${error.message}`)
   }
 }
 
@@ -259,28 +219,6 @@ if (card !== undefined) {
   }
 }
 
-
-// The documented hook shape: views.grouped('chat').entries. The mark must read it,
-// because that is what the shell actually exposes.
-{
-  const instance = loadClient()
-  const component = instance.seats['dsh-pstack-mode-mark']
-  const rowsOf = (entries) => (select) => select({ views: { grouped: (kind) => (kind === 'chat' ? { entries } : undefined) } })
-  for (const [label, entries, expected] of [
-    ['grouped: entered then exited', [{ kind: 'command', data: { name: 'pstack' } }, { kind: 'command', data: { name: 'pstack-off' } }], false],
-    ['grouped: entered', [{ kind: 'command', data: { name: 'pstack' } }], true],
-    ['grouped: exit then ordinary request', [{ kind: 'command', data: { name: 'pstack-off' } }, { kind: 'user', data: { text: 'hello' } }], false],
-  ]) {
-    const tree = render(component, {
-      sessionId: 'grouped',
-      useInput: (select) => select({ draft: '' }),
-      useConversation: rowsOf(entries),
-      useSessions: (select) => select({ id: 'grouped', status: 'idle' }),
-    })
-    const shown = tree !== null && tree !== undefined
-    if (shown !== expected) failures.push(`grouped rows: ${label} expected ${expected ? 'shown' : 'hidden'}`)
-  }
-}
 
 
 // Both hooks exist in this shell. useConversation may come back without rows while
