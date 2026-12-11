@@ -116,14 +116,20 @@ test('lifecycle epochs, separate rounds, interruptions and explicit exit stay di
   assert.equal(f.panel.query('parent', 'panel-3').status, 'interrupted')
 })
 
-test('restoration keeps completed panels without inheriting another session panel', async () => {
+test('the panel is live presentation only and never writes a custom event type', async () => {
   const f = fixture()
-  await f.call({ action: 'start', title: 'Restore me' })
+  await f.call({ action: 'start', title: 'Live only' })
   f.startChild('agent-a')
   f.endChild('agent-a')
   await f.call({ action: 'finish', groupId: 'panel-1', summary: 'Verified result' })
+  // A custom event type cannot carry the `ignorable` marker through
+  // Session.append(), so writing one made the whole log unreadable to this
+  // harness. The panel therefore keeps its state in memory and leaves the log alone.
+  assert.ok(f.parent.snapshotEvents().every(event => !String(event.type).startsWith('pstack/')))
+  assert.equal(f.panel.query('parent', 'panel-1').summary, 'Verified result')
+  // A reload starts empty rather than replaying, and never inherits another session.
   const restored = registerCollaboration(f.ctx)
-  assert.equal(restored.query('parent', 'panel-1').summary, 'Verified result')
+  assert.equal(restored.query('parent', 'panel-1'), null)
   f.session('fork', f.parent.snapshotEvents(), f.parent.snapshotEvents().length)
   assert.equal(restored.query('fork', 'panel-1'), null)
   f.emit('session/disposed', f.parent)
@@ -148,18 +154,18 @@ test('the panel API requires the exact session and refuses mutations', async () 
   assert.equal((await request('parent', 'POST')).status, 405)
 })
 
-test('a mid-attempt plugin reload resumes only from newly received public frames', async () => {
+test('a plugin reload starts empty and never replays the previous panel', async () => {
   const f = fixture()
   await f.call({ action: 'start', title: 'In flight' })
-  const child = f.startChild('agent-a')
+  f.startChild('agent-a')
+  // Nothing is written to the log, so a reload has nothing to replay. That is the
+  // price of never emitting an unmarked custom event type, and it is the right
+  // trade: a replayed panel is worth less than a readable session.
   const restored = registerCollaboration(f.ctx)
-  assert.equal(restored.query('parent', 'panel-1').agents[0].status, 'unknown')
-  f.emit('agent/assistant-stream', { agent: { session: child }, frame: { type: 'chunk', attemptId: 'in-flight', revision: 10,
-    chunk: { type: 'text-delta', text: '刚收到的公开进度' } } })
-  assert.equal(restored.query('parent', 'panel-1').agents[0].progress, '刚收到的公开进度')
-  assert.equal(restored.query('parent', 'panel-1').agents[0].status, 'running')
-  f.endChild('agent-a')
-  assert.equal(restored.query('parent', 'panel-1').status, 'awaiting-summary')
+  assert.equal(restored.query('parent', 'panel-1'), null)
+  // The live instance keeps what it folded in memory; registering a second
+  // instance replaces the listeners, which this fixture models faithfully.
+  assert.equal(f.panel.query('parent', 'panel-1').agents[0].status, 'running')
 })
 
 test('unsupported hosts advertise an honest fallback; tool activation respects mode and child ownership', () => {
