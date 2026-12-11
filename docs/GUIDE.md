@@ -62,6 +62,8 @@ Authorization does not prove execution or adapter support for explicit model sel
 
 ## Settings
 
+The page groups model roles, pools, collaboration and independent review. Local CLI paths are collapsed by default. Apply changes with “保存设置” (Save settings).
+
 ### Health checks
 
 “健康度检查” probes the currently selected roles, extra bindings, pools and verification CLI without saving the form. It shows green “都可用” or a red list of unavailable routes/CLIs. Each unique model gets a small live test request; CLIs must successfully start with `--version`. Unselected CLIs and inherited session routes are skipped. Changing selections clears the old result. This checks neither per-session child authorization nor CLI login status.
@@ -92,7 +94,7 @@ Roles can also use `cli:<id>` with a discovered executable or explicit path over
 
 ### Participants and user confirmation
 
-Configure 1–5 concurrent discussion participants in the plugin card (default 3). The workflow requests distinct agents with independent proposals and checks the observed count at finish. Native subagent/subagent_fork admission reserves seats before startup, so a three-seat round refuses a fourth task even while the first three are still starting. Nested tool delegation shares the same budget; completed participants retain their seats for the round. Failed unpublished startups release reservations, and a separate round must be explicitly opened after the current round ends. “讨论结果由用户二次确认” defaults off. When enabled, finish waits for a user preference and blocks further parent tool execution. Completed proposals get an “我更倾向这个方案” button at the bottom of each column. A choice queues one follow-up to the original agent; duplicate choices are rejected. Failed proposals are not eligible, and failed delivery keeps the round pending. Hosts without agent input support disable the buttons and report the limitation. Choosing a proposal does not satisfy code verification.
+Configure 1–5 concurrent discussion participants in the plugin card (default 3). The workflow requests distinct agents with independent proposals and checks the observed count at finish. Native subagent/subagent_fork admission reserves seats before startup, so a three-seat round refuses a fourth task even while the first three are still starting. Nested tool delegation shares the same budget; completed participants retain their seats for the round. Failed unpublished startups release reservations, and a separate round must be explicitly opened after the current round ends. “选定方案后继续” defaults off. When enabled, finish waits for a user preference and blocks further parent tool execution. Completed proposals get an “我更倾向这个方案” button at the bottom of each column. A choice queues one follow-up to the original agent; duplicate choices are rejected. Failed proposals are not eligible, and failed delivery keeps the round pending. Hosts without agent input support disable the buttons and report the limitation. Choosing a proposal does not satisfy code verification.
 
 ### Reading the discussion
 

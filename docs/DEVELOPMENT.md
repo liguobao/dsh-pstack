@@ -72,6 +72,8 @@ Command semantics follow the [npm pack documentation](https://docs.npmjs.com/cli
 - `client.js`: settings, mode mark, live parallel columns and audit presentation.
 - `assets/`: skill bodies and on-demand playbooks, principles and guides.
 
+The settings page uses host theme tokens and a container-width breakpoint at 600px. Roles come first; CLI paths live in a native details disclosure, and pool additions use an inline picker. Saving includes collapsed fields. Health checks retain their token-use notice and status feedback.
+
 The mode mark subscribes to session/input Hooks before deciding visibility; busy/idle must not change Hook order. The native session-status hook returns a Map keyed by session id. Agent progress and conclusions use bounded scroll areas (220px and 280px); tool activity is collapsed by default to keep parallel columns compact. Verification results stay in tool results and final delivery text; no persistent composer verification card is mounted.
 
 ## Entry authorization
