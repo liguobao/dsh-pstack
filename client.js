@@ -224,43 +224,69 @@ window.__ModuleLoader__.load({
      * cannot see into. The hook count is constant: same hooks, same order, every
      * render.
      */
-    const ROW_SELECTORS = [
-      ['grouped', (state) => state?.views?.grouped?.('chat')?.entries],
-      ['nodes', (state) => state?.nodes],
-      ['entries', (state) => state?.entries],
-      ['messages', (state) => state?.messages],
-    ]
-
     function conversationRows(props) {
-      const answered = []
-      for (const [name, hook] of [['useConversation', props.useConversation], ['useChat', props.useChat]]) {
-        if (typeof hook !== 'function') continue
-        for (const [label, select] of ROW_SELECTORS) {
-          let value
-          try {
-            value = hook(select)
-          } catch {
-            continue
-          }
-          if (Array.isArray(value) && value.length > 0) {
-            answered.push([`${name}.${label}`, value])
-            break
-          }
+      // Measured shape on this build: useChat answers { order, nodes, locations,
+      // navigation, timeline, legacy } - nodes is a keyed map and order is the seq
+      // list, so no array ever came back. useConversation answers { views,
+      // activeTargets }.
+      const found = []
+      const note = (name, rows) => {
+        if (rows.length > 0) found.push([name, rows])
+      }
+
+      if (typeof props.useChat === 'function') {
+        let chat
+        try {
+          chat = props.useChat((state) => state)
+        } catch {
+          chat = undefined
         }
+        note('useChat.order', rowsFromKeyedOrder(chat?.order, chat?.nodes))
+      }
+
+      if (typeof props.useConversation === 'function') {
+        let conversation
+        try {
+          conversation = props.useConversation((state) => state)
+        } catch {
+          conversation = undefined
+        }
+        let grouped
+        try {
+          grouped = conversation?.views?.grouped?.('chat')
+        } catch {
+          grouped = undefined
+        }
+        const entries = grouped?.entries ?? grouped?.nodes
+        if (Array.isArray(entries)) note('useConversation.grouped', entries)
       }
 
       if (!REPORTED_SOURCES) {
         REPORTED_SOURCES = true
         try {
-          const detail = answered.map(([name, rows]) => `${name}:${rows.length}`).join(' ') || 'no rows'
-          const sample = answered.length === 0 ? '' : ` sample=${JSON.stringify(answered[0][1][answered[0][1].length - 1] ?? null).slice(0, 240)}`
-          console.info(`[dsh-pstack] mark rows: ${detail}${sample}`)
+          const detail = found.map(([name, rows]) => `${name}:${rows.length}`).join(' ') || 'no rows'
+          const last = found.length === 0 ? undefined : found[0][1][found[0][1].length - 1]
+          const keys = last !== undefined && typeof last === 'object' ? Object.keys(last).slice(0, 8).join('/') : typeof last
+          console.info(`[dsh-pstack] mark rows: ${detail} last{${keys}}`)
         } catch {
           /* diagnostics must never break a render */
         }
       }
 
-      return answered.length === 0 ? [] : answered[0][1]
+      return found.length === 0 ? [] : found[0][1]
+    }
+
+    /** A keyed node map joined with its order list into a plain array. */
+    function rowsFromKeyedOrder(order, nodes) {
+      // A plain array is the older shape; the keyed map is what this build returns.
+      if (Array.isArray(nodes)) return nodes
+      if (!Array.isArray(order) || nodes === null || typeof nodes !== 'object') return []
+      const rows = []
+      for (const key of order) {
+        const node = nodes[key] ?? nodes[String(key)]
+        if (node !== undefined && node !== null) rows.push(node)
+      }
+      return rows
     }
 
     /**

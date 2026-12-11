@@ -274,8 +274,8 @@ if (card !== undefined) {
     const tree = render(component, {
       sessionId: 'grouped',
       useInput: (select) => select({ draft: '' }),
-      useChat: rowsOf(entries),
-      useSessions: (select) => select({ byId: { grouped: { status: 'idle' } } }),
+      useConversation: rowsOf(entries),
+      useSessions: (select) => select({ id: 'grouped', status: 'idle' }),
     })
     const shown = tree !== null && tree !== undefined
     if (shown !== expected) failures.push(`grouped rows: ${label} expected ${expected ? 'shown' : 'hidden'}`)
