@@ -679,7 +679,14 @@ function registerConfigRoute(ctx, settings) {
 
     if (sub === `${ROUTE}/mode`) {
       const id = url.searchParams.get('session') ?? ''
-      const entry = MODE_STATE.get(id)
+      let entry = MODE_STATE.get(id)
+      let fallback = false
+      if (entry === undefined && MODE_STATE.size === 1) {
+        // One session on record and the browser asked about another id: that single
+        // record is the answer, and saying so keeps a mismatch diagnosable.
+        entry = [...MODE_STATE.values()][0]
+        fallback = entry !== undefined
+      }
       // `known: false` plus the ids actually on record is what makes a mismatch
       // between the browser's session id and the agent's visible in one line.
       send(200, {
@@ -687,6 +694,7 @@ function registerConfigRoute(ctx, settings) {
         mode: entry === undefined ? '' : entry.mode,
         at: entry?.at ?? 0,
         known: entry !== undefined,
+        fallback,
         asked: id,
         onRecord: [...MODE_STATE.keys()].slice(-3),
       })
@@ -1012,8 +1020,20 @@ export const inject = ['skills']
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
   const onMode = (invocation, mode) => {
-    const id = invocation?.agent?.session?.id ?? invocation?.agent?.sessionId
-    rememberMode(id, mode)
+    // The agent exposes its id somewhere in this nest on every build; take the first
+    // one that is a string rather than trusting one path.
+    const candidates = [
+      invocation?.agent?.session?.id,
+      invocation?.agent?.sessionId,
+      invocation?.agent?.id,
+      invocation?.sessionId,
+      invocation?.session?.id,
+    ]
+    const id = candidates.find((value) => typeof value === 'string' && value !== '')
+    // A build that hides its session id still has one live session per process in
+    // practice; recording under a shared key keeps the mark honest there, and the
+    // route only uses it when it is the single thing on record.
+    rememberMode(id ?? 'latest', mode)
   }
   const nativeExit = registerExitCommand(ctx, settings, { onMode: (invocation) => onMode(invocation, 'off') })
   const nativeEnter = registerEnterCommand(ctx, settings, { onMode: (invocation) => onMode(invocation, 'on') })

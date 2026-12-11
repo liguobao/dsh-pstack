@@ -865,7 +865,7 @@ window.__ModuleLoader__.load({
               REPORTED_HOST = true
               try {
                 const onRecord = Array.isArray(data?.onRecord) ? data.onRecord.map((id) => String(id).slice(0, 8)).join(',') : ''
-                console.info(`[dsh-pstack] mode: asked=${String(session).slice(0, 8)} mode=${HOST_MODE.value || '-'} known=${data?.known === true} onRecord=${onRecord || '-'}`)
+                console.info(`[dsh-pstack] mode: asked=${String(session).slice(0, 14)} mode=${HOST_MODE.value || '-'} known=${data?.known === true} fallback=${data?.fallback === true} onRecord=${onRecord || '-'} typed=${typed || '-'} remembered=${readRemembered(props) || '-'}`)
               } catch {
                 /* diagnostics must never break a render */
               }
