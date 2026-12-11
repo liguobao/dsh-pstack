@@ -34,6 +34,13 @@ Read a playbook before working its steps. Read a skill body before routing to it
 ## Start every task
 
 1. Restate the goal and the smallest change that meets it, in two sentences. Then work.
+   Read the runtime session preflight before choosing workers. Global catalogue
+   availability is not session authorization. If `pstack_preflight` is available,
+   resolve the intended role key or `pool:<tier>` before delegation. Use its
+   eligible route and effort; distinguish an intentionally empty pool from a
+   nonempty pool whose entries are blocked. Never drop provider/model after a
+   rejection to hide inherited execution. A deliberate single-model substitute
+   needs a public reason recorded with `fallbackReason`; it never grants access.
 2. Match the task to a playbook, copy its steps into `todo_write` verbatim, and work the list top to bottom.
 3. Name each principle that changed a decision, and the specific choice it changed. Cite only principles whose leaf you read in this session.
 4. Route to a skill by name when a step needs one, by reading its body from the table below. `/pstack` enters this workflow and `/pstack-off` exits through the host command. The remaining skills are files, not commands, so read their bodies from disk.
@@ -47,6 +54,18 @@ A request that matches no playbook is not a reason to improvise silently. Say wh
 - **Name the data shape before the logic.** Types, state machine, table, or reducer first; scattered conditionals last.
 - **One change, one measurement.** Never stack unverified changes. When evidence refutes a hypothesis, revert what it motivated.
 - **Inconclusive is not a pass.** Every verdict is VERIFIED, NOT VERIFIED, or INCONCLUSIVE.
+- **Configured is not executed.** Report configured routes separately from
+  actual participants. Repeat delegation failures, inaccessible roles and
+  explicit fallback reasons at closeout. Do not claim a configured coding model
+  wrote code without runtime evidence that it participated.
+- **Independent verification runs.** When a verification CLI is configured, call
+  `pstack_verify` after the last code change and address its proven findings.
+  Then call `pstack_closeout` and report its verdict, reviewer identity and
+  evidence. Self-tests are not that independent verdict. Missing tools, an
+  unsupported CLI adapter, a stale report or failed review mean NOT VERIFIED.
+  If tools are unavailable, say so and report the independent gate unverified;
+  never replace it with a prose assertion. Read-only work that changes no source
+  can close without a code review, but must not claim code was delivered.
 - **Small units, each ending in a check.** Build, verify, commit, then start the next unit.
 - **Delete before you add.** The smallest change that solves the problem wins; a diff that does not lower reader load somewhere gets reverted.
 - **Never hand the human a check you can run.** Run it, paste the output.

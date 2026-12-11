@@ -26,6 +26,17 @@ Write a row at decision points only: a fork chosen, a unit completed with its ve
 - The log is checked, not trusted: `node scripts/check-decisions.mjs` enforces the header, six single-line cells, an ISO8601 instant with an offset, a resolving pointer, and a result word.
 - Rows written before the frozen baseline in `.decisions-baseline` keep their original wording. Every later row gets the full audit. Do not rewrite an old row to satisfy a new rule; the baseline protects those bytes and the checker fails when they move.
 - Prefer evidence produced by a committed script over a hand-made one-off.
+- Before promising a check, run `pstack_preflight` when available. It reports a
+  working Node executable and the exact checker command; Desktop's `node` PATH
+  wrapper may not work outside the host. Use the host-provided executable with
+  `ELECTRON_RUN_AS_NODE=1` when required, never an empty wrapper variable.
+- Without Git or a frozen baseline, use `check-decisions.mjs --format-only`.
+  This validates the six-column log while explicitly reporting append-only
+  history NOT VERIFIED. It is not equivalent to the normal Git-backed audit.
+- When an independent verification CLI is configured, `pstack_verify` appends a
+  result row containing `reviewer=cli:<id>` and `verification=<id>` plus a report
+  path. `pstack_closeout` checks that exact PASS row, its evidence and the current
+  source fingerprint; an old reviewer row or CLI exit zero cannot satisfy it.
 - Keep it at `decisions.tsv` in the work directory, or `.audit/<task-slug>.tsv` when several efforts share a directory. Commit it when a reviewer needs the trail to trust the result, which is also what makes the append-only check meaningful.
 
 ## Close out honestly

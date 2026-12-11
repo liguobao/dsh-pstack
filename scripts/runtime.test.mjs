@@ -1,0 +1,349 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { mkdtemp, writeFile, readFile, chmod, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
+import { normalizeConfig, renderSettings } from '../lib/settings.mjs'
+import { routeHealth, sessionAuthorization } from '../lib/model-catalog.mjs'
+import { preflightSession, registerSessionRuntime } from '../lib/session-runtime.mjs'
+import { projectChecks, projectFingerprint, nodeEnvironment } from '../lib/project-checks.mjs'
+import { verifyProject, runReviewer } from '../lib/verification.mjs'
+import { registerCollaboration } from '../lib/collaboration.mjs'
+import { registerConfigRoute } from '../lib/settings-route.mjs'
+
+async function fixture(t) {
+  const cwd = await mkdtemp(join(tmpdir(), 'pstack-runtime-'))
+  t.after(() => rm(cwd, { recursive: true, force: true }))
+  await writeFile(join(cwd, 'source.js'), 'export const value = 1\n')
+  const worker = join(cwd, 'reviewer.mjs'), binary = join(cwd, 'reviewer')
+  await writeFile(worker, `import {readFile,writeFile} from 'node:fs/promises';import {join} from 'node:path';
+const mode=await readFile(join(process.cwd(),'review-mode'),'utf8').catch(()=> 'pass');
+if(mode==='wait') await new Promise(resolve=>setTimeout(resolve,60000));
+if(mode==='exit') process.exit(7);
+if(mode==='change') await writeFile(join(process.cwd(),'source.js'),'changed during review');
+const dest=process.argv[process.argv.indexOf('--output-last-message')+1];
+if(mode!=='empty') await writeFile(dest,JSON.stringify({verdict:'PASS',summary:'Fixture review only',findings:mode==='issues'?[{title:'Proven defect',evidence:'fixture command shows mismatch'}]:[]}));`)
+  const quote = value => `'${value.replaceAll("'", "'\\''")}'`
+  await writeFile(binary, `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(worker)} "$@"\n`)
+  await chmod(binary, 0o755)
+  const settings = normalizeConfig({ models: { 'feature-refactoring': 'openai/code', 'judgment-and-prose': 'deepseek/flash', requirements: 'cli:codex', verification: 'cli:codex' },
+    cliPaths: { codex: binary }, verificationCli: 'codex', pools: { strong: 'openai/code@high,deepseek/pro@max', medium: 'deepseek/flash@high', weak: '' } })
+  const hooks = new Map(), definitions = new Map(), store = new Map()
+  const ctx = {
+    on: (name, callback) => { if (!hooks.has(name)) hooks.set(name, []); hooks.get(name).push(callback) },
+    get: name => name === 'llm' ? { resolveModelInfo: async () => ({ reasoning: { efforts: [{ id: 'high' }, { id: 'max' }] } }), resolveCallConfig: async value => value }
+      : name === 'tools' ? { get: name => name === 'subagent' ? { parameters: { properties: { provider: {}, model: {}, reasoning_effort: {} } } } : definitions.get(name),
+        register: (definition, options) => { definitions.set(definition.name, { ...definition, options }); return () => {} } }
+      : name === 'sessions' ? { get: id => store.get(id), list: () => [...store.values()] } : undefined,
+  }
+  const emit = (name, ...args) => { for (const callback of hooks.get(name) ?? []) callback(...args) }
+  const session = (id, parentSession) => {
+    const events = []
+    const value = { id, header: { cwd, ...(parentSession ? { parentSession, origin: 'subagent' } : {}) },
+      requestHeader: () => ({ config: { provider: 'deepseek', model: 'flash' } }),
+      snapshotEvents: () => events, isOwnSeq: () => true,
+      deriveMessages: () => events.filter(event => event.type === 'user/message').map(event => event.data),
+      append(type, data) { const event = { seq: events.length, type, data }; events.push(event); emit('session/event', value, event); return event },
+    }
+    store.set(id, value)
+    emit('session/created', value)
+    return value
+  }
+  const parent = session('parent')
+  parent.append('user/message', { source: { kind: 'skill-invocation', name: 'pstack' } })
+  const agent = { session: parent, options: { provider: 'deepseek', model: 'flash' } }
+  const runtime = registerSessionRuntime(ctx, settings)
+  const call = (name, args = {}, owner = agent) => definitions.get(name).execute(args, { agent: owner, callId: `call-${name}`, signal: new AbortController().signal })
+  const before = args => hooks.get('tools/pre-execute')[0]({ agent, name: 'subagent', arguments: args }, async () => ({ kind: 'allow' }))
+  return { cwd, settings, ctx, hooks, definitions, store, session, parent, agent, runtime, call, emit, before, binary }
+}
+
+test('global catalogue success does not authorize a session; blocked and empty pools differ', async t => {
+  const f = await fixture(t)
+  const catalogue = await routeHealth(f.ctx, f.settings)
+  assert.equal(catalogue.find(row => row.route === 'openai/code').served, true)
+  assert.equal(catalogue.find(row => row.route === 'openai/code').authorized, null)
+  assert.match(renderSettings(f.settings, catalogue), /NOT session spawn authorization/)
+  const result = await preflightSession(f.ctx, f.settings, f.agent)
+  assert.equal(result.roles['feature-refactoring'].status, 'blocked')
+  assert.equal(result.pools.strong.status, 'blocked')
+  assert.equal(result.pools.strong.selected, null)
+  assert.equal(result.pools.weak.status, 'empty')
+  assert.equal(result.pools.medium.status, 'available')
+  assert.equal(result.extraBindings.requirements.route, 'cli:codex')
+  assert.equal(result.extraBindings.requirements.status, 'available')
+  assert.equal(result.project.repository, false)
+  assert.equal(result.project.node, true)
+  assert.match(result.project.note, /追加历史未验证/)
+  assert.ok(f.parent.snapshotEvents().every(event => event.type !== 'subagent/model-selection-policy'))
+})
+
+test('all configured extra keys survive projection, and CLI overrides are not restricted to ACP entries', async t => {
+  const f = await fixture(t)
+  const raw = { requirements: 'cli:codex', verification: 'cli:codex', 'arena-runners': 'openai/code', unknownLegacy: 'deepseek/pro' }
+  const settings = normalizeConfig({ models: raw, cliPaths: { codex: f.binary, custom: '/missing' } })
+  assert.deepEqual(settings.additionalModels, raw)
+  assert.equal(settings.verificationCli, 'codex')
+  assert.equal(settings.cliPaths.codex, f.binary)
+  const body = renderSettings(settings, [])
+  for (const [key, value] of Object.entries(raw)) assert.ok(body.includes(JSON.stringify(key)) && body.includes(JSON.stringify(value)))
+  assert.equal(normalizeConfig({ models: raw, verificationCli: '' }).verificationCli, '')
+})
+
+test('host policy uses allowedModels, cannot be replaced by a global preference, and never authorizes a metadata-only route', async t => {
+  const f = await fixture(t)
+  assert.deepEqual(sessionAuthorization(f.agent).routes, ['deepseek/flash'])
+  f.parent.append('subagent/model-selection-policy', { allowedModels: [{ provider: 'openai', model: 'code' }] })
+  const result = await preflightSession(f.ctx, f.settings, f.agent)
+  assert.equal(result.roles['feature-refactoring'].status, 'available')
+  assert.equal(result.roles['judgment-and-prose'].status, 'blocked')
+  assert.equal(result.pools.strong.selected.route, 'openai/code')
+  assert.equal((await f.before({ provider: 'deepseek', model: 'pro' })).kind, 'deny')
+  assert.equal((await f.before({ provider: 'openai', model: 'code' })).kind, 'allow')
+})
+
+test('an authorized catalogue entry is still blocked when the adapter or native selection mechanism rejects it', async t => {
+  const f = await fixture(t)
+  f.parent.append('subagent/model-selection-policy', { allowedModels: [{ provider: 'openai', model: 'code' }] })
+  const brokenAdapter = { get: name => name === 'llm' ? { ...f.ctx.get(name), resolveCallConfig: async () => { throw new Error('adapter unavailable') } } : f.ctx.get(name) }
+  const rejected = await preflightSession(brokenAdapter, f.settings, f.agent)
+  assert.equal(rejected.roles['feature-refactoring'].status, 'blocked')
+  assert.match(rejected.roles['feature-refactoring'].reason, /adapter unavailable/)
+  const noSelection = { get: name => name === 'tools' ? { get: () => ({ parameters: { properties: {} } }) } : f.ctx.get(name) }
+  assert.equal((await preflightSession(noSelection, f.settings, f.agent)).roles['feature-refactoring'].status, 'blocked')
+})
+
+test('a rejected configured route cannot be retried silently as inherit; fallback is explicit and retained', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight', { binding: 'feature-refactoring' })
+  assert.equal((await f.before({ provider: 'openai', model: 'code' })).kind, 'deny')
+  assert.equal((await f.before({})).kind, 'deny')
+  f.emit('tools/result', { agent: f.agent, name: 'subagent', arguments: { provider: 'openai', model: 'code' } }, { isError: true })
+  await f.call('pstack_preflight', { fallbackReason: '本会话未授权编码路由，明确改由父模型处理，独立评审仍需执行。' })
+  assert.equal((await f.before({})).kind, 'allow')
+  const audit = f.runtime.query('parent')
+  assert.ok(audit.issues.some(item => item.message.includes('委派调用失败')))
+  assert.match(audit.fallbackReason, /未授权/)
+  assert.equal(f.runtime.query('different-session'), null)
+})
+
+test('pre-step injects exact session diagnostics before work, and observed model sources stay separate from configured models', async t => {
+  const f = await fixture(t)
+  const enter = f.hooks.get('agent/pre-step')[0]
+  const messages = [{ role: 'user', source: { kind: 'skill-invocation', name: 'pstack' } }]
+  const result = await enter({ agent: f.agent, messages, modelSelection: f.agent.options, signal: new AbortController().signal }, async () => ({ kind: 'enter', messages }))
+  assert.match(result.messages.at(-1).content[0].text, /本会话模型编排受限/)
+  assert.ok(!result.messages.at(-1).content[0].text.includes('served=yes'))
+  const child = f.session('child', 'parent')
+  f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: 'child-run' })
+  child.append('assistant/message', { message: { source: { provider: 'deepseek', model: 'flash' } } })
+  f.parent.append('assistant/message', { message: { source: { provider: 'deepseek', model: 'flash' } } })
+  assert.deepEqual(f.runtime.query('parent').actualRoutes, { 'deepseek/flash': 2 })
+  assert.equal(f.runtime.query('parent').actualRoutes['openai/code'], undefined)
+})
+
+test('independent verification requires a structured PASS, not exit zero, and refuses changed source', async t => {
+  const f = await fixture(t), signal = new AbortController().signal
+  for (const [mode, expected] of [['pass', 'PASS'], ['issues', 'ISSUES'], ['empty', 'BLOCKED'], ['exit', 'BLOCKED'], ['change', 'BLOCKED']]) {
+    await writeFile(join(f.cwd, 'review-mode'), mode)
+    const result = await verifyProject(f.settings, f.cwd, 'Check the source contract', signal)
+    assert.equal(result.verdict, expected, mode)
+    assert.equal(result.reviewer, 'cli:codex')
+    assert.ok(result.evidence)
+  }
+})
+
+test('closeout binds the reviewer, decision row and current bytes, and reports an explicit single-model degradation', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight', { binding: 'feature-refactoring' })
+  assert.equal((await f.call('pstack_closeout')).verdict, 'NOT_VERIFIED')
+  const review = await f.call('pstack_verify', { scope: 'Independently check source.js' })
+  assert.equal(review.verdict, 'PASS')
+  assert.equal((await f.call('pstack_closeout')).verdict, 'NOT_VERIFIED') // Unresolved route failure cannot disappear behind a passing review.
+  await f.call('pstack_preflight', { fallbackReason: '显式降级为父模型，配置的编码模型未参与。' })
+  f.parent.append('assistant/message', { message: { source: { provider: 'deepseek', model: 'flash' } } })
+  const result = await f.call('pstack_closeout')
+  assert.equal(result.verdict, 'VERIFIED_WITH_DEGRADATION')
+  assert.equal(result.log.ok, true)
+  assert.equal(result.log.mode, 'format-only')
+  assert.equal(result.verificationId, review.id)
+  assert.deepEqual(Object.keys(result.actualRoutes), ['deepseek/flash'])
+  await writeFile(join(f.cwd, 'source.js'), 'export const value = 2\n')
+  assert.equal((await f.call('pstack_closeout')).verdict, 'NOT_VERIFIED')
+})
+
+test('a self-written review row or missing review artifact cannot satisfy the closeout gate', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight', { fallbackReason: 'Single model substitute' })
+  const review = await f.call('pstack_verify', { scope: 'Check source.js' })
+  const log = join(f.cwd, 'decisions.tsv')
+  await writeFile(log, (await readFile(log, 'utf8')).replace(`reviewer=cli:codex verification=${review.id}`, 'author=self'))
+  assert.equal((await f.call('pstack_closeout')).verdict, 'NOT_VERIFIED')
+})
+
+test('collaboration finish cannot mark an unreviewed configured verification gate completed', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight')
+  const panel = registerCollaboration(f.ctx, { ...f.settings, runtime: f.runtime })
+  await f.call('pstack_collaboration', { action: 'start', title: 'Runtime status' })
+  const result = await f.call('pstack_collaboration', { action: 'finish', groupId: 'call-pstack_collaboration', summary: 'Author says done' })
+  assert.equal(result.status, 'not-verified')
+  assert.equal(panel.query('parent', result.groupId).status, 'not-verified')
+  assert.ok(panel.query('parent', result.groupId).audit.issues.length > 0)
+})
+
+test('format-only checker works without Git and reviewer identity checks the exact verification id', async t => {
+  const f = await fixture(t)
+  const review = await verifyProject(f.settings, f.cwd, 'Check source', new AbortController().signal)
+  const checker = fileURLToPath(new URL('./check-decisions.mjs', import.meta.url))
+  const run = id => spawnSync(process.execPath, [checker, '--format-only', '--file', 'decisions.tsv', '--require-verifier', id], { cwd: f.cwd, env: nodeEnvironment(), encoding: 'utf8' })
+  const result = run(review.id)
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /FORMAT ONLY.*append-only history NOT VERIFIED/)
+  assert.equal(run('different-task').status, 1)
+  assert.ok(!result.stderr.includes('fatal: not a git repository'))
+})
+
+test('reviewer subprocess cancellation is drained and does not become a passing review', async t => {
+  const f = await fixture(t)
+  const controller = new AbortController()
+  const pending = runReviewer('/bin/sh', ['-c', 'sleep 60'], '', f.cwd, controller.signal)
+  controller.abort()
+  const result = await pending
+  assert.equal(result.cancelled, true)
+  assert.notEqual(result.code, 0)
+})
+
+test('an allowed explicit coding route still cannot disappear into omitted parent arguments', async t => {
+  const f = await fixture(t)
+  f.parent.append('subagent/model-selection-policy', { allowedModels: [{ provider: 'openai', model: 'code' }, { provider: 'deepseek', model: 'flash' }] })
+  const result = await f.call('pstack_preflight', { binding: 'feature-refactoring' })
+  assert.equal(result.resolved.route, 'openai/code')
+  assert.equal((await f.before({})).kind, 'deny')
+  assert.equal((await f.before({ provider: 'openai', model: 'code' })).kind, 'allow')
+})
+
+test('turn stopping records NOT_VERIFIED automatically when the author skipped independent review', async t => {
+  const f = await fixture(t)
+  const enter = f.hooks.get('agent/pre-step')[0]
+  const messages = [{ source: { kind: 'skill-invocation', name: 'pstack' } }]
+  await enter({ agent: f.agent, messages, modelSelection: f.agent.options, signal: new AbortController().signal }, async () => ({ kind: 'enter', messages }))
+  await writeFile(join(f.cwd, 'source.js'), 'changed by author without independent review')
+  await f.hooks.get('agent/turn-stopping')[0]({ agent: f.agent })
+  assert.equal(f.runtime.query('parent').closeout.verdict, 'NOT_VERIFIED')
+  assert.match(f.runtime.query('parent').closeout.message, /独立验证/)
+})
+
+test('a genuinely unchanged read-only task does not run a paid code reviewer or invent a decision audit', async t => {
+  const f = await fixture(t)
+  const settings = normalizeConfig({ verificationCli: 'codex', cliPaths: { codex: f.binary } })
+  const runtime = registerSessionRuntime(f.ctx, settings)
+  const enter = f.hooks.get('agent/pre-step').at(-1)
+  const messages = [{ source: { kind: 'skill-invocation', name: 'pstack' } }]
+  await enter({ agent: f.agent, messages, modelSelection: f.agent.options, signal: new AbortController().signal }, async () => ({ kind: 'enter', messages }))
+  const result = await runtime.closeout(f.agent, 'read-only')
+  assert.equal(result.verdict, 'VERIFIED')
+  assert.equal(result.log.mode, 'not-required')
+  assert.equal(runtime.query('parent').verification, null)
+})
+
+test('a missing or replaced independent report invalidates delivery even with a PASS decision row', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight', { fallbackReason: 'Declared fallback' })
+  const result = await f.call('pstack_verify', { scope: 'Review current files' })
+  await writeFile(join(f.cwd, result.evidence), JSON.stringify({ id: result.id, verdict: 'PASS', reviewer: 'author=self' }))
+  assert.equal((await f.call('pstack_closeout')).verdict, 'NOT_VERIFIED')
+  await rm(join(f.cwd, result.evidence))
+  assert.equal((await f.call('pstack_closeout')).verdict, 'NOT_VERIFIED')
+})
+
+test('finishing a collaboration rechecks source after an earlier verified closeout', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight', { fallbackReason: 'Declared fallback' })
+  await f.call('pstack_verify', { scope: 'Review current files' })
+  assert.equal((await f.call('pstack_closeout')).verdict, 'VERIFIED_WITH_DEGRADATION')
+  registerCollaboration(f.ctx, { ...f.settings, runtime: f.runtime })
+  await f.call('pstack_collaboration', { action: 'start', title: 'Late mutation' })
+  await writeFile(join(f.cwd, 'source.js'), 'changed after closeout')
+  const result = await f.call('pstack_collaboration', { action: 'finish', groupId: 'call-pstack_collaboration', summary: 'Claimed done' })
+  assert.equal(result.status, 'not-verified')
+})
+
+test('the settings API saves scanned or custom CLI overrides while retaining extra model keys', async t => {
+  const f = await fixture(t)
+  let handler, saved
+  const current = { models: { requirements: 'cli:codex', unknownBinding: 'openai/code' } }
+  registerConfigRoute({ fiber: { entry: {} }, effect: () => {}, get: name => name === 'webServer'
+    ? { register: spec => { handler = spec.handler } }
+    : name === 'configEditor' ? { edit: async (_entry, change) => { saved = change(current) } } : f.ctx.get(name) }, f.settings)
+  const payload = { cliPaths: { 'fixture-reviewer': f.binary }, verificationCli: 'fixture-reviewer' }
+  const req = { method: 'POST', url: '/api/dsh-pstack/config', async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify(payload)) } }
+  let status
+  await handler(req, { writeHead: value => { status = value }, end: () => {} })
+  assert.equal(status, 200)
+  assert.equal(saved.cliPaths['fixture-reviewer'], f.binary)
+  assert.equal(saved.verificationCli, 'fixture-reviewer')
+  assert.deepEqual(saved.models, current.models)
+})
+
+test('late output from a previous task cannot prove that a configured coder participated in the new task', async t => {
+  const f = await fixture(t)
+  const enter = f.hooks.get('agent/pre-step')[0]
+  const start = async source => {
+    const messages = [{ source }]
+    return enter({ agent: f.agent, messages, modelSelection: f.agent.options, signal: new AbortController().signal }, async () => ({ kind: 'enter', messages }))
+  }
+  await start({ kind: 'skill-invocation', name: 'pstack' })
+  const child = f.session('old-child', 'parent')
+  f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: 'old-run' })
+  await start({ kind: 'user' })
+  child.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
+  assert.equal(f.runtime.query('parent').actualRoutes['openai/code'], undefined)
+})
+
+test('native host policy and runtime tools reproduce the missing-policy rejection without spending model tokens', { skip: !process.env.DSH_HOST_MODULE_ROOT }, async t => {
+  const f = await fixture(t)
+  const root = process.env.DSH_HOST_MODULE_ROOT.replace(/\/?$/, '/')
+  const host = name => import(pathToFileURL(root + name + '/lib/index.js').href)
+  const { Context } = await host('cordis')
+  const { SessionStore } = await host('dsh-session')
+  const { ToolsService } = await host('dsh-tools')
+  const { agentEvents } = await host('dsh-agent')
+  const ctx = new Context(), sessions = new SessionStore(ctx)
+  ctx.provide('systemPrompt', { tools: () => () => {} })
+  ctx.provide('llm', f.ctx.get('llm'))
+  const tools = new ToolsService(ctx)
+  const { Config } = await import('../index.js')
+  assert.equal(typeof Config, 'function')
+  const supplied = Config({ models: { requirements: 'cli:codex', extraBinding: 'openai/code' }, cliPaths: { codex: f.binary } })
+  const normalized = normalizeConfig(supplied)
+  assert.equal(normalized.additionalModels.requirements, 'cli:codex')
+  assert.equal(normalized.additionalModels.extraBinding, 'openai/code')
+  assert.equal(normalized.cliPaths.codex, f.binary)
+  const runtime = registerSessionRuntime(ctx, f.settings)
+  const session = sessions.create('session-native-runtime', { meta: { cwd: f.cwd } })
+  session.append('user/message', { id: 'entry', role: 'user', source: { kind: 'skill-invocation', name: 'pstack', form: 'instructions' }, content: [{ type: 'text', text: 'Workflow' }] }, { surfaceOp: 'append' })
+  const agent = { id: 'native-parent', sessionId: session.id, session, ctx, options: { provider: 'deepseek', model: 'flash' } }
+  const messages = [{ id: 'native-request', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'New task' }] }]
+  const admitted = await agentEvents(ctx, agent).waterfall('agent/pre-step', {
+    messages, signal: new AbortController().signal, modelSelection: agent.options, turn: 1, step: 1,
+  }, async () => ({ kind: 'enter', messages }))
+  assert.equal(admitted.messages.at(-1).source.kind, 'pstack-audit')
+  session.append('user/message', admitted.messages.at(-1), { surfaceOp: 'append' })
+  assert.match(session.deriveMessages().at(-1).content[0].text, /本会话模型编排受限/)
+  const exec = { agent, callId: 'native-preflight', signal: new AbortController().signal }
+  const result = await tools.get('pstack_preflight').execute({ binding: 'feature-refactoring' }, exec)
+  assert.equal(result.resolved.status, 'blocked')
+  assert.ok(runtime.query(session.id).issues.length)
+  assert.equal(session.snapshotEvents().some(event => event.type === 'subagent/model-selection-policy'), false)
+  // The installed host's own assertion agrees with the plugin's verdict.
+  const source = await readFile(root + 'dsh-tool-subagent/lib/index.js', 'utf8')
+  const assertion = source.match(/function assertAllowedModelSelection\([^]*?\n\}/)?.[0]
+  assert.ok(assertion, 'installed host authorization assertion must be recognizable')
+  const { runInNewContext } = await import('node:vm')
+  const nativeAssert = runInNewContext(`(${assertion})`)
+  assert.throws(() => nativeAssert(undefined, agent.options, { provider: 'openai', model: 'code' }), /not allowed/)
+  assert.doesNotThrow(() => nativeAssert({ routes: [{ provider: 'openai', model: 'code' }] }, agent.options, { provider: 'openai', model: 'code' }))
+})

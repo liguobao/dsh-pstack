@@ -606,7 +606,7 @@ window.__ModuleLoader__.load({
           }),
           'pstack 模型设置',
         ),
-        h('div', { style: S.intro }, '每个步骤用哪个模型、哪个推理等级。值来自这台机器上能真正调用的 provider；保存后写进插件配置，并出现在 /pstack 的正文里。'),
+        h('div', { style: S.intro }, '每个步骤使用的模型和推理等级来自宿主目录；能否委派还要检查当前会话授权。保存后写入插件配置，并出现在 /pstack 正文和会话预检中。'),
 
         h('div', { style: S.divider }),
         h('div', { style: S.sectionTitle }, '本地 CLI'),
@@ -674,8 +674,9 @@ window.__ModuleLoader__.load({
           value: draft.verificationCli ?? '',
           onChange: (event) => setDraft({ ...draft, verificationCli: event.target.value }),
         }, [
-          h('option', { key: '', value: '' }, '不用，跟随「验证复核」角色'),
-          ...(state.acp ?? []).filter((cli) => cli.available).map((cli) => h('option', { key: cli.id, value: cli.id }, `${cli.id}（独立评审）`)),
+          h('option', { key: '', value: '' }, '不启用独立 CLI 验证'),
+          ...(state.acp ?? []).filter((cli) => cli.available).map((cli) => h('option', { key: cli.id, value: cli.id },
+            `${cli.id}（${cli.id === 'codex' ? '只读独立评审' : '尚无执行适配器'}）`)),
         ]),
 
         h('div', { style: S.divider }),
@@ -863,16 +864,17 @@ window.__ModuleLoader__.load({
       h('img', {
         key: 'face',
         src: busy ? AVATAR : AVATAR_STILL,
-        alt: busy ? '多模型协作进行中' : '多模型协作已开启',
+        alt: busy ? 'pstack 任务执行中' : 'pstack 已开启',
         style: { width: 18, height: 18, borderRadius: '50%', objectFit: 'cover', display: 'block' },
       }),
-      busy ? '协作中' : '空闲中')
+      busy ? '执行中' : '空闲中')
     }
 
     const COLLAB_STATUS = {
       running: '执行中', pending: '等待启动', completed: '已完成', cancelled: '已取消',
       error: '未完成', unknown: '状态待确认', 'awaiting-summary': '等待汇总',
       interrupted: '本轮已中断', exited: '已退出',
+      'not-verified': '收尾未验证',
     }
 
     function CollaborationPanel(props) {
@@ -901,7 +903,7 @@ window.__ModuleLoader__.load({
             if (!data.ok || data.group?.id !== groupId) throw new Error('协作记录暂不可用，正在重试。')
             if (!alive) return
             setAnswer({ key, group: data.group, error: '' })
-            done = ['completed', 'exited', 'interrupted'].includes(data.group.status)
+            done = ['completed', 'not-verified', 'exited', 'interrupted'].includes(data.group.status)
               && !data.group.agents.some(agent => ['running', 'pending'].includes(agent.status))
           } catch (error) {
             if (alive) setAnswer(previous => ({ key, group: previous.key === key ? previous.group : null,
@@ -926,7 +928,8 @@ window.__ModuleLoader__.load({
       },
       h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 14px' } },
         h('strong', { style: { fontSize: 13 } }, group?.title ?? args.title ?? '多 Agent 协作'),
-        h('span', { role: 'status', style: small }, group ? COLLAB_STATUS[group.status] ?? '状态待确认' : '正在建立面板')),
+        h('span', { role: 'status', style: small }, group?.audit?.closeout?.verdict === 'VERIFIED_WITH_DEGRADATION'
+          ? '已完成 · 编排降级' : group ? COLLAB_STATUS[group.status] ?? '状态待确认' : '正在建立面板')),
       current.error ? h('p', { role: 'status', style: { ...small, padding: '0 14px' } }, current.error) : null,
       !group || group.agents.length === 0
         ? h('p', { style: { ...small, padding: '0 14px 12px', margin: 0 } }, '等待 Agent 启动')
@@ -956,9 +959,64 @@ window.__ModuleLoader__.load({
         group.selected.includes(agent.id) ? h('div', { style: { ...small, marginTop: 10, color: 'var(--dsw-alias-brand-primary)' } }, '主 Agent 已选用') : null))),
       h('div', { style: { borderTop: '1px solid var(--dsw-alias-border-l1)', padding: '12px 14px' } },
         h('strong', { style: { fontSize: 13 } }, '主 Agent 汇总'),
+        group?.audit?.issues?.length ? h('p', { role: 'status', style: { ...body, marginTop: 8 } },
+          '编排提示：', group.audit.issues.map(issue => issue.message).join('；')) : null,
+        group?.audit?.fallbackReason ? h('p', { style: { ...body, marginTop: 8 } }, `明确降级：${group.audit.fallbackReason}`) : null,
+        group?.audit?.closeout ? h('p', { style: { ...body, marginTop: 8 } }, `收尾结论：${group.audit.closeout.verdict} · ${group.audit.closeout.reviewer}`) : null,
         group?.selectionReason ? h('p', { style: { ...body, marginTop: 8 } }, `选择依据：${group.selectionReason}`) : null,
         h('p', { style: { ...body, marginTop: 8, ...(!group?.summary ? small : {}) } },
           group?.summary || (group?.status === 'interrupted' ? '本轮已中断，尚未形成汇总。' : '等待参与者返回，由主 Agent 汇总。'))))
+    }
+
+    function AuditNotice(props) {
+      const session = props.sessionId
+      const [answer, setAnswer] = React.useState({ session, audit: null })
+      React.useEffect(() => {
+        if (!session) return
+        let alive = true, timer
+        const controller = new AbortController()
+        const poll = async () => {
+          try {
+            const response = await fetch(`${BASE}/audit?session=${encodeURIComponent(session)}`, {
+              credentials: 'same-origin', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4000)]),
+            })
+            if (!response.ok) return
+            const data = await response.json()
+            if (alive) setAnswer({ session, audit: data.audit ?? null })
+          } catch { /* last confirmed audit remains visible on connection loss */ }
+          finally { if (alive) timer = setTimeout(poll, 1500) }
+        }
+        poll()
+        return () => { alive = false; controller.abort(); clearTimeout(timer) }
+      }, [session])
+      const audit = answer.session === session ? answer.audit : null
+      if (!audit || (!audit.issues?.length && !audit.verificationRequired && !audit.preflight?.project?.note)) return null
+      return h('details', { style: { margin: '6px 0', padding: '8px 12px', fontSize: 12, lineHeight: 1.6,
+        color: 'var(--dsw-alias-label-secondary)', border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 8 } },
+      h('summary', { style: { cursor: 'pointer' } },
+        audit.closeout?.verdict ?? (audit.issues?.length ? '模型编排受限' : '独立验证待执行'),
+        audit.verification?.reviewer ? ` · ${audit.verification.reviewer}` : ''),
+      ...(audit.issues ?? []).map(issue => h('div', { key: issue.id, style: { marginTop: 6 } }, issue.message)),
+      audit.fallbackReason ? h('div', null, `明确降级：${audit.fallbackReason}`) : null,
+      h('div', null, `实际记录的模型：${Object.keys(audit.actualRoutes ?? {}).join('、') || '尚无模型输出证据'}`),
+      audit.verificationRequired ? h('div', null, `独立验证：${audit.verification?.verdict ?? '未执行'} · ${audit.verification?.reviewer ?? '配置的 CLI'}`) : null,
+      audit.preflight?.project?.note ? h('div', null, audit.preflight.project.note) : null)
+    }
+
+    function AuditTool(props) {
+      const labels = { pstack_preflight: '会话预检', pstack_verify: '独立验证', pstack_closeout: '收尾检查' }
+      const raw = (props.block?.content ?? []).filter(block => block.type === 'text').map(block => block.text).join('\n')
+      let result
+      try { result = JSON.parse(raw) } catch { /* error text or in-progress */ }
+      return h('div', { style: { border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 8, padding: 12, margin: '8px 0', fontSize: 13, lineHeight: 1.6 } },
+        h('strong', null, labels[props.toolName] ?? 'pstack 检查'),
+        h('div', { role: 'status' }, result?.verdict ?? result?.status ?? (props.phase === 'result' ? '检查未完成' : '执行中')),
+        h('div', null, result?.message ?? result?.summary ?? (props.phase === 'result' ? raw : '等待实际执行结果')),
+        result?.reviewer ? h('div', null, `验证者：${result.reviewer}`) : null,
+        result?.resolved ? h('div', null, `解析结果：${result.resolved.route ?? '无可用路由'} · ${result.resolved.status}`) : null,
+        ...(result?.findings ?? []).map((finding, index) => h('p', { key: index }, `${finding.title}：${finding.evidence}`)),
+        result?.actualRoutes ? h('div', null, `实际模型：${Object.keys(result.actualRoutes).join('、') || '尚无输出证据'}`) : null,
+        result?.log ? h('div', null, `日志检查：${result.log.ok ? '通过' : '未通过'} · ${result.log.mode === 'format-only' ? '仅格式，追加历史未验证' : result.log.mode === 'not-required' ? '本次无需日志审计' : '追加历史'}`) : null)
     }
 
     const inject = ['slots']
@@ -990,6 +1048,11 @@ window.__ModuleLoader__.load({
       seat('tool.call.toolview',
         { name: 'tool.call.toolview', key: 'pstack_collaboration' },
         CollaborationPanel)
+      for (const name of ['pstack_preflight', 'pstack_verify', 'pstack_closeout']) {
+        seat('tool.call.toolview', { name: 'tool.call.toolview', key: name }, AuditTool)
+      }
+      seat('conversation.input.dock',
+        { name: 'conversation.input.dock', id: 'dsh-pstack-audit', order: 0 }, AuditNotice)
       console.info('[dsh-pstack] client half applied')
     }
 

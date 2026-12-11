@@ -84,6 +84,7 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
       status: String(url).includes('/collaboration') && host.collaboration === undefined ? 404 : 200,
       json: async () => (String(url).includes('/collaboration')
         ? { ok: true, group: JSON.parse(JSON.stringify(host.collaboration ?? null)) }
+        : String(url).includes('/audit') ? { ok: true, audit: JSON.parse(JSON.stringify(host.audit ?? null)) }
         : String(url).includes('/mode')
         ? { ok: true, mode: host.mode ?? '', known: host.mode !== undefined, asked: 'fixture', onRecord: [] }
         : String(url).includes('/models')
@@ -133,7 +134,7 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
 const failures = []
 const { seats, render, settle } = loadClient()
 
-const expected = ['dsh-pstack#skill-pstack', 'dsh-pstack', 'dsh-pstack-mode-mark', 'pstack_collaboration']
+const expected = ['dsh-pstack#skill-pstack', 'dsh-pstack', 'dsh-pstack-mode-mark', 'pstack_collaboration', 'pstack_preflight', 'pstack_verify', 'pstack_closeout', 'dsh-pstack-audit']
 for (const key of expected) {
   if (typeof seats[key] !== 'function') failures.push(`no component registered for ${key}`)
 }
@@ -348,6 +349,31 @@ if (card !== undefined) {
   await missing.settle()
   if (!JSON.stringify(missing.render(missing.seats.pstack_collaboration, props)).includes('尚未读取到参与者')) failures.push('missing panel failed silently')
   missing.unmount()
+}
+
+{
+  const host = { audit: { issues: [{ id: 'route-error', message: '编码模型 openai/code 被当前会话授权阻止' }],
+    actualRoutes: { 'deepseek/flash': 12 }, verificationRequired: true, verification: { reviewer: 'cli:codex', verdict: 'ISSUES' },
+    closeout: { verdict: 'NOT_VERIFIED' }, preflight: { project: { note: '追加历史未验证' } } } }
+  const instance = loadClient({ host })
+  const component = instance.seats['dsh-pstack-audit']
+  instance.render(component, { sessionId: 'runtime-session' })
+  await instance.settle()
+  const rendered = JSON.stringify(instance.render(component, { sessionId: 'runtime-session' }))
+  for (const label of ['NOT_VERIFIED', 'openai/code', 'deepseek/flash', 'cli:codex', 'ISSUES', '追加历史未验证']) {
+    if (!rendered.includes(label)) failures.push(`audit notice omitted ${label}`)
+  }
+  if (instance.render(component, { sessionId: 'another-session' }) != null) failures.push('audit notice leaked during session switch')
+  instance.unmount()
+  if (instance.timerCount()) failures.push('audit notice leaked a poll after unmount')
+  const tool = loadClient()
+  for (const name of ['pstack_preflight', 'pstack_verify', 'pstack_closeout']) {
+    const tree = tool.render(tool.seats[name], { toolName: name, phase: 'result', block: { content: [{ type: 'text', text: JSON.stringify({
+      verdict: 'NOT_VERIFIED', reviewer: 'cli:codex', message: '独立评审没有通过',
+      findings: [{ title: '运行证据', evidence: '接口复现失败' }], actualRoutes: { 'deepseek/flash': 12 }, log: { ok: true, mode: 'format-only' },
+    }) }] } })
+    if (!JSON.stringify(tree).includes('NOT_VERIFIED') || !JSON.stringify(tree).includes('cli:codex')) failures.push(`${name} hid the real verdict or reviewer`)
+  }
 }
 
 if (failures.length === 0) {

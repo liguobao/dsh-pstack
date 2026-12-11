@@ -27,6 +27,7 @@ After editing a linked checkout, reinstall: `remove_bundle` then `install_bundle
 - **`/pstack`** — a skill entry point. Write `/pstack <task>` to load the workflow and active settings into this conversation. Typing previews the mark; a committed skill load confirms entry.
 - **`/pstack-off`** — a native command, without arguments. It waits for idle and exits without a model turn, compacting long history once and skipping short conversations. Subsequent requests stay in the same agent.
 - **Parallel collaboration** — task framing and selection explanations stay in the main reply. A live container shows each real agent side by side, with public progress, model, tool activity and conclusion. The main-agent summary appears below. Narrow windows scroll horizontally. Hosts without panel support use ordinary attributed replies.
+- **Session preflight and delivery** — `pstack_preflight` separates global model metadata from session authorization and exposes blocked/fallback routing. The configured Codex CLI runs through `pstack_verify`; `pstack_closeout` checks the reviewer, decision row and current source fingerprint. Missing, failed or stale evidence is `NOT_VERIFIED`. Other CLI adapters report unsupported rather than inventing a verdict.
 - **Settings** — the plugin's row in Settings → Plugins opens a card: five roles with provider → model → reasoning-effort selectors and three capability pools; local CLIs as role owners; a verification CLI; a multi-model review panel; and the gate that keeps collaboration off until `/pstack` is declared.
 
 ## Verify

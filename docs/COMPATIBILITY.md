@@ -20,6 +20,19 @@ Newest first. Only combinations actually installed and exercised are listed.
 | `0.30.x` - `0.31.x` | `0.2.2-rc.5` | `poteto` preset removed; `/pstack` became the only entry |
 | `0.1.x` - `0.29.x` | `0.2.2-rc.5` | port from `cursor/plugins/pstack`; 59 skill bodies, decision log, checks |
 
+## 0.54.0 session routing and independent verification
+
+Session-aware checks use `agent/pre-step`, `tools/pre-execute`, `tools/result`,
+`agent/turn-stopping` and the recorded `subagent/model-selection-policy` event.
+The installed DSH 0.2.2-rc.5 policy payload is `allowedModels`. An absent policy
+permits only the current parent route. pstack does not grant missing permissions.
+
+Native registry/session tests and the installed host's own authorization
+assertion reproduce the missing-policy case. CLI tests use deterministic
+executable fixtures, including failure, issue-bearing output, cancellation and
+stale evidence. The installed Codex `exec --help` confirms the adapter flags;
+these checks do not claim a live paid Codex review or real cross-model run.
+
 ## 0.53.0 collaboration panels
 
 Optional host services `tools` and `sessions` enable `pstack_collaboration`.

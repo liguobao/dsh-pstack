@@ -12,13 +12,15 @@
 import { readFile } from 'node:fs/promises'
 import { registerExitCommand } from './lib/exit-mode.mjs'
 import {
-  DEFAULTS, DETECTED, LOCAL_CLIS, ROLES, POOLS, LEGACY_ROLES,
+  DEFAULTS, DETECTED, LOCAL_CLIS, ROLES, POOLS, LEGACY_ROLES, LEGACY_POOLS,
   MODE_SKILL, MODE_OFF_SKILL, normalizeConfig, renderSettings,
 } from './lib/settings.mjs'
 import { routeHealth } from './lib/model-catalog.mjs'
 import { registerConfigRoute } from './lib/settings-route.mjs'
 import { registerModeTracking } from './lib/mode-state.mjs'
 import { registerCollaboration } from './lib/collaboration.mjs'
+import { registerSessionRuntime } from './lib/session-runtime.mjs'
+import { scanLocalClis } from './lib/detect-models.mjs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -119,14 +121,14 @@ export const Config = schema === undefined
     cliPaths: schema
       .object(
         Object.fromEntries(
-          LOCAL_CLIS.map((cli) => [cli.id, schema.string().default('').description(`${cli.id} 的可执行文件路径；留空则用 PATH 里的 ${cli.command}`)]),
+          [...new Set([...LOCAL_CLIS, ...scanLocalClis()].map(cli => cli.id))].map(id => [id, schema.string().default('').description(`${id} 的可执行文件路径；留空使用扫描或 ACP 路径`)]),
         ),
       )
       .description('本地 CLI（ACP 后端）的路径修正。填了就以它为准，用来补 PATH 里找不到的 codex / kimi。'),
     verificationCli: schema
       .string()
       .default('')
-      .description('验证侧用哪个本地 CLI 做独立评审（与作者不同厂商）。留空表示用「验证复核」角色选的模型。'),
+      .description('独立评审 CLI。当前执行适配器支持 codex；会运行只读评审并核对证据。留空不启用独立 CLI 验证，进程独立不代表厂商一定不同。'),
     models: schema
       .object(
         Object.fromEntries(
@@ -135,9 +137,9 @@ export const Config = schema === undefined
             schema.string().default('inherit')
               .description(`${label}。${shape === 'list' ? '可逗号分隔多条路由。' : '只允许一条路由。'}可选：inherit 或 provider/model。`),
           ]),
-          ...Object.keys(LEGACY_ROLES).map((key) => [
+          ...Object.keys({ ...LEGACY_ROLES, ...LEGACY_POOLS }).map((key) => [
             key,
-            schema.string().default('inherit').description(`已废弃：旧键，值会迁移到「${LEGACY_ROLES[key]}」。`),
+            schema.string().default('inherit').description(`旧键；保留原值并说明迁移，目标为「${LEGACY_ROLES[key] ?? LEGACY_POOLS[key]}」。`),
           ]),
         ),
       )
@@ -197,7 +199,7 @@ function buildCandidates(entries, settings, nativeExit) {
   return byName
 }
 
-function createProvider(ctx, settings, nativeExit, collaboration) {
+function createProvider(ctx, settings, nativeExit, collaboration, runtime) {
   let cachedNames = undefined
 
   async function candidates() {
@@ -226,7 +228,7 @@ function createProvider(ctx, settings, nativeExit, collaboration) {
         source: known.source,
         resourceBase: known.resourceBase,
         path: known.path,
-        content: known.locator.mode ? `${body}${renderSettings(settings, await routeHealth(ctx, settings), collaboration.enabled)}` : body,
+        content: known.locator.mode ? `${body}${renderSettings(settings, await routeHealth(ctx, settings), collaboration.enabled)}\nSession checks: ${runtime.enabled ? 'pstack_preflight, pstack_verify and pstack_closeout are available. Global catalogue metadata is not permission. Read the runtime session preflight before delegation.' : 'runtime checks unavailable; session authorization and independent verification are NOT VERIFIED.'}\n` : body,
       }
     },
   }
@@ -246,8 +248,9 @@ export const inject = ['skills']
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
   registerModeTracking(ctx, settings.aliases)
-  const collaboration = registerCollaboration(ctx, settings)
+  const runtime = registerSessionRuntime(ctx, settings)
+  const collaboration = registerCollaboration(ctx, { ...settings, runtime })
   const nativeExit = registerExitCommand(ctx, settings)
-  ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit, collaboration))
-  registerConfigRoute(ctx, settings, collaboration)
+  ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit, collaboration, runtime))
+  registerConfigRoute(ctx, settings, collaboration, runtime)
 }

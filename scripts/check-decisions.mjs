@@ -11,6 +11,8 @@
  *   node scripts/check-decisions.mjs --config scripts/check-decisions.json  # use this checkout's paths
  *   node scripts/check-decisions.mjs --base <commit>      # explicit baseline instead of the marker file
  *   node scripts/check-decisions.mjs --strict             # ignore the baseline; audit every row
+ *   node scripts/check-decisions.mjs --format-only        # no Git guarantee, explicitly format only
+ *   node scripts/check-decisions.mjs --require-verifier <id> # require that exact independent PASS row
  *   node scripts/check-decisions.mjs --allow-unverified-pr # accept pr: pointers without checking them
  *
  * Hard rules are the ones the upstream template actually states: the header, six
@@ -46,7 +48,7 @@ const POINTERS = [
 ]
 
 function parseArgs(argv) {
-  const options = { ...DEFAULTS, base: undefined, strict: false, allowUnverifiedPr: false }
+  const options = { ...DEFAULTS, base: undefined, strict: false, allowUnverifiedPr: false, formatOnly: false, requireVerifier: undefined }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--file') options.file = argv[++i]
@@ -56,6 +58,14 @@ function parseArgs(argv) {
       const config = JSON.parse(readFileSync(argv[++i], 'utf8'))
       Object.assign(options, config)
     } else if (arg === '--strict') options.strict = true
+    else if (arg === '--format-only') options.formatOnly = true
+    else if (arg === '--require-verifier') {
+      options.requireVerifier = argv[++i]
+      if (!options.requireVerifier || options.requireVerifier.startsWith('--')) {
+        console.error('--require-verifier needs an exact verification id')
+        process.exit(2)
+      }
+    }
     else if (arg === '--allow-unverified-pr') options.allowUnverifiedPr = true
     else {
       console.error(`unknown argument: ${arg}`)
@@ -71,7 +81,7 @@ function git(args, options = {}) {
 
 function repoRoot() {
   try {
-    return git(['rev-parse', '--show-toplevel']).trim()
+    return git(['rev-parse', '--show-toplevel'], { stdio: ['ignore', 'pipe', 'pipe'] }).trim()
   } catch {
     console.error('not inside a git work tree: the append-only guarantee needs git history')
     process.exit(2)
@@ -79,7 +89,7 @@ function repoRoot() {
 }
 
 const options = parseArgs(process.argv.slice(2))
-const root = repoRoot()
+const root = options.formatOnly ? process.cwd() : repoRoot()
 const logPath = isAbsolute(options.file) ? options.file : join(root, options.file)
 const logRel = relative(root, logPath)
 
@@ -89,6 +99,7 @@ if (!existsSync(logPath)) {
 }
 
 function resolveBaseline() {
+  if (options.formatOnly) return undefined
   if (options.strict) return undefined
   if (options.base !== undefined) return options.base
   const markerPath = isAbsolute(options.baselineFile) ? options.baselineFile : join(root, options.baselineFile)
@@ -100,7 +111,7 @@ function resolveBaseline() {
 const baseline = resolveBaseline()
 let frozenPrefix = ''
 
-if (baseline === undefined && !options.strict) {
+if (baseline === undefined && !options.strict && !options.formatOnly) {
   console.error(
     'no baseline: pass --base <commit>, write the marker file, or use --strict for a full-protocol diagnostic.\n' +
       'An unbaselined run cannot tell an append from a rewrite, so it refuses rather than guessing.',
@@ -131,6 +142,14 @@ if (baseline !== undefined && !current.startsWith(frozenPrefix)) {
 
 const frozenRows = frozenPrefix === '' ? 0 : frozenPrefix.replace(/\n$/, '').split('\n').length - 1
 const physical = current.replace(/\n$/, '').split('\n')
+
+if (options.requireVerifier && !physical.slice(1).some(raw => {
+  const cells = raw.split('\t')
+  return cells.length === 6 && /^PASS: /.test(cells[5])
+    && /(?:^| )reviewer=cli:[a-z0-9-]+(?: |$)/.test(cells[5])
+    && cells[5].split(' ').includes(`verification=${options.requireVerifier}`)
+    && existsSync(join(root, cells[4]))
+})) errors.push({ line: '-', field: 'verification', message: 'no PASS row with the required reviewer identity, verification id and existing evidence' })
 
 physical.forEach((raw, index) => {
   const lineNumber = index + 1
@@ -199,7 +218,7 @@ physical.forEach((raw, index) => {
     }
   }
 
-  if (pointer.startsWith('commit:')) {
+  if (pointer.startsWith('commit:') && !options.formatOnly) {
     const sha = pointer.slice('commit:'.length)
     try {
       const type = git(['cat-file', '-t', sha]).trim()
@@ -229,6 +248,10 @@ for (const warning of warnings) {
 }
 
 if (errors.length === 0) {
+  if (options.formatOnly) {
+    console.log(`${logRel}: FORMAT ONLY, ${physical.length - 1} rows conforming; append-only history NOT VERIFIED`)
+    process.exit(0)
+  }
   console.log(`${logRel}: ${physical.length - 1} rows, ${frozenRows} frozen at ${baseline ?? '(no baseline)'}, ${audited} audited, all conforming`)
   process.exit(0)
 }

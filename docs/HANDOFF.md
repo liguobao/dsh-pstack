@@ -1,6 +1,23 @@
 # Handoff
 
-## Current update — 0.53.0 (2026-12-11)
+## Current update — 0.54.0 (2026-12-11)
+
+User feedback showed catalogue availability being mistaken for session spawn
+permission, silent inherited retries and skipped independent verification.
+Session checks now read the exact host policy before work, separate blocked
+pools from empty pools, log failed delegation and require an explicit fallback.
+`pstack_preflight`, `pstack_verify` and `pstack_closeout` expose executable gates.
+The configured Codex reviewer runs read-only; its structured result, decision
+row and source fingerprint must agree. Turn stopping and collaboration finish
+recheck, with NOT_VERIFIED displayed when the gate fails.
+
+Extra model keys and scanned CLI overrides survive normalization and saving.
+Non-Git projects can check log format while append-only history stays explicitly
+unverified. PR opening now has prerequisites and local-delivery alternatives.
+See DEVELOPMENT.md for implementation boundaries and limitations. Host policy
+is never broadened automatically. Tests use offline fixtures, not paid reviews.
+
+## Previous update — 0.53.0 (2026-12-11)
 
 Collaboration display is split between main-body narration and an optional
 `pstack_collaboration` tool panel. `lib/collaboration.mjs` captures real child

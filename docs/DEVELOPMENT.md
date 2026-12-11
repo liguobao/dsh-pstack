@@ -17,6 +17,13 @@ Implementation boundaries:
   idle waiting and skill-instruction messages used by the exit command.
 - `lib/exit-mode.mjs`: native exit behavior and history compaction. `/pstack`
   entry is handled by the host's normal skill invocation path.
+- `lib/session-runtime.mjs`: per-session authorization preflight, delegation
+  failure/fallback audit, observed model routes and closeout gates. Reads host
+  policy; never creates or broadens a model-selection authorization.
+- `lib/project-checks.mjs`: Git/Node prerequisites, source fingerprints and
+  decision-log execution with an honest format-only fallback.
+- `lib/verification.mjs`: the configured independent CLI execution, bounded
+  read-only Codex adapter, reviewer report and evidence row.
 - `lib/collaboration.mjs`: the optional `pstack_collaboration` tool, durable
   presentation events and per-session live public subagent output. It never
   stores reasoning deltas or raw tool arguments/results.
@@ -72,3 +79,52 @@ After reload an unfinished worker is unknown until a real event confirms it.
 `node scripts/check-client.mjs --preview /tmp/pstack-preview.html` also writes an
 HTML layout snapshot from the actual component using clearly labeled fixture
 data. This is a browser layout check, separate from a live installed-app run.
+
+## Session authorization and delivery
+
+The skill provider has no calling-session identity. Its global model metadata
+is explicitly a catalogue, never a spawn authorization. At `agent/pre-step`,
+the runtime supplies session-specific diagnostics before work. The first
+`subagent/model-selection-policy` event uses **allowedModels**, not routes.
+Without it only the current parent provider/model may be explicitly selected,
+as in DSH's own guard. Global settings do not retroactively authorize a session.
+User-controlled host model-selection settings must be enabled/configured for a
+fresh session to receive a wider policy; pstack does not write one itself.
+
+`pstack_preflight` resolves a role/extra binding or `pool:<tier>`. Its eligible
+pool entries exclude blocked and unknown routes. An empty pool is intentional
+inheritance; a nonempty blocked pool never silently becomes inheritance.
+`tools/pre-execute` refuses unauthorized explicit routes and hidden inherited
+retries. `tools/result` records rejected delegation, including child failures.
+A deliberate parent-route substitute requires a public `fallbackReason` and
+remains visible as a degraded outcome. Actual model identities come from
+assistant message sources in the current task and its registered child runs.
+
+`pstack_verify` executes the configured Codex binary with `exec --sandbox
+read-only --ephemeral --skip-git-repo-check`, a structured output schema and
+an explicit output file. No shell interpolation or approval bypass is used.
+The current adapter supports `verificationCli=codex`; unsupported CLIs return
+BLOCKED. The process is drained on cancellation, timeout or plugin unload.
+Exit zero without a valid verdict does not pass; any findings mean ISSUES.
+This verifies an independent process, not a different model vendor.
+
+Reports live in `.pstack/verification/<id>.json`. Their decision row names
+`reviewer=cli:<id>` and `verification=<uuid>`. `pstack_closeout` checks that exact
+PASS row, the report identity and the current source fingerprint. Changed code,
+missing evidence, a failed/missing review or unresolved routing failure means
+NOT_VERIFIED. A declared single-model substitute can be VERIFIED_WITH_DEGRADATION.
+The turn-stopping hook rechecks automatically without another model turn;
+collaboration finish also rechecks and cannot mark an unverified group completed.
+Unchanged read-only work needs no paid code review or invented log.
+
+Without Git or a baseline, `check-decisions.mjs --format-only` checks the log
+while explicitly saying append-only history is NOT VERIFIED. `--require-verifier
+<verification-id>` requires the exact reviewer row and existing evidence. The
+preflight reports a working Node command, including Electron's environment
+flag, so a broken Desktop PATH wrapper does not prevent the check.
+
+The authenticated `/api/dsh-pstack/audit?session=<id>` route and composer notice
+show failures, actual routes and verification state even without a collaboration
+panel. Completed panels retain their closeout audit. Additional model keys are
+preserved verbatim in settings/body; explicit canonical roles and pools retain
+precedence. CLI path overrides also work for scanned and custom executables.
