@@ -19,6 +19,8 @@
 - `client.js`: settings, mode mark, live parallel columns and audit presentation.
 - `assets/`: skill bodies and on-demand playbooks, principles and guides.
 
+The mode mark subscribes to session/input Hooks before deciding visibility; busy/idle must not change Hook order. The native session-status hook returns a Map keyed by session id. Agent public progress, tool activity and conclusions display directly without nested collapse or fixed-height scrolling. Verification results stay in tool results and final delivery text; no persistent composer verification card is mounted.
+
 ## Entry authorization
 
 The live `session/event` observer accepts only `user/message` with `source.kind=skill-invocation`, `form=instructions`, and the primary entry name or a configured alias. Mode restoration observes history but does not authorize; previews, exit and subagent-origin sessions never authorize.

@@ -755,48 +755,20 @@ window.__ModuleLoader__.load({
 
     const BUSY = /^(running|waiting|streaming|thinking|busy|working)$/i
 
-    /**
-     * Whether this session is mid-turn.
-     *
-     * Only an explicit top-level phase counts. An earlier version also matched on
-     * any occurrence of "running" inside the row, which read a stale value out of
-     * settled history and left the mark saying 协作中 long after the turn ended.
-     * A miss now reads as idle: a still face is the safe side of this guess.
-     */
-    function readBusy(props) {
-      const fromRow = () => {
-        const row = props.useSessions((state) => state?.byId?.[props.sessionId])
-        if (row === undefined || row === null) return false
-        const direct = row.status ?? row.state ?? row.activity ?? row.phase ?? row.statusKind
-        if (typeof direct === 'string') return BUSY.test(direct)
-        if (direct === true) return true
-        if (typeof direct === 'object') {
-          const inner = direct.status ?? direct.phase ?? direct.state ?? direct.kind
-          if (typeof inner === 'string') return BUSY.test(inner)
-        }
-        if (row.running === true) return true
-        return false
+    /** Subscribe in a stable order, including while the mark is hidden. */
+    function useBusy(props) {
+      const session = props.useSession?.(state => state)
+      const row = props.useSessions?.(state => state?.byId?.[props.sessionId])
+      const status = props.useSessionStatus?.(state => typeof state?.get === 'function' ? state.get(props.sessionId) : state)
+      const busy = value => {
+        if (value?.running === true) return true
+        const phase = typeof value === 'string' ? value : value?.status ?? value?.state ?? value?.activity ?? value?.phase ?? value?.statusKind
+        if (phase === true) return true
+        if (typeof phase === 'string') return BUSY.test(phase)
+        const inner = phase?.status ?? phase?.phase ?? phase?.state ?? phase?.kind
+        return typeof inner === 'string' && BUSY.test(inner)
       }
-      try {
-        if (fromRow()) return true
-      } catch {
-        /* fall through to the status hook */
-      }
-      try {
-        const picked = props.useSessionStatus ? props.useSessionStatus((state) => state) : undefined
-        const direct = typeof picked === 'string'
-          ? picked
-          : picked?.status ?? picked?.phase ?? picked?.state
-        if (typeof direct === 'string') return BUSY.test(direct)
-        if (direct === true) return true
-        if (typeof direct === 'object' && direct !== null) {
-          const inner = direct.status ?? direct.phase ?? direct.state
-          return typeof inner === 'string' && BUSY.test(inner)
-        }
-      } catch {
-        /* no status source */
-      }
-      return false
+      return [session, row, status].some(busy)
     }
 
     /** The host's own answer, cached briefly. Undefined means "not asked yet". */
@@ -846,6 +818,7 @@ window.__ModuleLoader__.load({
     function ModeMark(props) {
       const typed = readTyped(props)
       const hostMode = useHostMode(props, typed)
+      const busy = useBusy(props)
 
       const gate = readGate()
       // Typing changes the mark immediately; polling confirms command completion.
@@ -856,7 +829,6 @@ window.__ModuleLoader__.load({
           ? true
           : gate === 'always'
       if (!active) return null
-      const busy = readBusy(props)
       return h('div', {
         title: '/pstack：多模型协作（运行时那张脸会动）',
         style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
@@ -948,14 +920,14 @@ window.__ModuleLoader__.load({
         agent.label ? h('p', { style: small }, agent.label) : null,
         agent.progress ? h('div', { style: { marginTop: 12 } },
           h('div', { style: small }, '公开进展'),
-          h('p', { style: { ...body, maxHeight: 220, overflowY: 'auto' } }, agent.progress)) : null,
-        agent.activity.length ? h('details', { style: { ...small, marginTop: 12 } },
-          h('summary', { style: { cursor: 'pointer' } }, '工具活动'),
+          h('p', { style: body }, agent.progress)) : null,
+        agent.activity.length ? h('div', { style: { ...small, marginTop: 12 } },
+          h('div', null, '工具活动'),
           ...agent.activity.map(item => h('div', { key: item.id, style: { paddingTop: 4 } },
             `${item.name} · ${COLLAB_STATUS[item.status] ?? item.status}`))) : null,
         agent.conclusion ? h('div', { style: { marginTop: 12 } },
           h('div', { style: small }, agent.status === 'completed' ? '结论' : '已返回的部分结果'),
-          h('p', { style: { ...body, maxHeight: 280, overflowY: 'auto' } }, agent.conclusion)) : null,
+          h('p', { style: body }, agent.conclusion)) : null,
         group.selected.includes(agent.id) ? h('div', { style: { ...small, marginTop: 10, color: 'var(--dsw-alias-brand-primary)' } }, '主 Agent 已选用') : null))),
       h('div', { style: { borderTop: '1px solid var(--dsw-alias-border-l1)', padding: '12px 14px' } },
         h('strong', { style: { fontSize: 13 } }, '主 Agent 汇总'),
@@ -966,45 +938,6 @@ window.__ModuleLoader__.load({
         group?.selectionReason ? h('p', { style: { ...body, marginTop: 8 } }, `选择依据：${group.selectionReason}`) : null,
         h('p', { style: { ...body, marginTop: 8, ...(!group?.summary ? small : {}) } },
           group?.summary || (group?.status === 'interrupted' ? '本轮已中断，尚未形成汇总。' : '等待参与者返回，由主 Agent 汇总。'))))
-    }
-
-    function AuditNotice(props) {
-      const session = props.sessionId
-      const [answer, setAnswer] = React.useState({ session, audit: null })
-      React.useEffect(() => {
-        if (!session) return
-        let alive = true, timer
-        const controller = new AbortController()
-        const poll = async () => {
-          try {
-            const response = await fetch(`${BASE}/audit?session=${encodeURIComponent(session)}`, {
-              credentials: 'same-origin', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4000)]),
-            })
-            if (!response.ok) return
-            const data = await response.json()
-            if (alive) setAnswer({ session, audit: data.audit ?? null })
-          } catch { /* last confirmed audit remains visible on connection loss */ }
-          finally { if (alive) timer = setTimeout(poll, 1500) }
-        }
-        poll()
-        return () => { alive = false; controller.abort(); clearTimeout(timer) }
-      }, [session])
-      const audit = answer.session === session ? answer.audit : null
-      if (!audit || (!audit.issues?.length && !audit.verificationRequired && !audit.preflight?.project?.note)) return null
-      // Match ChatView's column cap and horizontal scroll-body padding.
-      return h('details', { style: { boxSizing: 'border-box', flex: 'none', minWidth: 0,
-        width: 'calc(100% - 2 * (var(--dsh-composer-side-clearance, 16px) + 16px))',
-        maxWidth: 'var(--dsh-chat-content-width, 920px)', margin: '6px auto',
-        padding: '8px 12px', fontSize: 12, lineHeight: 1.6, overflowWrap: 'anywhere',
-        color: 'var(--dsw-alias-label-secondary)', border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 8 } },
-      h('summary', { style: { cursor: 'pointer' } },
-        audit.closeout?.verdict ?? (audit.issues?.length ? '模型编排受限' : '独立验证待执行'),
-        audit.verification?.reviewer ? ` · ${audit.verification.reviewer}` : ''),
-      ...(audit.issues ?? []).map(issue => h('div', { key: issue.id, style: { marginTop: 6 } }, issue.message)),
-      audit.fallbackReason ? h('div', null, `明确降级：${audit.fallbackReason}`) : null,
-      h('div', null, `实际记录的模型：${Object.keys(audit.actualRoutes ?? {}).join('、') || '尚无模型输出证据'}`),
-      audit.verificationRequired ? h('div', null, `独立验证：${audit.verification?.verdict ?? '未执行'} · ${audit.verification?.reviewer ?? '配置的 CLI'}`) : null,
-      audit.preflight?.project?.note ? h('div', null, audit.preflight.project.note) : null)
     }
 
     function AuditTool(props) {
@@ -1055,8 +988,6 @@ window.__ModuleLoader__.load({
       for (const name of ['pstack_preflight', 'pstack_verify', 'pstack_closeout']) {
         seat('tool.call.toolview', { name: 'tool.call.toolview', key: name }, AuditTool)
       }
-      seat('conversation.input.dock',
-        { name: 'conversation.input.dock', id: 'dsh-pstack-audit', order: 0 }, AuditNotice)
       console.info('[dsh-pstack] client half applied')
     }
 

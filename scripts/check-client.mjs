@@ -123,6 +123,8 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
     poll: () => { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(run => run()) },
     unmount: () => { store.forEach(slot => slot?.cleanup?.()); store.length = 0 },
     timerCount: () => timers.size,
+    hookCount: () => hookIndex,
+    snapshot: (select, value) => { react.useState(value); return select(value) },
     render: (component, props) => {
       hookIndex = 0
       return component(props)
@@ -133,8 +135,9 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
 
 const failures = []
 const { seats, render, settle } = loadClient()
+if (seats['dsh-pstack-audit']) failures.push('the removed composer verification card is still registered')
 
-const expected = ['dsh-pstack#skill-pstack', 'dsh-pstack', 'dsh-pstack-mode-mark', 'pstack_collaboration', 'pstack_preflight', 'pstack_verify', 'pstack_closeout', 'dsh-pstack-audit']
+const expected = ['dsh-pstack#skill-pstack', 'dsh-pstack', 'dsh-pstack-mode-mark', 'pstack_collaboration', 'pstack_preflight', 'pstack_verify', 'pstack_closeout']
 for (const key of expected) {
   if (typeof seats[key] !== 'function') failures.push(`no component registered for ${key}`)
 }
@@ -208,6 +211,33 @@ for (const gate of ['per-task', 'always']) {
       failures.push(`${gate} ${label}: ${error.message}`)
     }
   }
+}
+
+// Host selector props are Hooks. Hidden/visible and idle/busy transitions must
+// subscribe in the same order; pure selector stubs did not catch this regression.
+{
+  const instance = loadClient()
+  const mark = instance.seats['dsh-pstack-mode-mark']
+  let draft = '', running = false
+  const props = {
+    sessionId: 'hook-session',
+    useInput: select => instance.snapshot(select, { draft }),
+    useSession: select => instance.snapshot(select, { running: false }),
+    useSessions: select => instance.snapshot(select, { byId: {} }),
+    useSessionStatus: select => instance.snapshot(select, new Map([['hook-session', { running }]])),
+  }
+  const initial = instance.render(mark, props)
+  const hookCount = instance.hookCount()
+  if (initial !== null) failures.push('an unentered hook-backed mark is visible')
+  await instance.settle()
+  for (const [input, active, busy] of [['/pstack', true, false], ['/pstack', true, true], ['/pstack', true, false], ['/pstack-off', false, false]]) {
+    draft = input; running = busy
+    const tree = instance.render(mark, props)
+    if (instance.hookCount() !== hookCount) failures.push(`mark changed Hook order for ${input} (running=${busy})`)
+    if ((tree !== null) !== active) failures.push(`hook-backed mark has wrong visibility for ${input}`)
+    if (active && !JSON.stringify(tree).includes(busy ? '执行中' : '空闲中')) failures.push('mark ignored the native session-status Map')
+  }
+  instance.unmount()
 }
 
 // The pool columns: three of them, each with an add button that opens a dialog.
@@ -352,20 +382,6 @@ if (card !== undefined) {
 }
 
 {
-  const host = { audit: { issues: [{ id: 'route-error', message: '编码模型 openai/code 被当前会话授权阻止' }],
-    actualRoutes: { 'deepseek/flash': 12 }, verificationRequired: true, verification: { reviewer: 'cli:codex', verdict: 'ISSUES' },
-    closeout: { verdict: 'NOT_VERIFIED' }, preflight: { project: { note: '追加历史未验证' } } } }
-  const instance = loadClient({ host })
-  const component = instance.seats['dsh-pstack-audit']
-  instance.render(component, { sessionId: 'runtime-session' })
-  await instance.settle()
-  const rendered = JSON.stringify(instance.render(component, { sessionId: 'runtime-session' }))
-  for (const label of ['NOT_VERIFIED', 'openai/code', 'deepseek/flash', 'cli:codex', 'ISSUES', '追加历史未验证']) {
-    if (!rendered.includes(label)) failures.push(`audit notice omitted ${label}`)
-  }
-  if (instance.render(component, { sessionId: 'another-session' }) != null) failures.push('audit notice leaked during session switch')
-  instance.unmount()
-  if (instance.timerCount()) failures.push('audit notice leaked a poll after unmount')
   const tool = loadClient()
   for (const name of ['pstack_preflight', 'pstack_verify', 'pstack_closeout']) {
     const tree = tool.render(tool.seats[name], { toolName: name, phase: 'result', block: { content: [{ type: 'text', text: JSON.stringify({

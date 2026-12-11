@@ -1,8 +1,19 @@
 # Defect report: entry authorization never writes, and the mark is unobservable
 
-Status: needs diagnosis and a fix.
+Status: diagnosis checked; mark lifecycle defect fixed, authorization-failure claim not supported by the cited session.
 Reporter: whoever investigated the mark disappearing after `0.55.0`.
 Audience: the next implementer.
+
+## Verification findings — 2026-12-11
+
+- The cited session's entries occurred at **10:29:12** and **13:56:50** (Asia/Shanghai), before the 0.55.0 commit at **14:21:25**. Its only later mode instruction is exit at **14:22:47**. Restoring older entries intentionally does not grant permission. Zero policy events in this log therefore does not demonstrate a failed 0.55.0 entry.
+- In the real session `session-f60e9376-7541-4ac9-a050-83d402adb947`, entry seq **447** at **14:23:14** is followed by policy seq **451**, authorizing `openai/gpt-6.1-sol`, `deepseek-official/deepseek-flash` and `deepseek-official/deepseek-v4-pro`. Subsequent session preflight reports ready. This is an observed live write, beyond the offline integration tests.
+- Read-only queries to the running host's `/api/dsh-pstack/mode` return **off** for the cited session and **on** for that newer session, with the exact recorded ids. No host-state/id-normalization failure was observed in those queries. Browser props in the active window were not observed, so the entire UI path is not claimed verified.
+- Suspect (a) misstates the context distinction: both the entry authorizer and runtime preflight close over the plugin `ctx`; passing an `agent` to preflight supplies session authorization, not a different catalogue context. The observed data do not establish (a), (b) or (c).
+- A separate concrete defect exists in `ModeMark`: its early hidden return skipped selector Hooks, and `readBusy` conditionally skipped the status selector while running. A real React 19.1.0 renderer reproduced **Rendered fewer hooks than expected** on visible-to-hidden transition, plus an order warning on entry. The fix subscribes before the visibility return and keeps selector order stable. Native session-status Maps are now read by session id, so busy/idle state also works.
+- The existing client fixture used pure selector functions and missed Hook-order changes. It now checks hidden/visible and busy/idle transitions with Hook-backed selectors. A separate isolated real-React run passed after the fix. This does not claim the restarted application window was visually inspected.
+
+The original hypotheses and proposed changes below are retained as report history. Persistent per-entry diagnostic messages remain a possible observability improvement, not a proven requirement for fixing this icon. The existing-policy status in code is `existing`, not `retained`; such a session necessarily already has a policy event. Policy lookup alone is also not a projection assertion: the native integration test separately reads the installed incremental projection and checks the host guard.
 
 ## Two symptoms
 
