@@ -35,10 +35,9 @@ const PAYLOAD = {
     verificationBar: 'standard',
     cliPaths: { codex: '/fixture/codex', cursor: '' },
     extraClis: '',
-    reviewPanel: 'openai/gpt-6.1-sol',
     collaboration: 'gated',
     verificationCli: 'codex',
-    efforts: { code: 'high' },
+    efforts: { 'feature-refactoring': 'high' },
     models: {
       'feature-refactoring': 'openai/gpt-6.1-sol',
       'bug-fix': 'inherit',
@@ -65,15 +64,13 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
       const box = store[slot]
       return [box.value, (next) => { box.value = typeof next === 'function' ? next(box.value) : next }]
     },
-    // Real React runs an effect once per mount; the stub must too, or the card's
-  // initial load overwrites a draft the suggest button just wrote.
-  useEffect: (run, deps) => {
-    const slot = hookIndex++
-    const previous = store[slot]
-    if (previous && deps && deps.every((value, index) => Object.is(value, previous.deps?.[index]))) return
-    previous?.cleanup?.()
-    store[slot] = { deps, cleanup: run() }
-  },
+    useEffect: (run, deps) => {
+      const slot = hookIndex++
+      const previous = store[slot]
+      if (previous && deps && deps.every((value, index) => Object.is(value, previous.deps?.[index]))) return
+      previous?.cleanup?.()
+      store[slot] = { deps, cleanup: run() }
+    },
   }
   const sandbox = {
     window: {
@@ -163,7 +160,7 @@ if (mark !== undefined) {
     ['nothing recorded, command in the box', {}, 'pstack', 'shown'],
     ['nothing recorded, exit in the box', {}, 'pstack-off', 'hidden'],
     ['nothing recorded, nothing typed', {}, '', 'hidden'],
-    ['host off outranks a typed entry', { mode: 'off' }, 'pstack', 'shown'],
+    ['typed entry outranks an old host exit', { mode: 'off' }, 'pstack', 'shown'],
     ['a typed exit outranks an old host note', { mode: 'on' }, 'pstack-off', 'hidden'],
   ]
   for (const [label, host, draft, expected] of cases) {
@@ -232,8 +229,6 @@ if (card !== undefined) {
     failures.push(`pools: ${error.message}`)
   }
 }
-
-
 
 // The installed shell passes InputZone snapshots, including the claimed token.
 {

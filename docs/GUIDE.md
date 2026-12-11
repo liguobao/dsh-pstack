@@ -115,7 +115,7 @@ Playbooks and principle leaves are plain files under `assets/`, read by path whe
 ## Layout
 
 ```
-index.js                          Host: registry, mode body, settings route, effort lookup
+index.js                          Host: schema, skill provider and plugin wiring
 client.js                         Browser: the settings card (twelve-column grid)
 cordis.patch.yml                  two rows: skill-pstack, preset-poteto
 assets/SKILL.md                   the mode body
@@ -128,6 +128,13 @@ assets/agents/                    delegated-brief template, Comment Sicko
 assets/guides/                    10 chapters of the upstream guide
 assets/automations/               the benny pack, preserved but unported
 lib/detect-models.mjs             reads configured routes, credential names, local CLIs
+lib/settings.mjs                  defaults, migration and Active settings
+lib/settings-route.mjs            authenticated HTTP settings and diagnostics
+lib/model-catalog.mjs             model discovery, efforts and route health
+lib/mode-command.mjs              shared native command lifecycle
+lib/enter-mode.mjs                /pstack
+lib/exit-mode.mjs                 /pstack-off and native compaction
+lib/mode-state.mjs                process-local session mode records
 scripts/                          registry, coverage, fidelity, and the DSH-speech check
 docs/FIDELITY.md                  the authoritative comparison with upstream
 docs/consult/                     review transcripts with Codex and Cursor
@@ -161,3 +168,5 @@ Translation replaces Cursor primitives with the DSH equivalent and nothing else;
 ## Credit
 
 pstack is MIT, copyright Lauren Tan. Principle texts are reproduced verbatim; playbook and skill bodies were translated for DSH. See `NOTICE` and `LICENSES`.
+
+[Development guide](DEVELOPMENT.md): module boundaries and test entry points.

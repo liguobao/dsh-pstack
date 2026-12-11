@@ -103,7 +103,7 @@ playbooks 和原则叶子是 `assets/` 下的普通文件，哪一步用到才�
 ## 目录结构
 
 ```
-index.js                          Host：注册表、模式正文、设置路由、推理等级查询
+index.js                          Host：schema、技能 provider 与插件组装
 client.js                         浏览器：设置卡片（十二栏栅格）
 cordis.patch.yml                  两行：skill-pstack、preset-poteto
 assets/SKILL.md                   模式正文
@@ -116,6 +116,13 @@ assets/agents/                    delegated-brief 模板、Comment Sicko
 assets/guides/                    上游指南 10 章
 assets/automations/               benny 包，保留但未移植
 lib/detect-models.mjs             读已配置路由、凭据名、本地 CLI
+lib/settings.mjs                  defaults, migration and Active settings
+lib/settings-route.mjs            authenticated HTTP settings and diagnostics
+lib/model-catalog.mjs             model discovery, efforts and route health
+lib/mode-command.mjs              shared native command lifecycle
+lib/enter-mode.mjs                /pstack
+lib/exit-mode.mjs                 /pstack-off and native compaction
+lib/mode-state.mjs                process-local session mode records
 scripts/                          注册表、覆盖率、fidelity、DSH 用语检查
 docs/FIDELITY.md                  与上游的权威比对
 docs/consult/                     与 Codex、Cursor 的评审记录
@@ -149,3 +156,5 @@ node scripts/report-fidelity.mjs   # 重新生成 docs/FIDELITY.md
 ## 致谢
 
 pstack 是 MIT 许可，版权归 Lauren Tan。原则文本逐字复制；playbook 与 skill 正文为适配 DSH 做了翻译。见 `NOTICE` 与 `LICENSES`。
+
+[维护指南](DEVELOPMENT.md)说明宿主模块边界与测试入口。

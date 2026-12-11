@@ -207,15 +207,6 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /**
-     * 土豆姐姐 beside the composer, once this session declares the mode.
-     *
-     * This is a mode marker, not a spinner: it says which of the two behaviours
-     * this conversation runs under, and disappears without a word when the
-     * session is an ordinary single-model one.
-     */
-    // The attachment is a still, so the breathing is done in CSS: a slow scale
-    // that reads as alive without pretending to be an animation that is not there.
     function split(route) {
       const cut = (route ?? '').indexOf('/')
       return cut === -1 ? ['', route] : [route.slice(0, cut), route.slice(cut + 1)]
@@ -312,8 +303,6 @@ window.__ModuleLoader__.load({
           throw lastError ?? new Error('unreachable')
         }
         load()
-          .then((data) => ({ json: () => data }))
-          .then((r) => r.json())
           .then((data) => {
             if (!alive) return
             setState({ status: 'ready', ...data })
@@ -401,18 +390,7 @@ window.__ModuleLoader__.load({
           .catch((error) => setSave(`error:${String(error)}`))
       }
 
-      const setRouteList = (key, parts) => {
-        setDraft({ ...draft, models: { ...draft.models, [key]: parts.length === 0 ? 'inherit' : parts.join(',') } })
-      }
-
-      // A list role shows its first route in the same two selects a single role
-      // uses, so a filled role looks filled. Extra routes hang under it as plain
-      // rows; the picker below only ever appends.
-      // A pool is a column, not a form row: three columns side by side, each one
-      // a list of routes with its own add button at the bottom. Adding opens a
-      // dialog, because a picker wedged under every column read as noise.
-      // Columns are separated by a rule, not boxed: three boxes inside a form read
-      // as three panels to configure rather than three tiers of one setting.
+      // Pool columns share the form grid; their pickers live in one add dialog.
       const poolColumn = ({ key, label, hint }, index) => {
         const parts = String(draft.pools?.[key] ?? '')
           .split(',').map((part) => part.trim()).filter(Boolean)
@@ -819,9 +797,6 @@ window.__ModuleLoader__.load({
       return false
     }
 
-    /** One line about the host's answer, so an id mismatch is visible. */
-    let REPORTED_HOST = false
-
     /** The host's own answer, cached briefly. Undefined means "not asked yet". */
     const HOST_MODE = { value: undefined, at: 0, session: '' }
 
@@ -831,15 +806,7 @@ window.__ModuleLoader__.load({
       return undefined
     }
 
-    function ModeMark(props) {
-      const typed = readTyped(props)
-      // Remember which door was used, so a reload still knows where this
-      // conversation stands. Storing the command - not a boolean - is what lets an
-      // exit stick.
-      React.useEffect(() => {
-        if (typed !== '') remember(props, typed)
-      }, [typed, props.sessionId])
-
+    function useHostMode(props, typed) {
       // Poll after dispatch too: the input snapshot can clear before the command
       // finishes, and command completion need not change any slot props.
       const [hostAnswer, setHostAnswer] = React.useState({ session: props.sessionId, mode: readHostMode(props) })
@@ -857,15 +824,7 @@ window.__ModuleLoader__.load({
             HOST_MODE.session = session
             setHostAnswer({ session: props.sessionId, mode: HOST_MODE.value })
             if (HOST_MODE.value) remember(props, HOST_MODE.value)
-            if (!REPORTED_HOST) {
-              REPORTED_HOST = true
-              try {
-                const onRecord = Array.isArray(data?.onRecord) ? data.onRecord.map((id) => String(id).slice(0, 8)).join(',') : ''
-                console.info(`[dsh-pstack] mode: asked=${String(session).slice(0, 14)} mode=${HOST_MODE.value || '-'} known=${data?.known === true} fallback=${data?.fallback === true} onRecord=${onRecord || '-'} typed=${typed || '-'} remembered=${readRemembered(props) || '-'}`)
-              } catch {
-                /* diagnostics must never break a render */
-              }
-            }
+
           })
           .catch(() => {})
           .finally(() => {
@@ -878,10 +837,22 @@ window.__ModuleLoader__.load({
         }
       }, [props.sessionId, typed])
 
+      return hostMode
+    }
+
+    function ModeMark(props) {
+      const typed = readTyped(props)
+      // Remember which door was used, so a reload still knows where this
+      // conversation stands. Storing the command - not a boolean - is what lets an
+      // exit stick.
+      React.useEffect(() => {
+        if (typed !== '') remember(props, typed)
+      }, [typed, props.sessionId])
+
+      const hostMode = useHostMode(props, typed)
+
       const gate = readGate()
-      // Three sources only, in order of authority: what this session recorded through
-      // the host, what is in the box, what this browser remembered. The transcript is
-      // not read - its shape has changed under us on every attempt.
+      // Typing changes the mark immediately; polling confirms command completion.
       const newest = typed || hostMode || readRemembered(props)
       const active = newest === 'off'
         ? false
