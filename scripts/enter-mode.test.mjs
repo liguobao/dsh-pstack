@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { registerEnterCommand } from '../lib/enter-mode.mjs'
 
-function fixture({ body = 'pstack body', messages = [{ role: 'system', content: [] }], idle = Promise.resolve(), missing = [] } = {}) {
+function fixture({ body = 'pstack body', messages = [{ role: 'system', content: [] }], idle = Promise.resolve(), missing = [], onMode } = {}) {
   const calls = []
   let handler, teardown
   const session = {
+    id: 'session-enter-test',
     deriveMessages: () => messages,
     append: (type, message) => { calls.push(type); messages.push(message) },
   }
@@ -17,7 +18,7 @@ function fixture({ body = 'pstack body', messages = [{ role: 'system', content: 
   }
   for (const key of missing) delete services[key]
   const ctx = { get: key => services[key], effect: factory => { teardown = factory() } }
-  const registered = registerEnterCommand(ctx)
+  const registered = registerEnterCommand(ctx, { onMode })
   const invoke = (options = {}) => handler({ agent, commandId: 'enter-1', rawInput: '', signal: new AbortController().signal, ...options })
   return { calls, messages, invoke, registered, teardown: () => teardown() }
 }
@@ -32,6 +33,18 @@ test('entry appends the mode body as a skill instruction and saves', async () =>
   assert.equal(appended.source.name, 'pstack')
   assert.equal(appended.content[0].text, 'pstack body')
   assert.ok(f.calls.includes('flush'))
+})
+
+test('every successful entry reports its session, including repeated entry', async () => {
+  const seen = []
+  const f = fixture({ onMode: invocation => seen.push(invocation.agent.session.id) })
+  assert.equal((await f.invoke()).kind, 'success')
+  assert.equal((await f.invoke()).kind, 'success')
+  assert.deepEqual(seen, ['session-enter-test', 'session-enter-test'])
+  assert.equal((await f.invoke({ rawInput: 'invalid' })).kind, 'error')
+  assert.equal(seen.length, 2)
+  const failed = fixture({ body: '', onMode: () => assert.fail('failed entry reported a transition') })
+  assert.equal((await failed.invoke()).kind, 'error')
 })
 
 test('a second entry does not duplicate the body', async () => {

@@ -130,8 +130,10 @@ window.__ModuleLoader__.load({
     /** Which way the composer's draft points: 'on', 'off', or '' for neither. */
     function readTyped(props) {
       try {
-        const picked = props.useInput ? props.useInput((state) => state?.draft) : undefined
-        const raw = typeof picked === 'string' ? picked : picked?.draft ?? picked?.text ?? ''
+        // This build supplies InputZone snapshots to input.left, not useInput.
+        const picked = props.useInput ? props.useInput((state) => state) : undefined
+        const input = props.input ?? picked
+        const raw = typeof input === 'string' ? input : input?.claim?.token || input?.draft || input?.text || ''
         const text = String(raw).replace(/\uFFFC/g, '').trim().toLowerCase()
         return commandIn(text)
       } catch {
@@ -204,15 +206,6 @@ window.__ModuleLoader__.load({
         /* private mode, quota, no storage: the in-turn signal still works */
       }
     }
-
-    /**
-     * Conversation rows, whatever shape this build stores them in.
-     *
-     * The shell exposes `useConversation((s) => s)`, whose rows live under
-     * `views.grouped('chat').entries`. Older builds were addressed through
-     * `useChat` with a bare `nodes` array. Both are tried, because guessing one
-     * shape is how the mark lied about the mode for two rounds.
-     */
 
     /**
      * 土豆姐姐 beside the composer, once this session declares the mode.
@@ -847,20 +840,23 @@ window.__ModuleLoader__.load({
         if (typed !== '') remember(props, typed)
       }, [typed, props.sessionId])
 
-      // The host answers authoritatively because both doors are its commands. The
-      // transcript is asked second, only as a fallback for a host without commands.
-      const [hostMode, setHostMode] = React.useState(readHostMode(props))
+      // Poll after dispatch too: the input snapshot can clear before the command
+      // finishes, and command completion need not change any slot props.
+      const [hostAnswer, setHostAnswer] = React.useState({ session: props.sessionId, mode: readHostMode(props) })
+      const hostMode = hostAnswer.session === props.sessionId ? hostAnswer.mode : ''
       React.useEffect(() => {
         let alive = true
+        let timer
         const session = props.sessionId ?? ''
-        fetch(`${BASE}/mode?session=${encodeURIComponent(session)}`, { credentials: 'same-origin', signal: AbortSignal.timeout(4000) })
+        const poll = () => fetch(`${BASE}/mode?session=${encodeURIComponent(session)}`, { credentials: 'same-origin', signal: AbortSignal.timeout(4000) })
           .then((response) => response.json())
           .then((data) => {
             if (!alive) return
-            HOST_MODE.value = typeof data?.mode === 'string' ? data.mode : ''
+            HOST_MODE.value = data?.mode === 'on' || data?.mode === 'off' ? data.mode : ''
             HOST_MODE.at = Date.now()
             HOST_MODE.session = session
-            setHostMode(HOST_MODE.value)
+            setHostAnswer({ session: props.sessionId, mode: HOST_MODE.value })
+            if (HOST_MODE.value) remember(props, HOST_MODE.value)
             if (!REPORTED_HOST) {
               REPORTED_HOST = true
               try {
@@ -872,8 +868,13 @@ window.__ModuleLoader__.load({
             }
           })
           .catch(() => {})
+          .finally(() => {
+            if (alive) timer = setTimeout(poll, 1000)
+          })
+        poll()
         return () => {
           alive = false
+          clearTimeout(timer)
         }
       }, [props.sessionId, typed])
 

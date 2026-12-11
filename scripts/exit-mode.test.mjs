@@ -3,12 +3,13 @@ import test from 'node:test'
 import { registerExitCommand, EXIT_INSTRUCTION } from '../lib/exit-mode.mjs'
 import { apply } from '../index.js'
 
-function fixture({ tokens = 16000, idle = Promise.resolve(), compact, threshold, missing = [] } = {}) {
+function fixture({ tokens = 16000, idle = Promise.resolve(), compact, threshold, missing = [], onMode } = {}) {
   const messages = [{ role: 'system', content: [], source: { kind: 'system-prompt' } },
     { role: 'user', content: [], source: { kind: 'skill-invocation', name: 'pstack' } }]
   const calls = []
   let handler, teardown
   const session = {
+    id: 'session-exit-test',
     deriveMessages: () => messages,
     append: (type, message) => { calls.push(type); messages.push(message) },
   }
@@ -26,7 +27,7 @@ function fixture({ tokens = 16000, idle = Promise.resolve(), compact, threshold,
   }
   for (const key of missing) delete services[key]
   const ctx = { get: key => services[key], effect: factory => { teardown = factory() } }
-  const registered = registerExitCommand(ctx, threshold === undefined ? {} : { exitCompactMinTokens: threshold })
+  const registered = registerExitCommand(ctx, { ...(threshold === undefined ? {} : { exitCompactMinTokens: threshold }), onMode })
   const invoke = (options = {}) => handler({ agent, commandId: 'exit-1', rawInput: '', signal: new AbortController().signal, ...options })
   return { calls, messages, agent, services, invoke, registered, teardown: () => teardown() }
 }
@@ -45,6 +46,61 @@ test('long history compacts once in the original agent and reports the measured 
   f.services.tokenMeter.measure = () => ({ surfaceTokens: 140000 })
   await f.invoke()
   assert.equal(f.calls.filter(call => call === 'compact').length, 2)
+})
+
+test('every successful exit reports its session, including repeated exit', async () => {
+  const seen = []
+  const f = fixture({ onMode: invocation => seen.push(invocation.agent.session.id) })
+  assert.equal((await f.invoke()).kind, 'success')
+  assert.equal((await f.invoke()).kind, 'success')
+  assert.deepEqual(seen, ['session-exit-test', 'session-exit-test'])
+  const failed = fixture({ onMode: () => assert.fail('failed exit reported a transition') })
+  failed.services.sessions.flush = async () => { throw new Error('disk full') }
+  assert.equal((await failed.invoke()).kind, 'error')
+})
+
+test('apply wires both command callbacks to the per-session mode route', async () => {
+  const commands = new Map()
+  let route
+  const f = fixture({ tokens: 100 })
+  const services = { ...f.services,
+    commands: { register: definition => { commands.set(definition.name, definition); return () => {} } },
+    skills: { get: async () => ({ content: 'mode skill body' }) },
+    webServer: { register: spec => { route = spec.handler; return () => {} } },
+  }
+  apply({ get: key => services[key], effect: () => {}, skills: { registerProvider: () => {} } }, {})
+  const query = async id => {
+    let body
+    await route({ url: `/api/dsh-pstack/mode?session=${encodeURIComponent(id)}` },
+      { writeHead: status => assert.equal(status, 200), end: text => { body = JSON.parse(text) } })
+    return body
+  }
+  for (const [index, identity] of [
+    { session: 'session-wiring-a' },
+    { sessionId: 'wiring-b' },
+    { id: 'session-wiring-c' },
+  ].entries()) {
+    const asked = `session-wiring-${String.fromCharCode(97 + index)}`
+    const agent = { ...f.agent, session: { ...f.agent.session, id: identity.session },
+      sessionId: identity.sessionId, id: identity.id }
+    for (const [name, mode] of [['pstack', 'on'], ['pstack-off', 'off']]) {
+      const result = await commands.get(name).handler({ agent, rawInput: '', commandId: name,
+        signal: new AbortController().signal })
+      assert.equal(result.kind, 'success')
+      const answer = await query(asked)
+      assert.equal(answer.mode, mode)
+      assert.equal(answer.known, true)
+      assert.equal(answer.fallback, false)
+      assert.equal(answer.asked, asked)
+      if (index === 0 && mode === 'on') {
+        const mismatch = await query('session-different-browser-id')
+        assert.equal(mismatch.mode, 'on')
+        assert.equal(mismatch.fallback, true)
+      }
+    }
+  }
+  assert.equal((await query('session-wiring-a')).mode, 'off')
+  assert.equal((await query('session-unrelated')).known, false)
 })
 
 test('large system prompts do not force a short conversation to summarize', async () => {

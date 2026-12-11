@@ -51,10 +51,12 @@ const PAYLOAD = {
 }
 
 /** Load the client half against stub React and a fake slot registry. */
-function loadClient({ gate = 'gated', host = {} } = {}) {
+function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
   const source = readFileSync(join(ROOT, 'client.js'), 'utf8')
   const store = []
   let hookIndex = 0
+  const timers = new Map()
+  let timerId = 0
   const react = {
     createElement: (type, props, ...children) => ({ type, props, children }),
     useState: (initial) => {
@@ -65,13 +67,19 @@ function loadClient({ gate = 'gated', host = {} } = {}) {
     },
     // Real React runs an effect once per mount; the stub must too, or the card's
   // initial load overwrites a draft the suggest button just wrote.
-  useEffect: (run) => { const slot = hookIndex - 1; if (!react.__ran.has(slot)) { react.__ran.add(slot); run() } },
-  __ran: new Set(),
+  useEffect: (run, deps) => {
+    const slot = hookIndex++
+    const previous = store[slot]
+    if (previous && deps && deps.every((value, index) => Object.is(value, previous.deps?.[index]))) return
+    previous?.cleanup?.()
+    store[slot] = { deps, cleanup: run() }
+  },
   }
   const sandbox = {
     window: {
       __ModuleLoader__: { load: ({ factory }) => { sandbox.loaded = factory((name) => (name === 'react' ? react : {})) } },
-      localStorage: { getItem: key => key === 'dsh-pstack:collaboration' ? gate : null, setItem: () => {} },
+      localStorage: { getItem: key => key === 'dsh-pstack:collaboration' ? gate : notes.get(key) ?? null,
+        setItem: (key, value) => notes.set(key, value) },
     },
     console: { info: () => {}, error: () => {}, warn: () => {} },
     fetch: async (url) => ({
@@ -92,6 +100,8 @@ function loadClient({ gate = 'gated', host = {} } = {}) {
         : PAYLOAD),
     }),
     AbortSignal: { timeout: () => undefined },
+    setTimeout: callback => { timers.set(++timerId, callback); return timerId },
+    clearTimeout: id => timers.delete(id),
   }
   vm.createContext(sandbox)
   vm.runInContext(source, sandbox)
@@ -108,6 +118,10 @@ function loadClient({ gate = 'gated', host = {} } = {}) {
   })
   return {
     seats,
+    notes,
+    poll: () => { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(run => run()) },
+    unmount: () => { store.forEach(slot => slot?.cleanup?.()); store.length = 0 },
+    timerCount: () => timers.size,
     render: (component, props) => {
       hookIndex = 0
       return component(props)
@@ -221,38 +235,51 @@ if (card !== undefined) {
 
 
 
-// Both hooks exist in this shell. useConversation may come back without rows while
-// useChat carries them; the reader must not stop at the first empty snapshot.
+// The installed shell passes InputZone snapshots, including the claimed token.
 {
-  const instance = loadClient()
+  const host = {}
+  const notes = new Map()
+  const instance = loadClient({ host, notes })
   const component = instance.seats['dsh-pstack-mode-mark']
-  const tree = render(component, {
-    sessionId: 'both-hooks',
-    useInput: (select) => select({ draft: '' }),
-    useConversation: (select) => select({ views: { grouped: () => ({ entries: [] }) } }),
-    useChat: (select) => select({ nodes: [
-      { kind: 'command', data: { name: 'pstack' } },
-      { kind: 'command', data: { name: 'pstack-off' } },
-    ] }),
-    useSessions: (select) => select({ byId: { 'both-hooks': { status: 'idle' } } }),
-  })
-  if (tree !== null && tree !== undefined) failures.push('both hooks: an exit in useChat was ignored when useConversation was empty')
-}
-
-// The rendered echo this shell writes for a command is also an exit signal.
-{
-  const instance = loadClient()
-  const component = instance.seats['dsh-pstack-mode-mark']
-  const tree = render(component, {
-    sessionId: 'echo',
-    useInput: (select) => select({ draft: '' }),
-    useChat: (select) => select({ nodes: [
-      { kind: 'user', data: { text: 'hello' } },
-      { kind: 'command', data: { text: 'pstack-off · pstack 已关闭；未重复生成摘要。' } },
-    ] }),
-    useSessions: (select) => select({ byId: { echo: { status: 'idle' } } }),
-  })
-  if (tree !== null && tree !== undefined) failures.push('echo: a rendered pstack-off row did not close the mark')
+  const props = { sessionId: 'session-live', input: { draft: '' } }
+  const shown = () => instance.render(component, props) != null
+  const expect = (value, label) => {
+    if (shown() !== value) failures.push(`live mark ${label}: expected ${value}`)
+  }
+  expect(false, 'initial')
+  await instance.settle()
+  props.input = { draft: '', claim: { token: '\uFFFCpstack' }, phase: 'submitting' }
+  expect(true, 'claimed command with empty draft')
+  await instance.settle()
+  props.input = { draft: '' }
+  expect(true, 'remembered entry after dispatch')
+  host.mode = 'on'
+  instance.poll()
+  await instance.settle()
+  expect(true, 'completed entry')
+  // No draft changes at all: polling must observe a completed exit.
+  host.mode = 'off'
+  instance.poll()
+  await instance.settle()
+  expect(false, 'completed exit with unreadable draft')
+  if (notes.get('dsh-pstack:declared:session-live') !== 'off') failures.push('host exit was not remembered')
+  instance.unmount()
+  if (instance.timerCount() !== 0) failures.push('unmount left a mode poll scheduled')
+  // Fresh module and React state, same browser storage, no host answer.
+  delete host.mode
+  const reload = loadClient({ host, notes })
+  const reloadMark = reload.seats['dsh-pstack-mode-mark']
+  if (reload.render(reloadMark, props) != null) failures.push('reload forgot the exit note')
+  props.input = { draft: '/pstack' }
+  reload.render(reloadMark, props)
+  await reload.settle()
+  reload.unmount()
+  props.input = { draft: '' }
+  const enteredReload = loadClient({ notes })
+  if (enteredReload.render(enteredReload.seats['dsh-pstack-mode-mark'], props) == null) failures.push('reload forgot the entry note')
+  await enteredReload.settle()
+  if (enteredReload.render(enteredReload.seats['dsh-pstack-mode-mark'], props) == null) failures.push('unknown host overrode entry note')
+  enteredReload.unmount()
 }
 
 if (failures.length === 0) {

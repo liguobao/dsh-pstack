@@ -47,10 +47,15 @@ const DETECTED = detectModels()
  */
 const MODE_STATE = new Map()
 
+function modeSessionId(id) {
+  return typeof id === 'string' && id.trim() !== ''
+    ? `session-${id.trim().replace(/^session-/, '')}` : undefined
+}
+
 /** Remember the last door this session used, and drop anything ancient. */
 function rememberMode(sessionId, mode) {
   if (typeof sessionId !== 'string' || sessionId === '') return
-  MODE_STATE.set(sessionId, { mode, at: Date.now() })
+  MODE_STATE.set(modeSessionId(sessionId), { mode, at: Date.now() })
   if (MODE_STATE.size > 64) {
     for (const [key, value] of MODE_STATE) {
       if (Date.now() - value.at > 12 * 60 * 60 * 1000) MODE_STATE.delete(key)
@@ -679,7 +684,7 @@ function registerConfigRoute(ctx, settings) {
 
     if (sub === `${ROUTE}/mode`) {
       const id = url.searchParams.get('session') ?? ''
-      let entry = MODE_STATE.get(id)
+      let entry = MODE_STATE.get(modeSessionId(id))
       let fallback = false
       if (entry === undefined && MODE_STATE.size === 1) {
         // One session on record and the browser asked about another id: that single
@@ -1029,14 +1034,17 @@ export function apply(ctx, config) {
       invocation?.sessionId,
       invocation?.session?.id,
     ]
-    const id = candidates.find((value) => typeof value === 'string' && value !== '')
+    const id = candidates.find((value) => modeSessionId(value) !== undefined)
+    console.info('[dsh-pstack] transition:', JSON.stringify({ mode,
+      ids: candidates.slice(0, 3).map(value => ({ type: typeof value, value: typeof value === 'string' ? value : null })),
+      recorded: modeSessionId(id ?? 'latest') }))
     // A build that hides its session id still has one live session per process in
     // practice; recording under a shared key keeps the mark honest there, and the
     // route only uses it when it is the single thing on record.
     rememberMode(id ?? 'latest', mode)
   }
-  const nativeExit = registerExitCommand(ctx, settings, { onMode: (invocation) => onMode(invocation, 'off') })
-  const nativeEnter = registerEnterCommand(ctx, settings, { onMode: (invocation) => onMode(invocation, 'on') })
+  const nativeExit = registerExitCommand(ctx, { ...settings, onMode: (invocation) => onMode(invocation, 'off') })
+  const nativeEnter = registerEnterCommand(ctx, { ...settings, onMode: (invocation) => onMode(invocation, 'on') })
   ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit, nativeEnter))
   registerConfigRoute(ctx, settings)
 }
