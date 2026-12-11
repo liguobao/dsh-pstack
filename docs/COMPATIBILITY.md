@@ -48,6 +48,17 @@ and restarting the application:
 - the mark renders idle and animates during a turn
 - `/api/dsh-pstack/config`, `/models`, `/efforts`, `/skills` answer
 
+## What this build does not give us
+
+Two services the exit path would like are not reachable from a plugin context on
+`0.2.2-rc.5`: `ctx.get('compaction')` and `ctx.get('tokenMeter')` both come back
+undefined, so `/pstack-off` reports "未压缩" and leaves history alone. The strings
+`compactNow` and `get('tokenMeter')` do exist inside the application archive, so the
+services exist - they are simply not exposed on the context a bundle receives.
+
+The exit path treats that as a supported outcome, not an error: the exit instruction
+is still written and saved, and the reported text says the history was not compacted.
+
 ## When upgrading DSH
 
 1. Install the same pair from the table above.

@@ -943,7 +943,51 @@ window.__ModuleLoader__.load({
       return undefined
     }
 
+    /** One-shot report of every conversation-shaped hook this slot received. */
+    let PROBED = false
+
+    function describeValue(value) {
+      if (value === null) return 'null'
+      if (value === undefined) return 'undefined'
+      if (Array.isArray(value)) {
+        const first = value[0]
+        const keys = first && typeof first === 'object' ? Object.keys(first).slice(0, 8).join('/') : typeof first
+        return `array(${value.length})[${keys}]`
+      }
+      if (typeof value === 'object') {
+        return `object{${Object.keys(value).slice(0, 10).join('/')}}`
+      }
+      return typeof value
+    }
+
+    function probeHooks(props) {
+      if (PROBED) return
+      PROBED = true
+      const lines = []
+      const call = (name, invoke) => {
+        try {
+          lines.push(`${name}:${describeValue(invoke())}`)
+        } catch (error) {
+          lines.push(`${name}:throw(${error?.message ?? 'error'})`)
+        }
+      }
+      // Fixed order, fixed count: hooks may only be called the same way every render.
+      if (typeof props.useSession === 'function') call('useSession', () => props.useSession(props.sessionId))
+      if (typeof props.useSessionStatus === 'function') call('useSessionStatus', () => props.useSessionStatus(props.sessionId))
+      if (typeof props.useTrajectory === 'function') call('useTrajectory', () => props.useTrajectory((state) => state))
+      if (typeof props.useProjection === 'function') call('useProjection', () => props.useProjection((state) => state))
+      if (typeof props.useSessions === 'function') call('useSessions', () => props.useSessions((state) => state?.byId?.[props.sessionId]))
+      if (typeof props.useChat === 'function') call('useChat', () => props.useChat((state) => state))
+      if (typeof props.useConversation === 'function') call('useConversation', () => props.useConversation((state) => state))
+      try {
+        console.info('[dsh-pstack] probe:', lines.join(' '))
+      } catch {
+        /* diagnostics must never break a render */
+      }
+    }
+
     function ModeMark(props) {
+      probeHooks(props)
       const typed = readTyped(props)
       // Remember which door was used, so a reload still knows where this
       // conversation stands. Storing the command - not a boolean - is what lets an
