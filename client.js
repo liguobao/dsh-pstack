@@ -206,51 +206,81 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Conversation rows, whatever shape this build stores them in.
+     *
+     * The shell exposes `useConversation((s) => s)`, whose rows live under
+     * `views.grouped('chat').entries`. Older builds were addressed through
+     * `useChat` with a bare `nodes` array. Both are tried, because guessing one
+     * shape is how the mark lied about the mode for two rounds.
+     */
+    /** One line, once, so a wrong reading of the shell's shape is visible at once. */
+    let REPORTED_SOURCES = false
+
+    function conversationRows(props) {
+      const read = typeof props.useConversation === 'function'
+        ? props.useConversation
+        : typeof props.useChat === 'function' ? props.useChat : undefined
+      if (!REPORTED_SOURCES) {
+        REPORTED_SOURCES = true
+        try {
+          const hooks = Object.keys(props).filter((key) => key.startsWith('use')).sort()
+          console.info('[dsh-pstack] mark sources:', hooks.join(', ') || '(none)')
+        } catch {
+          /* a frozen props object is not worth failing a render over */
+        }
+      }
+      if (read === undefined) return []
+      let snapshot
+      try {
+        snapshot = read((state) => state)
+      } catch {
+        return []
+      }
+      if (snapshot === undefined || snapshot === null) return []
+      try {
+        const grouped = snapshot?.views?.grouped?.('chat')
+        const entries = grouped?.entries ?? grouped?.nodes ?? grouped?.rows
+        if (Array.isArray(entries)) return entries
+      } catch {
+        /* a build without grouped views falls through to the flat guesses */
+      }
+      const flat = snapshot.nodes ?? snapshot.rows ?? snapshot.items ?? snapshot.messages ?? snapshot.entries
+      return Array.isArray(flat) ? flat : []
+    }
+
+    /** Which command the newest mode-bearing row carries, scanning newest first. */
+    function commandFromRows(rows) {
+      for (let index = rows.length - 1; index >= 0; index -= 1) {
+        let blob
+        try {
+          blob = JSON.stringify(rows[index] ?? {})
+        } catch {
+          continue
+        }
+        if (blob.length > 8000) continue
+        // The exit prefix is a prefix of the entry command: test it first, always.
+        if (blob.includes(`/${MODE_OFF_COMMAND}`) || blob.includes(`"${MODE_OFF_COMMAND}"`)) return 'off'
+        if (blob.includes(`/${MODE_COMMAND}`) || blob.includes(`"${MODE_COMMAND}"`)) return 'on'
+      }
+      return ''
+    }
+
+    /**
      * Whether the most recent request declared the mode. Under the per-task gate
      * a declaration belongs to one task, so an older `/pstack` in the log must not
      * keep the mode alive.
      */
     function readLastRequestCommand(props) {
-      try {
-        const snapshot = props.useChat ? props.useChat((state) => state) : undefined
-        const rows = snapshot?.nodes ?? snapshot?.rows ?? snapshot?.items ?? snapshot?.messages ?? []
-        if (!Array.isArray(rows)) return ''
-        for (let index = rows.length - 1; index >= 0; index -= 1) {
-          const row = rows[index]
-          if (!['user', 'command', 'command-input'].includes(row?.kind)) continue
-          const blob = JSON.stringify(row?.data ?? row ?? {})
-          if (blob.length > 4000) return ''
-          if (row.kind !== 'user') {
-            if (blob.includes(`"name":"${MODE_OFF_COMMAND}"`)) return 'off'
-            if (blob.includes(`"name":"${MODE_COMMAND}"`)) return 'on'
-            continue
-          }
-          return blob.includes(`/${MODE_OFF_COMMAND}`) ? 'off' : blob.includes(`/${MODE_COMMAND}`) ? 'on' : ''
-        }
-        return ''
-      } catch {
-        return ''
-      }
+      // Only the newest row counts here: under the per-task gate an old command
+      // must not keep the mode alive.
+      const rows = conversationRows(props)
+      if (rows.length === 0) return ''
+      return commandFromRows([rows[rows.length - 1]])
     }
 
     /** Last explicit mode command; ordinary follow-ups do not undo an exit. */
     function readHistoryCommand(props) {
-      try {
-        const snapshot = props.useChat ? props.useChat((state) => state) : undefined
-        const rows = snapshot?.nodes ?? snapshot?.rows ?? snapshot?.items ?? snapshot?.messages ?? []
-        if (!Array.isArray(rows)) return ''
-        for (const row of [...rows].reverse()) {
-          const kind = row?.kind
-          if (kind !== 'command' && kind !== 'command-input' && kind !== 'user') continue
-          const blob = JSON.stringify(row?.data ?? row ?? {})
-          if (blob.length > 4000) continue
-          if (kind === 'user' ? blob.includes(`/${MODE_OFF_COMMAND}`) : blob.includes(`"${MODE_OFF_COMMAND}"`)) return 'off'
-          if (kind === 'user' ? blob.includes(`/${MODE_COMMAND}`) : blob.includes(`"${MODE_COMMAND}"`)) return 'on'
-        }
-        return ''
-      } catch {
-        return ''
-      }
+      return commandFromRows(conversationRows(props))
     }
 
     /**
@@ -879,14 +909,17 @@ window.__ModuleLoader__.load({
       const history = readHistoryCommand(props)
       // Explicit commands in history survive ordinary follow-ups, including in
       // the always gate. Per-task additionally requires the latest request.
+      // Newest evidence first: the box, then the newest row that carries a command,
+      // then what this browser remembered. A remembered entry is the weakest of the
+      // three and must never outvote a command the session actually recorded.
       const newest = typed || history || readRemembered(props)
       const active = newest === 'off'
         ? false
-        : typed === 'on'
+        : newest === 'on'
           ? true
           : gate === 'per-task'
             ? lastRequest === 'on'
-            : gate === 'always' || newest === 'on'
+            : gate === 'always'
       if (!active) return null
       const busy = readBusy(props)
       return h('div', {

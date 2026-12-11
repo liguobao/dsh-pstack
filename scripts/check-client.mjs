@@ -256,6 +256,29 @@ if (card !== undefined) {
   }
 }
 
+
+// The documented hook shape: views.grouped('chat').entries. The mark must read it,
+// because that is what the shell actually exposes.
+{
+  const instance = loadClient()
+  const component = instance.seats['dsh-pstack-mode-mark']
+  const rowsOf = (entries) => (select) => select({ views: { grouped: (kind) => (kind === 'chat' ? { entries } : undefined) } })
+  for (const [label, entries, expected] of [
+    ['grouped: entered then exited', [{ kind: 'command', data: { name: 'pstack' } }, { kind: 'command', data: { name: 'pstack-off' } }], false],
+    ['grouped: entered', [{ kind: 'command', data: { name: 'pstack' } }], true],
+    ['grouped: exit then ordinary request', [{ kind: 'command', data: { name: 'pstack-off' } }, { kind: 'user', data: { text: 'hello' } }], false],
+  ]) {
+    const tree = render(component, {
+      sessionId: 'grouped',
+      useInput: (select) => select({ draft: '' }),
+      useChat: rowsOf(entries),
+      useSessions: (select) => select({ byId: { grouped: { status: 'idle' } } }),
+    })
+    const shown = tree !== null && tree !== undefined
+    if (shown !== expected) failures.push(`grouped rows: ${label} expected ${expected ? 'shown' : 'hidden'}`)
+  }
+}
+
 if (failures.length === 0) {
   console.log('client half renders: card, pools, and enter/exit markers across all three gates')
 } else {
