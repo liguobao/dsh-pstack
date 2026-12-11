@@ -150,7 +150,10 @@ if (mark !== undefined) {
   ]
   for (const [label, props, shouldShow] of cases) {
     try {
-      const shown = render(mark, { sessionId: 'fixture', ...props }) !== null
+      // Each case gets a fresh module instance: hook state is per-mount in the real
+      // shell, and sharing a store across cases modelled something that cannot happen.
+      const fresh = loadClient()
+      const shown = fresh.render(fresh.seats['dsh-pstack-mode-mark'], { sessionId: 'fixture', ...props }) !== null
       if (shown !== shouldShow) failures.push(`mark ${label}: expected ${shouldShow ? 'shown' : 'hidden'}, got ${shown ? 'shown' : 'hidden'}`)
     } catch (error) {
       failures.push(`mark ${label}: ${error.message}`)

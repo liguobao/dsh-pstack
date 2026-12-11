@@ -38,6 +38,26 @@ const MODE_OFF_SKILL = 'pstack-off'
 /** What this machine reports: model routes, credential names, and where that came from. */
 const DETECTED = detectModels()
 
+/**
+ * Which door each session used last, newest first.
+ *
+ * Memory only, per session, gone on restart. The mark needs one authoritative
+ * answer and the conversation transcript is a shape this build keeps changing; a
+ * value that cannot outlive the process cannot lie across sessions.
+ */
+const MODE_STATE = new Map()
+
+/** Remember the last door this session used, and drop anything ancient. */
+function rememberMode(sessionId, mode) {
+  if (typeof sessionId !== 'string' || sessionId === '') return
+  MODE_STATE.set(sessionId, { mode, at: Date.now() })
+  if (MODE_STATE.size > 64) {
+    for (const [key, value] of MODE_STATE) {
+      if (Date.now() - value.at > 12 * 60 * 60 * 1000) MODE_STATE.delete(key)
+    }
+  }
+}
+
 /** Cached capability rows, so a suggestion does not re-interrogate every model. */
 let CAPABILITY = { at: 0, data: null }
 
@@ -657,6 +677,13 @@ function registerConfigRoute(ctx, settings) {
       return
     }
 
+    if (sub === `${ROUTE}/mode`) {
+      const id = url.searchParams.get('session') ?? ''
+      const entry = MODE_STATE.get(id)
+      send(200, { ok: true, mode: entry === undefined ? '' : entry.mode, at: entry?.at ?? 0 })
+      return
+    }
+
     if (sub === `${ROUTE}/models`) {
       const llm = ctx.get('llm')
       if (llm === undefined) {
@@ -975,8 +1002,12 @@ export const inject = ['skills']
  */
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
-  const nativeExit = registerExitCommand(ctx, settings)
-  const nativeEnter = registerEnterCommand(ctx, settings)
+  const onMode = (invocation, mode) => {
+    const id = invocation?.agent?.session?.id ?? invocation?.agent?.sessionId
+    rememberMode(id, mode)
+  }
+  const nativeExit = registerExitCommand(ctx, settings, { onMode: (invocation) => onMode(invocation, 'off') })
+  const nativeEnter = registerEnterCommand(ctx, settings, { onMode: (invocation) => onMode(invocation, 'on') })
   ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit, nativeEnter))
   registerConfigRoute(ctx, settings)
 }

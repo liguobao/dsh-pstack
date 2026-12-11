@@ -934,6 +934,15 @@ window.__ModuleLoader__.load({
       return false
     }
 
+    /** The host's own answer, cached briefly. Undefined means "not asked yet". */
+    const HOST_MODE = { value: undefined, at: 0, session: '' }
+
+    function readHostMode(props) {
+      const session = props.sessionId ?? ''
+      if (HOST_MODE.session === session && Date.now() - HOST_MODE.at < 4000) return HOST_MODE.value
+      return undefined
+    }
+
     function ModeMark(props) {
       const typed = readTyped(props)
       // Remember which door was used, so a reload still knows where this
@@ -942,6 +951,27 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         if (typed !== '') remember(props, typed)
       }, [typed, props.sessionId])
+
+      // The host answers authoritatively because both doors are its commands. The
+      // transcript is asked second, only as a fallback for a host without commands.
+      const [hostMode, setHostMode] = React.useState(readHostMode(props))
+      React.useEffect(() => {
+        let alive = true
+        const session = props.sessionId ?? ''
+        fetch(`${BASE}/mode?session=${encodeURIComponent(session)}`, { credentials: 'same-origin', signal: AbortSignal.timeout(4000) })
+          .then((response) => response.json())
+          .then((data) => {
+            if (!alive) return
+            HOST_MODE.value = typeof data?.mode === 'string' ? data.mode : ''
+            HOST_MODE.at = Date.now()
+            HOST_MODE.session = session
+            setHostMode(HOST_MODE.value)
+          })
+          .catch(() => {})
+        return () => {
+          alive = false
+        }
+      }, [props.sessionId, typed])
 
       const gate = readGate()
       // One read of the conversation per render, shared by both readers.
@@ -953,7 +983,7 @@ window.__ModuleLoader__.load({
       // Newest evidence first: the box, then the newest row that carries a command,
       // then what this browser remembered. A remembered entry is the weakest of the
       // three and must never outvote a command the session actually recorded.
-      const newest = typed || history || readRemembered(props)
+      const newest = typed || hostMode || history || readRemembered(props)
       const active = newest === 'off'
         ? false
         : newest === 'on'
