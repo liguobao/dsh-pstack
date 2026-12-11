@@ -216,54 +216,51 @@ window.__ModuleLoader__.load({
     /** One line, once, so a wrong reading of the shell's shape is visible at once. */
     let REPORTED_SOURCES = false
 
-    function conversationRows(props) {
-      // Both hooks exist in this shell (useChat and useConversation). They do not
-      // carry the same thing, so read both, in a fixed order, and keep whichever
-      // yields rows. Picking one was the bug that made the mark lie.
-      const readers = []
-      if (typeof props.useConversation === 'function') readers.push(['useConversation', props.useConversation])
-      if (typeof props.useChat === 'function') readers.push(['useChat', props.useChat])
+    /**
+     * Rows out of the conversation, whatever selector shape this build answers.
+     *
+     * `useConversation(s => s)` returned something with none of the shapes we
+     * guessed, so ask with several fixed selectors instead of reading a snapshot we
+     * cannot see into. The hook count is constant: same hooks, same order, every
+     * render.
+     */
+    const ROW_SELECTORS = [
+      ['grouped', (state) => state?.views?.grouped?.('chat')?.entries],
+      ['nodes', (state) => state?.nodes],
+      ['entries', (state) => state?.entries],
+      ['messages', (state) => state?.messages],
+    ]
 
-      const found = []
-      for (const [name, read] of readers) {
-        let snapshot
-        try {
-          snapshot = read((state) => state)
-        } catch {
-          continue
+    function conversationRows(props) {
+      const answered = []
+      for (const [name, hook] of [['useConversation', props.useConversation], ['useChat', props.useChat]]) {
+        if (typeof hook !== 'function') continue
+        for (const [label, select] of ROW_SELECTORS) {
+          let value
+          try {
+            value = hook(select)
+          } catch {
+            continue
+          }
+          if (Array.isArray(value) && value.length > 0) {
+            answered.push([`${name}.${label}`, value])
+            break
+          }
         }
-        const rows = rowsFromSnapshot(snapshot)
-        if (rows.length > 0) found.push([name, rows])
       }
 
       if (!REPORTED_SOURCES) {
         REPORTED_SOURCES = true
         try {
-          const detail = found.map(([name, rows]) => `${name}:${rows.length}`).join(' ') || 'no rows'
-          console.info('[dsh-pstack] mark rows:', detail)
+          const detail = answered.map(([name, rows]) => `${name}:${rows.length}`).join(' ') || 'no rows'
+          const sample = answered.length === 0 ? '' : ` sample=${JSON.stringify(answered[0][1][answered[0][1].length - 1] ?? null).slice(0, 240)}`
+          console.info(`[dsh-pstack] mark rows: ${detail}${sample}`)
         } catch {
-          /* a frozen snapshot is not worth failing a render over */
+          /* diagnostics must never break a render */
         }
       }
 
-      return found.length === 0 ? [] : found[0][1]
-    }
-
-    /** Rows out of one snapshot, whichever shape this build uses. */
-    function rowsFromSnapshot(snapshot) {
-      if (snapshot === undefined || snapshot === null) return []
-      try {
-        const grouped = snapshot?.views?.grouped?.('chat')
-        const entries = grouped?.entries ?? grouped?.nodes ?? grouped?.rows
-        if (Array.isArray(entries) && entries.length > 0) return entries
-      } catch {
-        /* a build without grouped views falls through to the flat guesses */
-      }
-      for (const key of ['nodes', 'rows', 'items', 'messages', 'entries', 'byId']) {
-        const value = snapshot[key]
-        if (Array.isArray(value) && value.length > 0) return value
-      }
-      return []
+      return answered.length === 0 ? [] : answered[0][1]
     }
 
     /** Field form, slash form, and the rendered echo this shell writes. */
@@ -302,17 +299,16 @@ window.__ModuleLoader__.load({
      * a declaration belongs to one task, so an older `/pstack` in the log must not
      * keep the mode alive.
      */
-    function readLastRequestCommand(props) {
+    function readLastRequestCommand(rows) {
       // Only the newest row counts here: under the per-task gate an old command
       // must not keep the mode alive.
-      const rows = conversationRows(props)
       if (rows.length === 0) return ''
       return commandFromRows([rows[rows.length - 1]])
     }
 
     /** Last explicit mode command; ordinary follow-ups do not undo an exit. */
-    function readHistoryCommand(props) {
-      return commandFromRows(conversationRows(props))
+    function readHistoryCommand(rows) {
+      return commandFromRows(rows)
     }
 
     /**
@@ -937,8 +933,10 @@ window.__ModuleLoader__.load({
       }, [typed, props.sessionId])
 
       const gate = readGate()
-      const lastRequest = readLastRequestCommand(props)
-      const history = readHistoryCommand(props)
+      // One read of the conversation per render, shared by both readers.
+      const rows = conversationRows(props)
+      const lastRequest = readLastRequestCommand(rows)
+      const history = readHistoryCommand(rows)
       // Explicit commands in history survive ordinary follow-ups, including in
       // the always gate. Per-task additionally requires the latest request.
       // Newest evidence first: the box, then the newest row that carries a command,
