@@ -55,7 +55,7 @@ test('native SessionStore events track skill entry and isolate unrelated session
   const ctx = new Context()
   const sessions = new SessionStore(ctx)
   const state = createModeState()
-  registerModeTracking(ctx, ['work-mode'], state)
+  registerModeTracking(ctx, { aliases: ['work-mode'] }, state)
   const first = sessions.create('session-native-skill')
   const second = sessions.create('session-native-other')
   const append = name => first.append('user/message', createUserMessage({

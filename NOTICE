@@ -18,8 +18,9 @@ skills, the principle index, the model-role policy, and the decision-log
 reference. Every rewrite replaces a Cursor primitive with the DSH equivalent and
 nothing else; `assets/references/dsh-mapping.md` lists the substitutions.
 
-Every upstream file is present: `docs/FIDELITY.md` compares both trees, and
-`scripts/report-fidelity.mjs` regenerates that comparison.
+`scripts/report-fidelity.mjs` compares a supplied upstream checkout with the
+bundled assets and writes the report to standard output. Current port mappings
+and capability limits are recorded under `assets/references/`.
 
 The provider code (`index.js`) and the bundle metadata are original to this
 project.

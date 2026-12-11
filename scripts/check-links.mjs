@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Asserts that every relative Markdown link and referenced path inside assets/
- * resolves to a real file.
+ * Checks relative Markdown links in assets, docs and project READMEs, plus
+ * literal package inclusions and locale detail paths.
  *
  * The port moved files, so upstream's relative links (`../poteto-mode/playbooks`,
  * `../../docs/guide/…`) point at paths that no longer exist. A dead link in a
@@ -15,6 +15,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ASSETS = fileURLToPath(new URL('../assets/', import.meta.url))
+const REPO = fileURLToPath(new URL('../', import.meta.url))
 const LINK = /\]\(([^)\s]+)\)/g
 
 const problems = []
@@ -28,6 +29,21 @@ async function exists(path) {
   }
 }
 
+async function check(path) {
+  const rel = path.slice(REPO.length)
+  if (rel.startsWith('assets/guides/')) return // Preserved upstream documentation.
+  const text = await readFile(path, 'utf8')
+  for (const match of text.matchAll(LINK)) {
+    const target = match[1]
+    if (/^[a-z][a-z\d+.-]*:/i.test(target) || target.startsWith('#')) continue
+    const cleaned = target.split('#')[0]
+    if (cleaned === '') continue
+    if (!(await exists(resolve(dirname(path), cleaned)))) {
+      problems.push({ file: rel, line: text.slice(0, match.index).split('\n').length, target })
+    }
+  }
+}
+
 async function walk(dir) {
   for (const item of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, item.name)
@@ -37,28 +53,26 @@ async function walk(dir) {
     }
     if (!item.name.endsWith('.md')) continue
 
-    const rel = path.slice(ASSETS.length)
-    if (rel.startsWith('guides/')) continue
-
-    const text = await readFile(path, 'utf8')
-    for (const match of text.matchAll(LINK)) {
-      const target = match[1]
-      if (target.startsWith('http') || target.startsWith('#') || target.startsWith('mailto:')) continue
-      const cleaned = target.split('#')[0]
-      if (cleaned === '') continue
-      const resolved = resolve(dirname(path), cleaned)
-      if (!(await exists(resolved))) {
-        const line = text.slice(0, match.index).split('\n').length
-        problems.push({ file: rel, line, target })
-      }
-    }
+    await check(path)
   }
 }
 
 await walk(ASSETS)
+await walk(join(REPO, 'docs'))
+await check(join(REPO, 'README.md'))
+await check(join(REPO, 'README.zh.md'))
+const pkg = JSON.parse(await readFile(join(REPO, 'package.json'), 'utf8'))
+for (const target of pkg.files.filter(value => !value.includes('*'))) {
+  if (!(await exists(join(REPO, target)))) problems.push({ file: 'package.json', line: 1, target })
+}
+for (const name of ['en', 'zh']) {
+  const file = `locale/${name}.json`
+  const locale = JSON.parse(await readFile(join(REPO, file), 'utf8'))
+  if (!(await exists(join(REPO, locale.meta.detail)))) problems.push({ file, line: 1, target: locale.meta.detail })
+}
 
 if (problems.length === 0) {
-  console.log('every relative link inside assets/ resolves')
+  console.log('assets, docs, README links, package inclusions and locale detail paths resolve')
   process.exit(0)
 }
 

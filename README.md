@@ -25,6 +25,7 @@ After editing a linked checkout, reinstall: `remove_bundle` then `install_bundle
 ## Use
 
 - **`/pstack`** — a skill entry point. Write `/pstack <task>` to load the workflow and active settings into this conversation. Typing previews the mark; a committed skill load confirms entry.
+- **Entry consent** — committing `/pstack` also authorizes catalogue-verified configured native child routes when this top-level session has no policy. Existing policies stay unchanged; CLI and unavailable routes are excluded. The entry reply reports the actual outcome. No second command is needed.
 - **`/pstack-off`** — a native command, without arguments. It waits for idle and exits without a model turn, compacting long history once and skipping short conversations. Subsequent requests stay in the same agent.
 - **Parallel collaboration** — task framing and selection explanations stay in the main reply. A live container shows each real agent side by side, with public progress, model, tool activity and conclusion. The main-agent summary appears below. Narrow windows scroll horizontally. Hosts without panel support use ordinary attributed replies.
 - **Session preflight and delivery** — `pstack_preflight` separates global model metadata from session authorization and exposes blocked/fallback routing. The configured Codex CLI runs through `pstack_verify`; `pstack_closeout` checks the reviewer, decision row and current source fingerprint. Missing, failed or stale evidence is `NOT_VERIFIED`. Other CLI adapters report unsupported rather than inventing a verdict.
@@ -40,9 +41,10 @@ node scripts/check-decisions.mjs
 
 ## Docs
 
-- [Guide](docs/GUIDE.md) — roles, CLI detection, review panel, why the port is shaped this way
-- [Design notes](docs/DETAIL.md) — the provider, the preset, the constraints
-- [Fidelity](docs/FIDELITY.md) — file-by-file comparison with upstream
+- [Documentation](docs/README.md) — current guides and maintenance references
+- [Guide](docs/GUIDE.md) — roles, authorization, collaboration and delivery
+- [Development](docs/DEVELOPMENT.md) — implementation boundaries and checks
+- [Compatibility](docs/COMPATIBILITY.md) — tested host contracts and limitations
 
 ## Credit
 

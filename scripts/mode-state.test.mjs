@@ -54,12 +54,12 @@ test('one failing provider does not erase the working provider or hide its error
 test('tracking restores live sessions and observes only committed mode skill messages', () => {
   const state = createModeState()
   const listeners = new Map()
-  const message = name => ({ source: { kind: 'skill-invocation', name } })
+  const message = name => ({ source: { kind: 'skill-invocation', name, form: 'instructions' } })
   const restored = { id: 'restored', deriveMessages: () => [message('pstack'), message('pstack-off')] }
   registerModeTracking({
     on: (name, handler) => listeners.set(name, handler),
     get: () => ({ list: () => [restored] }),
-  }, ['work-mode'], state)
+  }, { aliases: ['work-mode'] }, state)
   assert.equal(state.query('restored').mode, 'off')
   const session = { id: 'alias-session', deriveMessages: () => [message('work-mode')] }
   listeners.get('session/created')(session)

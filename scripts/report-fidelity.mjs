@@ -12,10 +12,10 @@
  *
  * Exit 0 always: the report is the product. Enforcement would need a decision
  * about which differences are allowed, and that belongs to a reviewer reading
- * docs/FIDELITY.md.
+ * the generated report. Redirect stdout to a temporary file to retain it.
  */
 
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -146,6 +146,4 @@ md.push('```')
 md.push('node scripts/report-fidelity.mjs /path/to/pstack')
 md.push('```')
 
-mkdirSync(join(REPO, 'docs'), { recursive: true })
-writeFileSync(join(REPO, 'docs', 'FIDELITY.md'), `${md.join('\n')}\n`, 'utf8')
-console.log(`wrote docs/FIDELITY.md: ${JSON.stringify(counts)}`)
+process.stdout.write(`${md.join('\n')}\n`)

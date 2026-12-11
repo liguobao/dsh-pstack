@@ -2,6 +2,6 @@
   "meta": {
     "title": "pstack",
     "description": "pstack 全量移植：59 个技能、22 份 playbook，开箱即用无需配置。",
-    "detail": "docs/DETAIL.zh.md"
+    "detail": "docs/GUIDE.zh.md"
   }
 }

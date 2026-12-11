@@ -1,107 +1,45 @@
-# Compatibility
+# Host compatibility
 
-Which of our releases is known to work against which DeepSeek Harness build.
+[Documentation](README.md) · [Development](DEVELOPMENT.md)
 
-Our plugin depends on DSH surface that has moved between releases: the skill
-provider contract (`skills.registerProvider`), the client slot registry
-(`plugins.row.config`, `plugins.bundle.config`, `conversation.input.left`), the
-host route API (`webServer.register`), and the agent-preset record. A build that
-renames one of them will not fail loudly - the provider keeps answering while the
-card or the mark silently disappears - so the tested pair is recorded here.
+## Tested contract
 
-Newest first. Only combinations actually installed and exercised are listed.
+Version 0.55.0 integration tests use the installed DSH **0.2.2-rc.5** modules. They exercise native SessionStore events, Tool registry, agent middleware, the installed child-model assertion and the installed model-policy definition through the native incremental projection registry. The same existing session changes from parent-only to an eligible configured route after committed entry, without a restart or second command.
 
-| our version | DSH build | notes |
-|---|---|---|
-| `0.42.x` | `0.2.2-rc.5` | five single roles + three pools; settings card; mode mark in the composer's first cell |
-| `0.40.x` - `0.41.x` | `0.2.2-rc.5` | pools became three columns; review panel retired |
-| `0.38.x` - `0.39.x` | `0.2.2-rc.5` | multi-model roles replaced by strong/medium/weak pools |
-| `0.32.x` - `0.37.x` | `0.2.2-rc.5` | nine upstream-named roles; deslop added |
-| `0.30.x` - `0.31.x` | `0.2.2-rc.5` | `poteto` preset removed; `/pstack` became the only entry |
-| `0.1.x` - `0.29.x` | `0.2.2-rc.5` | port from `cursor/plugins/pstack`; 59 skill bodies, decision log, checks |
+These are offline host integration tests with deterministic catalogue/call-configuration responses. They do not claim a paid cross-provider model run, credential validity, or a newly reinstalled desktop UI check. The client fixture separately renders the unchanged browser module. Earlier installed-app checks established settings and mode-mark surfaces; they do not establish new authorization behavior in a live model run.
 
-## 0.54.0 session routing and independent verification
+## Model authorization dependency
 
-Session-aware checks use `agent/pre-step`, `tools/pre-execute`, `tools/result`,
-`agent/turn-stopping` and the recorded `subagent/model-selection-policy` event.
-The installed DSH 0.2.2-rc.5 policy payload is `allowedModels`. An absent policy
-permits only the current parent route. pstack does not grant missing permissions.
+DSH records a log-only `subagent/model-selection-policy` event whose payload is **allowedModels**, an array of nonempty `{ provider, model }` pairs. It is a registered host event, unlike custom `pstack/*` types. The event does not enter model-facing history.
 
-Native registry/session tests and the installed host's own authorization
-assertion reproduce the missing-policy case. CLI tests use deterministic
-executable fixtures, including failure, issue-bearing output, cancellation and
-stale evidence. The installed Codex `exec --help` confirms the adapter flags;
-these checks do not claim a live paid Codex review or real cross-model run.
+The `subagentModelSelectionPolicy` projection folds events incrementally and accepts the **first** policy it sees. It ignores subsequent policies. With no policy, explicit child selection permits only the current parent provider/model. Child sessions inherit parent policy and cannot widen it.
 
-## 0.53.0 collaboration panels
+The host's normal settings path seeds a policy only at initial session creation. In this build that is a host write-path choice, not a projection restriction: a first policy appended after existing history still updates the live projection. Committed `/pstack` or alias entry is user consent to that first write. Validation is asynchronous, so the plugin awaits its pending job before this turn's preflight reads the policy. Existing policies are never replaced or broadened.
 
-Optional host services `tools` and `sessions` enable `pstack_collaboration`.
-The client uses the installed DSH `tool.call.toolview` extension point. Participants
-are observed through `subagent/start`, `subagent/end`, `session/event` and
-`agent/assistant-stream`; only public assistant text and tool names/status enter
-the view. The main agent supplies the selection and summary explicitly.
+Future DSH releases may require the first policy before `firstLiveSeq`, change the event schema, stop incremental folding, or adopt last-policy-wins semantics. Re-run the native authorization integration test on upgrades. If the contract changes, update the integration rather than assuming a successful append grants permission. Preflight must continue reporting blocked/unknown routes and actual participants honestly. Backend model-selection support and credentials remain independent checks.
 
-Native Tool registry, SessionStore, scoped stream dispatch and replay tests pass
-against DSH `0.2.2-rc.5`. A rendered component snapshot was visually checked at
-1000px and 375px, including horizontal scrolling. This does not claim a live
-multi-model run in a reinstalled DSH. Unsupported hosts use attributed text.
+## Required and optional surfaces
 
-## 0.52.0 entry change
+Entry needs `skills.registerProvider` and committed `session/event` observations. Native authorization additionally needs catalogue resolution and the session snapshot/append API. The client uses `plugins.row.config`, `plugins.bundle.config`, composer slots and `tool.call.toolview`; API routes use authenticated `webServer.register`.
 
-`/pstack` is a user-invocable skill again; `/pstack-off` remains a native command.
-The mode mark follows committed skill-instruction events and exact session ids,
-including restored sessions and configured aliases. An unknown id never borrows
-another conversation's record. Skill previews do not count as entry.
+Runtime tools and panels need `tools` and `sessions`. Agent middleware reads `agent/pre-step`, `tools/pre-execute`, `tools/result`, `agent/turn-stopping`, child lifecycle and public stream events. Unsupported hosts keep attributed text and report unavailable runtime gates rather than inventing verification.
 
-This path was verified offline against DSH `0.2.2-rc.5` using real SessionStore
-events and the native compaction engine with a deterministic summary. A fresh
-application UI run is a separate check.
+`/pstack-off` needs `commands`. Automatic history compaction also needs `compaction`, `tokenMeter` and `sessions`. In prior installed-profile checks on 0.2.2-rc.5, the first two services were not exposed to this plugin context: exit worked and reported that history was not compacted. Native deterministic compactor tests prove replacement and retained exit instructions when those services are available, not live summary quality.
 
-## What is verified, and how
+Panels and runtime audit are memory-only and clear on plugin reload. Do not reintroduce durable custom events to gain replay: the host cannot safely read those unregistered log-only types.
 
-`0.46.0` adds native exit-time compaction. Its command and native surface
-replacement were tested offline against DSH `0.2.2-rc.5`, with a deterministic
-summary in place of a paid model call. This verifies history replacement and
-retention of the exit instruction, not live summary quality or client rendering
-in a restarted application. The native command needs `commands`; automatic
-compaction additionally needs `compaction`, `tokenMeter` and `sessions`.
+## Native test command
 
-Run `node --test scripts/exit-mode.test.mjs` for command behavior. The companion
-`scripts/native-exit.test.mjs` runs when `DSH_HOST_MODULE_ROOT` names the installed
-DSH `node_modules/@deepseek-ai` directory; otherwise it explicitly skips. For an
-ASAR-packaged desktop build, use its Electron executable in Node mode so imports
-inside the archive resolve.
+For the macOS ASAR installation:
 
-`scripts/check-client.mjs` renders the real `client.js` against a fake slot
-registry: it proves the card and the mark can render against the slot contract the
-plugin expects, not that this DSH build provides it. The registry is faked because
-the client half needs a browser and a live host.
+```sh
+DSH_HOST_MODULE_ROOT='/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai' \
+ELECTRON_RUN_AS_NODE=1 \
+'/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness' --test scripts/*.test.mjs
+```
 
-Everything below that line was verified by installing into the `desktop` profile
-and restarting the application:
+With an unpackaged installation, point `DSH_HOST_MODULE_ROOT` at its `node_modules/@deepseek-ai` and run `node --test scripts/*.test.mjs`. Without that variable, native tests explicitly skip. Resource, documentation-link, decision-log and client checks are separate commands in `npm run check`.
 
-- the settings card appears and saves
-- `/pstack` is the only command in the palette
-- the mark renders idle and animates during a turn
-- `/api/dsh-pstack/config`, `/models`, `/efforts`, `/skills` answer
+## Upgrade verification
 
-## What this build does not give us
-
-Two services the exit path would like are not reachable from a plugin context on
-`0.2.2-rc.5`: `ctx.get('compaction')` and `ctx.get('tokenMeter')` both come back
-undefined, so `/pstack-off` reports "未压缩" and leaves history alone. The strings
-`compactNow` and `get('tokenMeter')` do exist inside the application archive, so the
-services exist - they are simply not exposed on the context a bundle receives.
-
-The exit path treats that as a supported outcome, not an error: the exit instruction
-is still written and saved, and the reported text says the history was not compacted.
-
-## When upgrading DSH
-
-1. Install the same pair from the table above.
-2. Restart the application - the browser half loads at process start, so a page
-   refresh does not pick up a new `client.js`.
-3. If the card is missing, check the renderer console first: an exception inside
-   `apply()` unregisters the whole client half and leaves no message in the UI.
-4. Run `node scripts/check-client.mjs` before blaming the host. A green run means
-   the failure is in the slot contract or the module loader, not in our markup.
+Run automated checks first, reinstall the linked bundle, then restart DSH. Confirm entry and alias behavior in an existing session with no policy, preflight route eligibility, unchanged existing policies, exit and fallback reporting. Exercise settings, the mode mark and an actual collaboration round if client or host surfaces changed. A syntax check or rendered fixture alone does not establish installed-app behavior.

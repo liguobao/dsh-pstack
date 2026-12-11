@@ -181,7 +181,7 @@ test('unsupported hosts advertise an honest fallback; tool activation respects m
     deriveMessages: () => [{ source: { kind: 'skill-invocation', name: 'pstack-off' } }] } } }), false)
 })
 
-test('native DSH Tool registry, SessionStore and event carrier support a replayable collaboration', { skip: !process.env.DSH_HOST_MODULE_ROOT }, async () => {
+test('native DSH Tool registry, SessionStore and event carrier support live collaboration without log writes', { skip: !process.env.DSH_HOST_MODULE_ROOT }, async () => {
   const root = process.env.DSH_HOST_MODULE_ROOT.replace(/\/?$/, '/')
   const host = name => import(pathToFileURL(root + name + '/lib/index.js').href)
   const { Context } = await host('cordis')
@@ -211,5 +211,6 @@ test('native DSH Tool registry, SessionStore and event carrier support a replaya
   assert.equal(panel.query(parent.id, 'native-call').status, 'completed')
   assert.equal(parent.deriveMessages().length, 1) // Presentation facts never inflate model-facing history.
   const replay = registerCollaboration({ get: name => name === 'tools' ? { register: () => {} } : ctx.get(name), on: () => {} })
-  assert.equal(replay.query(parent.id, 'native-call').summary, 'Native summary')
+  assert.equal(replay.query(parent.id, 'native-call'), null)
+  assert.ok(parent.snapshotEvents().every(event => !event.type.startsWith('pstack/')))
 })

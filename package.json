@@ -1,6 +1,6 @@
 {
   "name": "dsh-pstack",
-  "version": "0.54.2",
+  "version": "0.55.0",
   "description": "pstack for DeepSeek Harness: five roles, three model pools and bundled workflows, with a settings card and native exit-time history compaction.",
   "type": "module",
   "license": "MIT",
@@ -26,22 +26,18 @@
     "dsh-plugin.json",
     "icon.svg",
     "assets",
-    "docs/DETAIL.md",
-    "docs/DETAIL.zh.md",
     "locale/*.json",
     "NOTICE",
     "LICENSE",
     "LICENSES",
     "README.md",
     "README.zh.md",
+    "scripts",
+    "docs/README.md",
     "docs/GUIDE.md",
     "docs/GUIDE.zh.md",
-    "scripts",
-    "docs/HANDOFF.md",
-    "docs/COMPARISON.md",
-    "docs/COMPATIBILITY.md",
     "docs/DEVELOPMENT.md",
-    "docs/REQUEST-authorize.md"
+    "docs/COMPATIBILITY.md"
   ],
   "dsh": {
     "bundle": {
@@ -72,7 +68,6 @@
     "check": "node scripts/check-assets.mjs && node scripts/check-links.mjs && node scripts/check-decisions.mjs && node scripts/check-client.mjs && node --test scripts/*.test.mjs",
     "check:decisions": "node scripts/check-decisions.mjs",
     "test:decisions": "node scripts/test-check-decisions.mjs",
-    "sync:models": "node scripts/sync-models.mjs",
     "prepublishOnly": "node scripts/check-assets.mjs && node scripts/check-links.mjs && node scripts/build-registry.mjs && node scripts/check-client.mjs && node --test scripts/*.test.mjs",
     "check:client": "node scripts/check-client.mjs",
     "test:exit": "node --test scripts/exit-mode.test.mjs scripts/native-exit.test.mjs",
