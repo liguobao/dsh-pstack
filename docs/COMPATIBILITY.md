@@ -22,6 +22,19 @@ Newest first. Only combinations actually installed and exercised are listed.
 
 ## What is verified, and how
 
+`0.46.0` adds native exit-time compaction. Its command and native surface
+replacement were tested offline against DSH `0.2.2-rc.5`, with a deterministic
+summary in place of a paid model call. This verifies history replacement and
+retention of the exit instruction, not live summary quality or client rendering
+in a restarted application. The native command needs `commands`; automatic
+compaction additionally needs `compaction`, `tokenMeter` and `sessions`.
+
+Run `node --test scripts/exit-mode.test.mjs` for command behavior. The companion
+`scripts/native-exit.test.mjs` runs when `DSH_HOST_MODULE_ROOT` names the installed
+DSH `node_modules/@deepseek-ai` directory; otherwise it explicitly skips. For an
+ASAR-packaged desktop build, use its Electron executable in Node mode so imports
+inside the archive resolve.
+
 `scripts/check-client.mjs` renders the real `client.js` against a fake slot
 registry: it proves the card and the mark can render against the slot contract the
 plugin expects, not that this DSH build provides it. The registry is faked because

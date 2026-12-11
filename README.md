@@ -24,7 +24,7 @@ After editing a linked checkout, reinstall: `remove_bundle` then `install_bundle
 
 ## Use
 
-- **`/pstack`** — the only entry point. Type it and the mode is declared: the provider appends your role choices to the body, and the animated 土豆姐姐 mark appears at the left of the composer as soon as the command is in the box, still until a turn runs. Clear the box and it goes away.
+- **`/pstack`** — the only entry point. Type it and the mode is declared: the provider appends your role choices to the body, and the animated 土豆姐姐 mark appears at the left of the composer as soon as the command is in the box, still until a turn runs. `/pstack-off` waits for idle and exits without a model turn, compacting long history once and skipping short conversations. Subsequent requests stay in the same agent. The exit command takes no arguments.
 - **Settings** — the plugin's row in Settings → Plugins opens a card: eight roles: five single-route roles with provider → model → reasoning-effort selectors and three roles with route lists; local CLIs as role owners; a verification CLI; a multi-model review panel; and the gate that keeps collaboration off until `/pstack` is declared.
 
 ## Verify

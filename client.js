@@ -214,36 +214,42 @@ window.__ModuleLoader__.load({
       try {
         const snapshot = props.useChat ? props.useChat((state) => state) : undefined
         const rows = snapshot?.nodes ?? snapshot?.rows ?? snapshot?.items ?? snapshot?.messages ?? []
-        if (!Array.isArray(rows)) return false
+        if (!Array.isArray(rows)) return ''
         for (let index = rows.length - 1; index >= 0; index -= 1) {
           const row = rows[index]
-          if (row?.kind !== 'user') continue
+          if (!['user', 'command', 'command-input'].includes(row?.kind)) continue
           const blob = JSON.stringify(row?.data ?? row ?? {})
           if (blob.length > 4000) return ''
+          if (row.kind !== 'user') {
+            if (blob.includes(`"name":"${MODE_OFF_COMMAND}"`)) return 'off'
+            if (blob.includes(`"name":"${MODE_COMMAND}"`)) return 'on'
+            continue
+          }
           return blob.includes(`/${MODE_OFF_COMMAND}`) ? 'off' : blob.includes(`/${MODE_COMMAND}`) ? 'on' : ''
         }
-        return false
+        return ''
       } catch {
-        return false
+        return ''
       }
     }
 
-/** Whether this conversation declared the mode earlier in its log. */
-    function readDeclared(props) {
+    /** Last explicit mode command; ordinary follow-ups do not undo an exit. */
+    function readHistoryCommand(props) {
       try {
         const snapshot = props.useChat ? props.useChat((state) => state) : undefined
         const rows = snapshot?.nodes ?? snapshot?.rows ?? snapshot?.items ?? snapshot?.messages ?? []
-        if (!Array.isArray(rows)) return false
-        for (const row of rows) {
+        if (!Array.isArray(rows)) return ''
+        for (const row of [...rows].reverse()) {
           const kind = row?.kind
           if (kind !== 'command' && kind !== 'command-input' && kind !== 'user') continue
           const blob = JSON.stringify(row?.data ?? row ?? {})
           if (blob.length > 4000) continue
-          if (kind === 'user' ? blob.includes(`/${MODE_COMMAND}`) : blob.includes(`"${MODE_COMMAND}"`)) return true
+          if (kind === 'user' ? blob.includes(`/${MODE_OFF_COMMAND}`) : blob.includes(`"${MODE_OFF_COMMAND}"`)) return 'off'
+          if (kind === 'user' ? blob.includes(`/${MODE_COMMAND}`) : blob.includes(`"${MODE_COMMAND}"`)) return 'on'
         }
-        return false
+        return ''
       } catch {
-        return false
+        return ''
       }
     }
 
@@ -870,19 +876,17 @@ window.__ModuleLoader__.load({
 
       const gate = readGate()
       const lastRequest = readLastRequestCommand(props)
-      // The newest evidence wins: what is in the box, then the last request, then
-      // the remembered note. A log scan is the weakest and only fills gated.
-      const newest = typed !== '' ? typed : lastRequest !== '' ? lastRequest : ''
-      const remembered = readRemembered(props)
+      const history = readHistoryCommand(props)
+      // Explicit commands in history survive ordinary follow-ups, including in
+      // the always gate. Per-task additionally requires the latest request.
+      const newest = typed || history || readRemembered(props)
       const active = newest === 'off'
         ? false
-        : newest === 'on'
+        : typed === 'on'
           ? true
-          : gate === 'always'
-            ? true
-            : gate === 'per-task'
-              ? readLastRequestDeclared(props)
-              : remembered !== 'off' && (remembered === 'on' || readDeclared(props))
+          : gate === 'per-task'
+            ? lastRequest === 'on'
+            : gate === 'always' || newest === 'on'
       if (!active) return null
       const busy = readBusy(props)
       return h('div', {

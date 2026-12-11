@@ -212,7 +212,7 @@
     },
     {
       "name": "pstack-off",
-      "description": "Leave pstack mode. The discipline, gates and delegation habits stop applying from the next request on. Use when the work no longer needs reproduction, verification evidence or a decision trail.",
+      "description": "Leave pstack mode and continue with the current agent. The native host command waits for idle and compacts long history once; short conversations skip summarization.",
       "group": "skill",
       "body": "skills/pstack-off/SKILL.md",
       "resourceBase": "skills/pstack-off/",

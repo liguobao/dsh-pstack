@@ -72,6 +72,7 @@ What this bundle contains, and how faithfully each file behaves on DeepSeek Harn
 | [`poteto-help/SKILL.md`](../skills/poteto-help/SKILL.md) | substitute | The menu of playbooks and skills is rewritten to this bundle; Cursor-only entries (`/deslop`, `control-cli`) are removed rather than advertised. |
 | [`poteto-help/references/prompting.md`](../skills/poteto-help/references/prompting.md) | as-is | No Cursor-specific instruction. |
 | [`poteto-help/references/recipes.md`](../skills/poteto-help/references/recipes.md) | as-is | No Cursor-specific instruction. |
+| [`pstack-off/SKILL.md`](../skills/pstack-off/SKILL.md) | as-is | No Cursor-specific instruction. |
 | [`recall/SKILL.md`](../skills/recall/SKILL.md) | substitute | Chat history and the shared record come from DSH sessions, not `agent-transcripts`. |
 | [`reflect/SKILL.md`](../skills/reflect/SKILL.md) | substitute | The skill-edit destination is the user or project skill root, not `~/.cursor/skills`. |
 | [`reframe/SKILL.md`](../skills/reframe/SKILL.md) | as-is | No Cursor-specific instruction. |
@@ -173,9 +174,9 @@ What this bundle contains, and how faithfully each file behaves on DeepSeek Harn
 
 ## Totals
 
-- as-is: 95
+- as-is: 96
 - rewritten: 14
 - substitute: 14
 - preserved (not wired): 11
 
-60 skills are registered from this tree (0 model-invocable).
+61 skills are registered from this tree (0 model-invocable).

@@ -12,6 +12,7 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { detectModels, detectLocalClis, scanLocalClis } from './lib/detect-models.mjs'
+import { registerExitCommand } from './lib/exit-mode.mjs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -105,6 +106,7 @@ const DEFAULTS = {
   pools: { strong: '', medium: '', weak: '' },
   efforts: {},
   collaboration: 'gated',
+  exitCompactMinTokens: 8000,
 }
 
 /**
@@ -165,6 +167,8 @@ export const Config = schema === undefined
       .union([schema.const('gated'), schema.const('always'), schema.const('per-task')])
       .default('gated')
       .description('多模型协作什么时候启用。gated：本次会话里声明过 /pstack 之后一直有效；per-task：只对声明它的那次任务有效，任务结束即回到普通行为；always：随时可协作。'),
+    exitCompactMinTokens: schema.number().min(0).default(8000)
+      .description('退出模式时触发原生压缩的历史 Token 门槛，不计系统提示。默认 8000；短对话不付摘要成本。'),
     efforts: schema
       .object(
         Object.fromEntries(
@@ -237,6 +241,8 @@ function normalizeConfig(config) {
   // `alias` was the single-name field before the aliases list existed.
   const rawAliases = typeof merged.aliases === 'string' ? merged.aliases : String(merged.alias ?? DEFAULTS.aliases)
   return {
+    exitCompactMinTokens: Number.isFinite(merged.exitCompactMinTokens) && merged.exitCompactMinTokens >= 0
+      ? Math.floor(merged.exitCompactMinTokens) : DEFAULTS.exitCompactMinTokens,
     aliases: rawAliases
       .split(',')
       .map((name) => name.trim())
@@ -342,6 +348,7 @@ function renderSettings(settings, health) {
     lines.push('- Verification bar: standard. State what you ran and what it showed.')
   }
   lines.push('- Auto-invoke: ' + (settings.autoInvoke ? 'on. This mode may be selected without the human typing it.' : 'off. The human starts it by name.'))
+  lines.push('- An explicit `/pstack-off` ends this discipline until the user explicitly re-enters, including under the always gate. Continue in the same agent; do not spawn a classifier or execution child for ordinary follow-ups. Afterwards each request stands on what it needs: one that names what it wants is answered from itself, one that points at earlier work is answered from the compacted summary rather than the full transcript.')
   if (settings.models !== undefined) {
     // Each route is named by its three parts, which is the shape a delegation
     // takes: a joined `provider/model` string hides whether the effort was
@@ -415,7 +422,7 @@ function renderSettings(settings, health) {
   return lines.join('\n')
 }
 
-function buildCandidates(entries, settings) {
+function buildCandidates(entries, settings, nativeExit) {
   const byName = new Map()
   for (const entry of entries) {
     const isMode = entry.group === 'router' || entry.name === MODE_SKILL
@@ -426,10 +433,9 @@ function buildCandidates(entries, settings) {
       description: entry.description,
       ...(entry.whenToUse === undefined ? {} : { whenToUse: entry.whenToUse }),
       invocation: {
-        // The mode is the only command. The rest are files the model reads from
-        // resourceBase, so they never take a slot in the command palette.
+        // Native exit owns its palette entry; skill-only hosts keep a fallback.
         modelInvocable: isMode ? settings.autoInvoke : entry.modelInvocable === true,
-        userInvocable: isMode || entry.name === MODE_OFF_SKILL,
+        userInvocable: isMode || (entry.name === MODE_OFF_SKILL && !nativeExit),
       },
       provider: PROVIDER_NAME,
       source: 'bundled',
@@ -451,12 +457,12 @@ function buildCandidates(entries, settings) {
   return byName
 }
 
-function createProvider(ctx, settings) {
+function createProvider(ctx, settings, nativeExit) {
   let cachedNames = undefined
 
   async function candidates() {
     if (cachedNames !== undefined) return cachedNames
-    cachedNames = buildCandidates(await loadRegistry(), settings)
+    cachedNames = buildCandidates(await loadRegistry(), settings, nativeExit)
     return cachedNames
   }
 
@@ -966,6 +972,7 @@ export const inject = ['skills']
  */
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
-  ctx.skills.registerProvider(() => createProvider(ctx, settings))
+  const nativeExit = registerExitCommand(ctx, settings)
+  ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit))
   registerConfigRoute(ctx, settings)
 }

@@ -63,6 +63,18 @@ The mark follows the gate you chose: under per-task it lights for the declaring 
 
 A skill, once read, stays in the conversation history and cannot be unloaded. The gate therefore works by telling the model, in the settings block appended to the body, whether the discipline covers the current request, this whole conversation, or both.
 
+### Context after leaving the mode
+
+`/pstack-off` is a host command that starts no model turn. It waits for the
+current agent to become idle, records an exit instruction, and calls DSH's native
+compactor once when history reaches `exitCompactMinTokens` (default 8000 tokens,
+excluding system messages). Short conversations skip summarization. Subsequent
+requests use the same agent and the reduced model-facing history; the original
+session log remains intact. No classifier or execution child is spawned. Send
+this command without arguments, then send the next request after it finishes.
+Compaction failure is reported separately; the exit instruction is still saved.
+The threshold can be changed in plugin configuration.
+
 ### Model pools
 
 方案竞选 takes one strong and one medium route, different vendors. 交叉评审 takes strong, never the author's vendor. 并行执行 takes weak. 对抗评审 takes medium, different vendors. A route in a pool can carry a reasoning level as `provider/model@high`. Inside a pool the first route that resolves wins; an empty pool falls back to the session model.

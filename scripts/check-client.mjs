@@ -51,7 +51,7 @@ const PAYLOAD = {
 }
 
 /** Load the client half against stub React and a fake slot registry. */
-function loadClient() {
+function loadClient({ gate = 'gated' } = {}) {
   const source = readFileSync(join(ROOT, 'client.js'), 'utf8')
   const store = []
   let hookIndex = 0
@@ -71,7 +71,7 @@ function loadClient() {
   const sandbox = {
     window: {
       __ModuleLoader__: { load: ({ factory }) => { sandbox.loaded = factory((name) => (name === 'react' ? react : {})) } },
-      localStorage: { getItem: () => null, setItem: () => {} },
+      localStorage: { getItem: key => key === 'dsh-pstack:collaboration' ? gate : null, setItem: () => {} },
     },
     console: { info: () => {}, error: () => {}, warn: () => {} },
     fetch: async (url) => ({
@@ -144,6 +144,8 @@ if (mark !== undefined) {
     ['history only', { useInput: (select) => select({ draft: '' }), useChat: (select) => select({ nodes: [{ kind: 'command', data: { name: 'pstack' } }] }) }, true],
     ['typed exit', { useInput: (select) => select({ draft: '\uFFFCpstack-off ' }), useChat: (select) => select({ nodes: [] }) }, false],
     ['exited in history', { useInput: (select) => select({ draft: '' }), useChat: (select) => select({ nodes: [{ kind: 'user', data: { text: '/pstack-off' } }] }) }, false],
+    ['native exit after entering', { useInput: select => select({ draft: '' }), useChat: select => select({ nodes: [{ kind: 'user', data: { text: '/pstack' } }, { kind: 'command', data: { name: 'pstack-off' } }] }) }, false],
+    ['ordinary request after native exit', { useInput: select => select({ draft: '' }), useChat: select => select({ nodes: [{ kind: 'user', data: { text: '/pstack' } }, { kind: 'command', data: { name: 'pstack-off' } }, { kind: 'user', data: { text: 'hello' } }] }) }, false],
     ['hostile props', { useInput: () => { throw new Error('no input') }, useChat: () => { throw new Error('no chat') } }, false],
   ]
   for (const [label, props, shouldShow] of cases) {
@@ -152,6 +154,25 @@ if (mark !== undefined) {
       if (shown !== shouldShow) failures.push(`mark ${label}: expected ${shouldShow ? 'shown' : 'hidden'}, got ${shown ? 'shown' : 'hidden'}`)
     } catch (error) {
       failures.push(`mark ${label}: ${error.message}`)
+    }
+  }
+}
+
+for (const gate of ['per-task', 'always']) {
+  const instance = loadClient({ gate })
+  const component = instance.seats['dsh-pstack-mode-mark']
+  for (const [label, nodes, expected] of [
+    ['ordinary request', [{ kind: 'user', data: { text: 'hello' } }], gate === 'always'],
+    ['declared request', [{ kind: 'user', data: { text: '/pstack implement this' } }], true],
+    ['native exit', [{ kind: 'user', data: { text: '/pstack' } }, { kind: 'command', data: { name: 'pstack-off' } }], false],
+    ['ordinary request after exit', [{ kind: 'command', data: { name: 'pstack-off' } }, { kind: 'user', data: { text: 'hello' } }], false],
+    ['re-entry after exit', [{ kind: 'command', data: { name: 'pstack-off' } }, { kind: 'user', data: { text: '/pstack do work' } }], true],
+  ]) {
+    try {
+      const shown = instance.render(component, { sessionId: 'fixture', useInput: select => select({ draft: '' }), useChat: select => select({ nodes }) }) !== null
+      if (shown !== expected) failures.push(`${gate} ${label}: unexpected marker visibility`)
+    } catch (error) {
+      failures.push(`${gate} ${label}: ${error.message}`)
     }
   }
 }
@@ -236,7 +257,7 @@ if (card !== undefined) {
 }
 
 if (failures.length === 0) {
-  console.log('client half renders: loading pass, ready pass, and four mark states')
+  console.log('client half renders: card, pools, and enter/exit markers across all three gates')
 } else {
   for (const failure of failures) console.error(failure)
   process.exitCode = 1

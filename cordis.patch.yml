@@ -18,4 +18,5 @@
         autoInvoke: false
         decisionLog: decisions.tsv
         verificationBar: standard
+        exitCompactMinTokens: 8000
 
