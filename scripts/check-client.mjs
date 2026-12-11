@@ -345,13 +345,19 @@ if (card !== undefined) {
   await instance.settle()
   let tree = instance.render(panel, props)
   const json = JSON.stringify(tree)
-  for (const label of ['Agent A', 'Agent B', 'Agent C', '公开进展 a', '公开进展 b', '公开进展 c', '工具活动', '主 Agent 汇总']) {
+  for (const label of ['agent-a', 'agent-b', 'agent-c', '公开进展 a', '公开进展 b', '公开进展 c', '工具活动', '主 Agent 汇总']) {
     if (!json.includes(label)) failures.push(`panel did not render ${label}`)
   }
   const discussion = tree.children.find(node => node?.type === 'details')
   if (!discussion || !discussion.props.open || discussion.children[0]?.type !== 'summary') failures.push('the discussion has no independent collapsible title')
   const participants = discussion?.children.find(node => node?.props?.['aria-label'] === '并行参与者')
   if (participants?.props?.style?.gridAutoFlow !== 'column') failures.push('participants do not share a horizontal container')
+  for (const [index, participant] of (participants?.children ?? []).entries()) {
+    const agent = host.collaboration.agents[index]
+    if (participant.children[0]?.children[0]?.children[0] !== agent.name) failures.push('participant title is not its actual role name')
+    if (participant.children[1]?.children.join('') !== agent.model) failures.push('participant model line includes content other than its model')
+    if (participant.props['aria-label'] !== agent.name) failures.push('participant accessible label does not identify its role')
+  }
   if (tree.children.at(-1)?.children?.[0]?.children?.[0] !== '主 Agent 汇总') failures.push('the main summary is not below the participant row')
   host.collaboration.agents[0].progress = '新进度：已验证接口'
   instance.poll()

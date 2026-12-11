@@ -17,7 +17,7 @@ The original hypotheses and proposed changes below are retained as report histor
 
 ## Two symptoms
 
-1. **The composer mark (土豆姐姐 avatar) does not appear** when the operator expects it.
+1. **The composer mark (Lauren Tan avatar) does not appear** when the operator expects it.
 2. **Entry authorization never happens.** The whole point of `0.55.0` was that
    typing `/pstack` writes the child-route allowlist. It does not: after a session
    where `/pstack` was entered twice, the log contains **zero**

@@ -2,7 +2,7 @@
 
 [English](README.md) · **中文**
 
-pstack 的 DeepSeek Harness 版本：一个可安装的 bundle，装上就有 `/pstack` 命令、五个可配置角色与三档模型池、一张设置卡片，以及一枚土豆姐姐标识——你在输入框里打出命令的那一刻，它就出现在输入框左侧。
+pstack 的 DeepSeek Harness 版本：一个可安装的 bundle，装上就有 `/pstack` 命令、五个可配置角色与三档模型池、一张设置卡片，以及一枚 Lauren Tan 标识——你在输入框里打出命令的那一刻，它就出现在输入框左侧。
 
 ## 安装
 
