@@ -913,7 +913,7 @@ window.__ModuleLoader__.load({
           : gate === 'always'
       if (!active) return null
       return h('div', {
-        title: '/pstack：多模型协作（运行时那张脸会动）',
+        title: '/pstack：多模型协作',
         style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
       },
       h('img', {
