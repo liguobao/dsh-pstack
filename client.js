@@ -279,7 +279,11 @@ window.__ModuleLoader__.load({
             ? (() => {
               try {
                 const chat = props.useChat((state) => state)
-                return `chat.order=${shapeOf(chat?.order)} chat.nodes=${shapeOf(chat?.nodes)}`
+                const nodeKeys = Object.keys(chat?.nodes ?? {}).slice(0, 3)
+                const inner = nodeKeys.map((key) => `${key}=${shapeOf(chat.nodes[key])}`).join(',')
+                const deeper = ['timeline', 'legacy', 'locations', 'navigation']
+                  .map((key) => `${key}=${shapeOf(chat?.[key])}`).join(' ')
+                return `chat.order=${shapeOf(chat?.order)} chat.nodes=${shapeOf(chat?.nodes)}{${inner}} ${deeper}`
               } catch {
                 return 'chat=throw'
               }
@@ -312,10 +316,12 @@ window.__ModuleLoader__.load({
         if (nodes instanceof Map) return nodes.get(key) ?? nodes.get(String(key))
         return nodes[key] ?? nodes[String(key)]
       }
-      const ordered = toArray(order).map(read).filter((row) => row !== undefined && row !== null)
+      const usable = (row) => row !== null && typeof row === 'object'
+      const ordered = toArray(order).map(read).filter(usable)
       if (ordered.length > 0) return ordered
-      // Order and nodes disagree about their keys; the map is still the newer truth.
-      return toArray(nodes)
+      // A map of booleans is a per-node flag set, not the rows themselves; only an
+      // object can carry a message, so anything else is dropped rather than counted.
+      return toArray(nodes).filter(usable)
     }
 
     /** What a value really is, for the one diagnostic line. */
