@@ -991,7 +991,11 @@ window.__ModuleLoader__.load({
       }, [session])
       const audit = answer.session === session ? answer.audit : null
       if (!audit || (!audit.issues?.length && !audit.verificationRequired && !audit.preflight?.project?.note)) return null
-      return h('details', { style: { margin: '6px 0', padding: '8px 12px', fontSize: 12, lineHeight: 1.6,
+      // Match ChatView's column cap and horizontal scroll-body padding.
+      return h('details', { style: { boxSizing: 'border-box', flex: 'none', minWidth: 0,
+        width: 'calc(100% - 2 * (var(--dsh-composer-side-clearance, 16px) + 16px))',
+        maxWidth: 'var(--dsh-chat-content-width, 920px)', margin: '6px auto',
+        padding: '8px 12px', fontSize: 12, lineHeight: 1.6, overflowWrap: 'anywhere',
         color: 'var(--dsw-alias-label-secondary)', border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 8 } },
       h('summary', { style: { cursor: 'pointer' } },
         audit.closeout?.verdict ?? (audit.issues?.length ? '模型编排受限' : '独立验证待执行'),
