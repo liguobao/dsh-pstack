@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createModeState } from '../lib/mode-state.mjs'
+import { createModeState, registerModeTracking } from '../lib/mode-state.mjs'
 import { normalizeConfig } from '../lib/settings.mjs'
 import { collectCatalogue, routeHealth } from '../lib/model-catalog.mjs'
 
-test('mode records normalize ids and preserve the single-record compatibility fallback', () => {
+test('mode records normalize ids without activating a different conversation', () => {
   const state = createModeState()
   assert.equal(state.query('missing').known, false)
-  state.record({ agent: { session: { id: ' alpha ' } } }, 'on')
+  state.record(' alpha ', 'on')
   assert.equal(state.query('session-alpha').mode, 'on')
-  assert.equal(state.query('other-id').fallback, true)
-  state.record({ agent: { sessionId: 'beta' } }, 'off')
+  assert.equal(state.query('other-id').known, false)
+  state.record('beta', 'off')
   assert.equal(state.query('session-beta').mode, 'off')
   assert.equal(state.query('other-id').known, false)
   assert.equal(state.query('alpha').mode, 'on')
@@ -49,4 +49,27 @@ test('one failing provider does not erase the working provider or hide its error
   assert.equal(rows[0].served, true)
   assert.deepEqual(rows[0].efforts, ['high'])
   assert.equal(rows[1].served, false)
+})
+
+test('tracking restores live sessions and observes only committed mode skill messages', () => {
+  const state = createModeState()
+  const listeners = new Map()
+  const message = name => ({ source: { kind: 'skill-invocation', name } })
+  const restored = { id: 'restored', deriveMessages: () => [message('pstack'), message('pstack-off')] }
+  registerModeTracking({
+    on: (name, handler) => listeners.set(name, handler),
+    get: () => ({ list: () => [restored] }),
+  }, ['work-mode'], state)
+  assert.equal(state.query('restored').mode, 'off')
+  const session = { id: 'alias-session', deriveMessages: () => [message('work-mode')] }
+  listeners.get('session/created')(session)
+  assert.equal(state.query('alias-session').mode, 'on')
+  listeners.get('session/event')(session, { type: 'user/message', data: message('pstack-off') })
+  assert.equal(state.query('alias-session').mode, 'off')
+  listeners.get('session/event')(session, { type: 'tool/result', data: message('pstack') })
+  listeners.get('session/event')(session, { type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: '/pstack' }] } })
+  assert.equal(state.query('alias-session').mode, 'off')
+  assert.equal(state.query('another-session').known, false)
+  state.record(undefined, 'on')
+  assert.equal(state.query('latest').known, false)
 })

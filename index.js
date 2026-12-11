@@ -11,14 +11,13 @@
 
 import { readFile } from 'node:fs/promises'
 import { registerExitCommand } from './lib/exit-mode.mjs'
-import { registerEnterCommand } from './lib/enter-mode.mjs'
 import {
   DEFAULTS, DETECTED, LOCAL_CLIS, ROLES, POOLS, LEGACY_ROLES,
   MODE_SKILL, MODE_OFF_SKILL, normalizeConfig, renderSettings,
 } from './lib/settings.mjs'
 import { routeHealth } from './lib/model-catalog.mjs'
 import { registerConfigRoute } from './lib/settings-route.mjs'
-import { modeState } from './lib/mode-state.mjs'
+import { registerModeTracking } from './lib/mode-state.mjs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -162,7 +161,7 @@ async function loadRegistry() {
   return registryCache
 }
 
-function buildCandidates(entries, settings, nativeExit, nativeEnter) {
+function buildCandidates(entries, settings, nativeExit) {
   const byName = new Map()
   for (const entry of entries) {
     const isMode = entry.group === 'router' || entry.name === MODE_SKILL
@@ -175,9 +174,7 @@ function buildCandidates(entries, settings, nativeExit, nativeEnter) {
       invocation: {
         // Native exit owns its palette entry; skill-only hosts keep a fallback.
         modelInvocable: isMode ? settings.autoInvoke : entry.modelInvocable === true,
-        // A command that registers takes the palette slot; the skill keeps serving
-        // the body, and stays a command only when no command could be registered.
-        userInvocable: isMode ? !nativeEnter : (entry.name === MODE_OFF_SKILL && !nativeExit),
+        userInvocable: isMode || (entry.name === MODE_OFF_SKILL && !nativeExit),
       },
       provider: PROVIDER_NAME,
       source: 'bundled',
@@ -199,12 +196,12 @@ function buildCandidates(entries, settings, nativeExit, nativeEnter) {
   return byName
 }
 
-function createProvider(ctx, settings, nativeExit, nativeEnter) {
+function createProvider(ctx, settings, nativeExit) {
   let cachedNames = undefined
 
   async function candidates() {
     if (cachedNames !== undefined) return cachedNames
-    cachedNames = buildCandidates(await loadRegistry(), settings, nativeExit, nativeEnter)
+    cachedNames = buildCandidates(await loadRegistry(), settings, nativeExit)
     return cachedNames
   }
 
@@ -247,8 +244,8 @@ export const inject = ['skills']
  */
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
-  const nativeExit = registerExitCommand(ctx, { ...settings, onMode: (invocation) => modeState.record(invocation, 'off') })
-  const nativeEnter = registerEnterCommand(ctx, { ...settings, onMode: (invocation) => modeState.record(invocation, 'on') })
-  ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit, nativeEnter))
+  registerModeTracking(ctx, settings.aliases)
+  const nativeExit = registerExitCommand(ctx, settings)
+  ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit))
   registerConfigRoute(ctx, settings)
 }

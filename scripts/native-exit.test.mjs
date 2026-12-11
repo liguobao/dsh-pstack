@@ -44,3 +44,31 @@ test('native DSH compactor replaces history and retains the exit instruction', {
 
 
 })
+
+test('native SessionStore events track skill entry and isolate unrelated sessions', { skip: !process.env.DSH_HOST_MODULE_ROOT }, async () => {
+  const root = process.env.DSH_HOST_MODULE_ROOT.replace(/\/?$/, '/')
+  const host = name => import(pathToFileURL(root + name + '/lib/index.js').href)
+  const { Context } = await host('cordis')
+  const { SessionStore } = await host('dsh-session')
+  const { createUserMessage } = await host('dsh-llm')
+  const { createModeState, registerModeTracking } = await import('../lib/mode-state.mjs')
+  const ctx = new Context()
+  const sessions = new SessionStore(ctx)
+  const state = createModeState()
+  registerModeTracking(ctx, ['work-mode'], state)
+  const first = sessions.create('session-native-skill')
+  const second = sessions.create('session-native-other')
+  const append = name => first.append('user/message', createUserMessage({
+    source: { kind: 'skill-invocation', name, form: 'instructions' },
+    content: [{ type: 'text', text: 'Skill instructions' }],
+  }), { surfaceOp: 'append' })
+  assert.equal(state.query(first.id).known, false)
+  append('pstack')
+  assert.equal(state.query(first.id).mode, 'on')
+  assert.equal(state.query(second.id).known, false)
+  append('pstack-off')
+  assert.equal(state.query(first.id).mode, 'off')
+  append('work-mode')
+  assert.equal(state.query(first.id).mode, 'on')
+  assert.equal(state.query(second.id).known, false)
+})

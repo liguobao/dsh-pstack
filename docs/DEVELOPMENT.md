@@ -1,7 +1,7 @@
 # Maintaining dsh-pstack
 
 The host entry point is `index.js`: it loads the host schema, registers the skill
-provider and connects the native mode commands to the HTTP surface.
+provider and connects skill-load events and the native exit command to the HTTP surface.
 
 Implementation boundaries:
 
@@ -14,17 +14,17 @@ Implementation boundaries:
 - `lib/detect-models.mjs`: local configuration and CLI discovery. Credential
   values are never returned by discovery.
 - `lib/mode-command.mjs`: command registration, cancellation, deduplication,
-  idle waiting and skill-instruction messages shared by both commands.
-- `lib/enter-mode.mjs` and `lib/exit-mode.mjs`: entry and exit behavior, including
-  exit-time native compaction.
-- `lib/mode-state.mjs`: process-local mode records and session-id compatibility.
-  The single-record fallback is intentional compatibility behavior; it is not
-  an assertion that an unknown conversation declared the mode.
+  idle waiting and skill-instruction messages used by the exit command.
+- `lib/exit-mode.mjs`: native exit behavior and history compaction. `/pstack`
+  entry is handled by the host's normal skill invocation path.
+- `lib/mode-state.mjs`: observes committed `skill-invocation` messages, restores
+  live sessions on reload and answers only exact normalized session identities.
+  Skill body discovery and previews never record entry.
 - `client.js`: the browser module, settings card and mode mark. `useHostMode`
   owns polling and teardown. Keep the browser entry self-contained: the shell's
   module loader and asset forwarding differ from a normal web server.
 
-The provider and native commands share the same settings renderer. Changing a
+The skill provider appends active settings when `/pstack` is loaded. Changing a
 setting must update the mode body as well as the card or its schema.
 
 Run `npm run check` before committing. It includes resource/link/log checks,

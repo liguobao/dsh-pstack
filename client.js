@@ -179,21 +179,21 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Where a session remembers that the mode was declared, per conversation. */
+    /** Keep confirmed state separate from older notes written by draft previews. */
     function declaredKey(props) {
-      return `dsh-pstack:declared:${props.sessionId ?? 'unknown'}`
+      return typeof props.sessionId === 'string' && props.sessionId.trim() !== ''
+        ? `dsh-pstack:confirmed:${props.sessionId}` : null
     }
 
     /**
-     * The durable half of the signal: once the command has been typed in this
-     * conversation, the session remembers it across turns and reloads. The log
-     * is the truth, but reading the log needs a shape this build does not
-     * document, so the browser keeps its own note.
+     * Browser fallback for a host-confirmed skill load or exit, scoped by session.
      */
     function readRemembered(props) {
       try {
-        const value = window.localStorage.getItem(declaredKey(props))
-        return value === 'off' ? 'off' : value === 'on' || value === '1' ? 'on' : ''
+        const key = declaredKey(props)
+        if (key === null) return ''
+        const value = window.localStorage.getItem(key)
+        return value === 'off' ? 'off' : value === 'on' ? 'on' : ''
       } catch {
         return ''
       }
@@ -201,7 +201,8 @@ window.__ModuleLoader__.load({
 
     function remember(props, signal) {
       try {
-        window.localStorage.setItem(declaredKey(props), signal === 'off' ? 'off' : 'on')
+        const key = declaredKey(props)
+        if (key !== null) window.localStorage.setItem(key, signal === 'off' ? 'off' : 'on')
       } catch {
         /* private mode, quota, no storage: the in-turn signal still works */
       }
@@ -802,6 +803,7 @@ window.__ModuleLoader__.load({
 
     function readHostMode(props) {
       const session = props.sessionId ?? ''
+      if (!session) return undefined
       if (HOST_MODE.session === session && Date.now() - HOST_MODE.at < 4000) return HOST_MODE.value
       return undefined
     }
@@ -815,6 +817,7 @@ window.__ModuleLoader__.load({
         let alive = true
         let timer
         const session = props.sessionId ?? ''
+        if (!session) return
         const poll = () => fetch(`${BASE}/mode?session=${encodeURIComponent(session)}`, { credentials: 'same-origin', signal: AbortSignal.timeout(4000) })
           .then((response) => response.json())
           .then((data) => {
@@ -824,7 +827,6 @@ window.__ModuleLoader__.load({
             HOST_MODE.session = session
             setHostAnswer({ session: props.sessionId, mode: HOST_MODE.value })
             if (HOST_MODE.value) remember(props, HOST_MODE.value)
-
           })
           .catch(() => {})
           .finally(() => {
@@ -842,13 +844,6 @@ window.__ModuleLoader__.load({
 
     function ModeMark(props) {
       const typed = readTyped(props)
-      // Remember which door was used, so a reload still knows where this
-      // conversation stands. Storing the command - not a boolean - is what lets an
-      // exit stick.
-      React.useEffect(() => {
-        if (typed !== '') remember(props, typed)
-      }, [typed, props.sessionId])
-
       const hostMode = useHostMode(props, typed)
 
       const gate = readGate()

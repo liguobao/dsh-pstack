@@ -20,6 +20,17 @@ Newest first. Only combinations actually installed and exercised are listed.
 | `0.30.x` - `0.31.x` | `0.2.2-rc.5` | `poteto` preset removed; `/pstack` became the only entry |
 | `0.1.x` - `0.29.x` | `0.2.2-rc.5` | port from `cursor/plugins/pstack`; 59 skill bodies, decision log, checks |
 
+## 0.52.0 entry change
+
+`/pstack` is a user-invocable skill again; `/pstack-off` remains a native command.
+The mode mark follows committed skill-instruction events and exact session ids,
+including restored sessions and configured aliases. An unknown id never borrows
+another conversation's record. Skill previews do not count as entry.
+
+This path was verified offline against DSH `0.2.2-rc.5` using real SessionStore
+events and the native compaction engine with a deterministic summary. A fresh
+application UI run is a separate check.
+
 ## What is verified, and how
 
 `0.46.0` adds native exit-time compaction. Its command and native surface

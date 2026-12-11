@@ -25,21 +25,23 @@ Or as a linked package inside a profile's `cordis.patch.yml`:
 
 A linked package does not hot-reload: after editing, `remove_bundle` then `install_bundle` again.
 
-## Two ways to use it
+## Entry and exit
 
-| | What it is |
-|---|---|
-| **`/pstack`** and **`/pstack-off`** (skills `pstack`, `pstack-off`) | The mode body: non-negotiables, skill routing, playbooks, autonomy rules. Typing it declares the mode and puts the 土豆姐姐 mark at the left of the composer |
+`/pstack` loads the workflow skill and active settings. You can include the task
+in the same request. Typing previews the composer mark; the actual skill load
+confirms entry. `Aliases` adds optional entry names.
 
-The command surface answers only `/pstack`. `Aliases` adds names if you want them.
+`/pstack-off` exits through a native host command and can compact long history.
 
 ## Settings
 
 The plugin page carries a card with every value the provider injects into the mode body, so the model reads what you set.
 
+`/pstack` uses ordinary skill invocation and accepts an accompanying task. No native entry command is registered. `/pstack-off` remains a native exit and compaction command. The mark observes committed skill instructions for its exact session; previews and other conversations do not activate it.
+
 ### Roles
 
-Eight roles. Five hold one route; three hold a list:
+Five roles each select one route. Multi-model tasks use three capability pools:
 
 | Role | Shape | What it decides |
 |---|---|---|
@@ -132,7 +134,6 @@ lib/settings.mjs                  defaults, migration and Active settings
 lib/settings-route.mjs            authenticated HTTP settings and diagnostics
 lib/model-catalog.mjs             model discovery, efforts and route health
 lib/mode-command.mjs              shared native command lifecycle
-lib/enter-mode.mjs                /pstack
 lib/exit-mode.mjs                 /pstack-off and native compaction
 lib/mode-state.mjs                process-local session mode records
 scripts/                          registry, coverage, fidelity, and the DSH-speech check

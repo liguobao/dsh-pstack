@@ -25,17 +25,18 @@ plugin_manager install_bundle target=/本仓库/路径
 
 链接包不会热重载：改完代码要 `remove_bundle` 再 `install_bundle`。
 
-## 两种用法
+## 进入与退出
 
-| | 是什么 |
-|---|---|
-| **`/pstack`**（skill `pstack`） | 模式正文：不可协商项、技能路由、playbooks、自主性规则。打出来即声明，编辑框下方出现土豆姐姐标识 |
+`/pstack` 载入工作流程技能与生效设置，可以在同一条请求里附上任务。
+输入时预览标识，技能实际载入后确认开启。需要入口别名时，在 `Aliases` 中添加。
 
-命令面只认 `/pstack`。想要别名，在 `Aliases` 里自己加。
+`/pstack-off` 通过宿主原生命令退出，长历史会按门槛压缩。
 
 ## 设置
 
 插件页上有一张卡片，列出 provider 会注入到模式正文里的每一项，所以模型读到的就是你设的。
+
+`/pstack` 通过普通技能入口载入，支持 `/pstack 任务描述`；没有同名原生命令。`/pstack-off` 仍是原生退出与压缩命令。标识根据当前会话实际写入的技能指令更新，预览正文或在其他会话载入技能都不会开启当前会话。
 
 ### 角色
 
@@ -120,7 +121,6 @@ lib/settings.mjs                  defaults, migration and Active settings
 lib/settings-route.mjs            authenticated HTTP settings and diagnostics
 lib/model-catalog.mjs             model discovery, efforts and route health
 lib/mode-command.mjs              shared native command lifecycle
-lib/enter-mode.mjs                /pstack
 lib/exit-mode.mjs                 /pstack-off and native compaction
 lib/mode-state.mjs                process-local session mode records
 scripts/                          注册表、覆盖率、fidelity、DSH 用语检查

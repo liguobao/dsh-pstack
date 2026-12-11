@@ -2,7 +2,7 @@
 
 **English** · [中文](README.zh.md)
 
-pstack for DeepSeek Harness: an installable bundle that adds the `/pstack` skill, eight configurable roles, a settings card, and a 土豆姐姐 (Poteto) mark that sits at the left of the composer once you type the command.
+pstack for DeepSeek Harness: an installable bundle that adds the `/pstack` skill, five configurable roles and three model pools, a settings card, and a 土豆姐姐 (Poteto) mark that sits at the left of the composer once you type the command.
 
 ## Install
 
@@ -24,8 +24,9 @@ After editing a linked checkout, reinstall: `remove_bundle` then `install_bundle
 
 ## Use
 
-- **`/pstack`** — the only entry point. Type it and the mode is declared: the provider appends your role choices to the body, and the animated 土豆姐姐 mark appears at the left of the composer as soon as the command is in the box, still until a turn runs. `/pstack-off` waits for idle and exits without a model turn, compacting long history once and skipping short conversations. Subsequent requests stay in the same agent. The exit command takes no arguments.
-- **Settings** — the plugin's row in Settings → Plugins opens a card: eight roles: five single-route roles with provider → model → reasoning-effort selectors and three roles with route lists; local CLIs as role owners; a verification CLI; a multi-model review panel; and the gate that keeps collaboration off until `/pstack` is declared.
+- **`/pstack`** — a skill entry point. Write `/pstack <task>` to load the workflow and active settings into this conversation. Typing previews the mark; a committed skill load confirms entry.
+- **`/pstack-off`** — a native command, without arguments. It waits for idle and exits without a model turn, compacting long history once and skipping short conversations. Subsequent requests stay in the same agent.
+- **Settings** — the plugin's row in Settings → Plugins opens a card: five roles with provider → model → reasoning-effort selectors and three capability pools; local CLIs as role owners; a verification CLI; a multi-model review panel; and the gate that keeps collaboration off until `/pstack` is declared.
 
 ## Verify
 

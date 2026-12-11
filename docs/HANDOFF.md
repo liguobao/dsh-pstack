@@ -1,5 +1,22 @@
 # Handoff
 
+## Current update — 0.52.0 (2026-12-11)
+
+The original handover below records historical state. The current entry is the
+ordinary `/pstack` skill (supports an accompanying task); only `/pstack-off`
+registers a native command and retains exit-time history compaction. Entry no
+longer lives in `lib/enter-mode.mjs`.
+
+`lib/mode-state.mjs` observes committed skill messages, restores live sessions
+and matches exact normalized session ids. Skill previews never record entry.
+The browser only persists host-confirmed state, under a new `confirmed` storage
+key so older draft-written notes cannot activate a conversation.
+
+All 18 tests passed using the installed DSH 0.2.2-rc.5 runtime, including real
+SessionStore events and deterministic native compaction. Resource, link,
+decision-log and client-render checks passed. This release has not been
+reinstalled or visually checked in the desktop UI.
+
 Written because the previous agent lost the operator's confidence over a run of
 self-inflicted regressions. This is the state of the repository as handed over,
 what went wrong, and what has not been done. It is deliberately blunt.

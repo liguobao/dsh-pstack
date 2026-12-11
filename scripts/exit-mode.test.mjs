@@ -3,7 +3,7 @@ import test from 'node:test'
 import { registerExitCommand, EXIT_INSTRUCTION } from '../lib/exit-mode.mjs'
 import { apply } from '../index.js'
 
-function fixture({ tokens = 16000, idle = Promise.resolve(), compact, threshold, missing = [], onMode } = {}) {
+function fixture({ tokens = 16000, idle = Promise.resolve(), compact, threshold, missing = [], aliases = [] } = {}) {
   const messages = [{ role: 'system', content: [], source: { kind: 'system-prompt' } },
     { role: 'user', content: [], source: { kind: 'skill-invocation', name: 'pstack' } }]
   const calls = []
@@ -27,7 +27,7 @@ function fixture({ tokens = 16000, idle = Promise.resolve(), compact, threshold,
   }
   for (const key of missing) delete services[key]
   const ctx = { get: key => services[key], effect: factory => { teardown = factory() } }
-  const registered = registerExitCommand(ctx, { ...(threshold === undefined ? {} : { exitCompactMinTokens: threshold }), onMode })
+  const registered = registerExitCommand(ctx, { ...(threshold === undefined ? {} : { exitCompactMinTokens: threshold }), aliases })
   const invoke = (options = {}) => handler({ agent, commandId: 'exit-1', rawInput: '', signal: new AbortController().signal, ...options })
   return { calls, messages, agent, services, invoke, registered, teardown: () => teardown() }
 }
@@ -48,58 +48,39 @@ test('long history compacts once in the original agent and reports the measured 
   assert.equal(f.calls.filter(call => call === 'compact').length, 2)
 })
 
-test('every successful exit reports its session, including repeated exit', async () => {
-  const seen = []
-  const f = fixture({ onMode: invocation => seen.push(invocation.agent.session.id) })
-  assert.equal((await f.invoke()).kind, 'success')
-  assert.equal((await f.invoke()).kind, 'success')
-  assert.deepEqual(seen, ['session-exit-test', 'session-exit-test'])
-  const failed = fixture({ onMode: () => assert.fail('failed exit reported a transition') })
-  failed.services.sessions.flush = async () => { throw new Error('disk full') }
-  assert.equal((await failed.invoke()).kind, 'error')
-})
-
-test('apply wires both command callbacks to the per-session mode route', async () => {
+test('a committed skill load and native exit update only their own session', async () => {
   const commands = new Map()
-  let route
+  const listeners = new Map()
+  let route, provider
   const f = fixture({ tokens: 100 })
   const services = { ...f.services,
     commands: { register: definition => { commands.set(definition.name, definition); return () => {} } },
-    skills: { get: async () => ({ content: 'mode skill body' }) },
     webServer: { register: spec => { route = spec.handler; return () => {} } },
   }
-  apply({ get: key => services[key], effect: () => {}, skills: { registerProvider: () => {} } }, {})
+  apply({ get: key => services[key], on: (name, callback) => listeners.set(name, callback),
+    effect: () => {}, skills: { registerProvider: create => { provider = create() } } }, {})
   const query = async id => {
     let body
     await route({ url: `/api/dsh-pstack/mode?session=${encodeURIComponent(id)}` },
       { writeHead: status => assert.equal(status, 200), end: text => { body = JSON.parse(text) } })
     return body
   }
-  for (const [index, identity] of [
-    { session: 'session-wiring-a' },
-    { sessionId: 'wiring-b' },
-    { id: 'session-wiring-c' },
-  ].entries()) {
-    const asked = `session-wiring-${String.fromCharCode(97 + index)}`
-    const agent = { ...f.agent, session: { ...f.agent.session, id: identity.session },
-      sessionId: identity.sessionId, id: identity.id }
-    for (const [name, mode] of [['pstack', 'on'], ['pstack-off', 'off']]) {
-      const result = await commands.get(name).handler({ agent, rawInput: '', commandId: name,
-        signal: new AbortController().signal })
-      assert.equal(result.kind, 'success')
-      const answer = await query(asked)
-      assert.equal(answer.mode, mode)
-      assert.equal(answer.known, true)
-      assert.equal(answer.fallback, false)
-      assert.equal(answer.asked, asked)
-      if (index === 0 && mode === 'on') {
-        const mismatch = await query('session-different-browser-id')
-        assert.equal(mismatch.mode, 'on')
-        assert.equal(mismatch.fallback, true)
-      }
-    }
+  assert.equal(commands.has('pstack'), false)
+  const entries = await provider.list()
+  await provider.get(entries.find(entry => entry.name === 'pstack'))
+  assert.equal((await query('session-skill-test')).known, false)
+  const session = { ...f.agent.session, id: 'session-skill-test' }
+  session.append = (type, data) => {
+    f.agent.session.append(type, data)
+    listeners.get('session/event')(session, { type, data })
   }
-  assert.equal((await query('session-wiring-a')).mode, 'off')
+  session.append('user/message', { role: 'user', source: { kind: 'skill-invocation', name: 'pstack', form: 'instructions' } })
+  assert.equal((await query('session-skill-test')).mode, 'on')
+  assert.equal((await query('session-unrelated')).known, false)
+  const result = await commands.get('pstack-off').handler({ agent: { ...f.agent, session },
+    rawInput: '', commandId: 'exit', signal: new AbortController().signal })
+  assert.equal(result.kind, 'success')
+  assert.equal((await query('session-skill-test')).mode, 'off')
   assert.equal((await query('session-unrelated')).known, false)
 })
 
@@ -193,13 +174,21 @@ test('the provider exposes one exit entry, using the native command or the fallb
     apply(ctx, {})
     const entries = await provider.list()
     const visible = entries.filter(entry => entry.invocation.userInvocable).map(entry => entry.name)
-    // Both doors are commands when the host has a command service; neither comes
-    // from the skill catalogue then. Without one, both remain skill commands.
-    assert.deepEqual(visible, native ? [] : ['pstack', 'pstack-off'])
-    assert.equal(commands.length, native ? 2 : 0)
-    if (native) assert.deepEqual(commands.map(entry => entry.name).sort(), ['pstack', 'pstack-off'])
+    assert.deepEqual(visible, native ? ['pstack'] : ['pstack', 'pstack-off'])
+    assert.equal(commands.length, native ? 1 : 0)
+    if (native) assert.deepEqual(commands.map(entry => entry.name), ['pstack-off'])
     const exit = await provider.get(entries.find(entry => entry.name === 'pstack-off'))
     assert.ok(exit.content.includes('native compaction'))
     assert.ok(!exit.content.includes('Create a fresh'))
   }
+})
+
+test('an alias re-enters after exit and permits the next native exit', async () => {
+  const f = fixture({ tokens: 100, aliases: ['work-mode'] })
+  await f.invoke()
+  f.messages.push({ role: 'user', source: { kind: 'skill-invocation', name: 'work-mode' } })
+  const result = await f.invoke()
+  assert.equal(result.kind, 'success')
+  assert.equal(f.messages.at(-1).source.name, 'pstack-off')
+  assert.equal(f.calls.filter(call => call === 'user/message').length, 2)
 })

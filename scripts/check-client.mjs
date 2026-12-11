@@ -233,7 +233,7 @@ if (card !== undefined) {
 // The installed shell passes InputZone snapshots, including the claimed token.
 {
   const host = {}
-  const notes = new Map()
+  const notes = new Map([['dsh-pstack:declared:session-live', 'on']])
   const instance = loadClient({ host, notes })
   const component = instance.seats['dsh-pstack-mode-mark']
   const props = { sessionId: 'session-live', input: { draft: '' } }
@@ -241,13 +241,13 @@ if (card !== undefined) {
   const expect = (value, label) => {
     if (shown() !== value) failures.push(`live mark ${label}: expected ${value}`)
   }
-  expect(false, 'initial')
+  expect(false, 'old draft note is not a confirmed entry')
   await instance.settle()
   props.input = { draft: '', claim: { token: '\uFFFCpstack' }, phase: 'submitting' }
   expect(true, 'claimed command with empty draft')
   await instance.settle()
   props.input = { draft: '' }
-  expect(true, 'remembered entry after dispatch')
+  expect(false, 'unconfirmed draft does not persist after dispatch')
   host.mode = 'on'
   instance.poll()
   await instance.settle()
@@ -257,7 +257,7 @@ if (card !== undefined) {
   instance.poll()
   await instance.settle()
   expect(false, 'completed exit with unreadable draft')
-  if (notes.get('dsh-pstack:declared:session-live') !== 'off') failures.push('host exit was not remembered')
+  if (notes.get('dsh-pstack:confirmed:session-live') !== 'off') failures.push('host exit was not remembered')
   instance.unmount()
   if (instance.timerCount() !== 0) failures.push('unmount left a mode poll scheduled')
   // Fresh module and React state, same browser storage, no host answer.
@@ -271,9 +271,9 @@ if (card !== undefined) {
   reload.unmount()
   props.input = { draft: '' }
   const enteredReload = loadClient({ notes })
-  if (enteredReload.render(enteredReload.seats['dsh-pstack-mode-mark'], props) == null) failures.push('reload forgot the entry note')
+  if (enteredReload.render(enteredReload.seats['dsh-pstack-mode-mark'], props) != null) failures.push('unsubmitted draft overwrote the confirmed exit')
   await enteredReload.settle()
-  if (enteredReload.render(enteredReload.seats['dsh-pstack-mode-mark'], props) == null) failures.push('unknown host overrode entry note')
+  if (enteredReload.render(enteredReload.seats['dsh-pstack-mode-mark'], props) != null) failures.push('unknown host overrode the confirmed exit')
   enteredReload.unmount()
 }
 
