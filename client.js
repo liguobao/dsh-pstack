@@ -849,6 +849,71 @@ window.__ModuleLoader__.load({
       'not-verified': '收尾未验证',
     }
 
+    const COLLAB_NODE = 'pstack-collaboration'
+    let standaloneCollaboration = false
+
+    // Project the existing tool lifecycle into a separate Chat row. No new
+    // session event or model-facing message is needed to place the panel.
+    const collaborationNode = {
+      kind: COLLAB_NODE,
+      target: 'chat',
+      match: {
+        'assistant/live-chunk': event => {
+          const chunk = event.data.chunk
+          const call = chunk.type === 'tool-call-delta' ? chunk : chunk.type === 'block-end' && chunk.block.type === 'tool-call' ? chunk.block : null
+          return call?.name === 'pstack_collaboration' ? { id: String(call.id), role: 'start', exclusive: true } : null
+        },
+        'tool/call': event => collaborationMatch(event, true),
+        'tool/ptc-dispatch-start': event => collaborationMatch(event, false),
+        'tool/ptc-dispatch': event => collaborationMatch(event, false),
+        'tool/result': event => event.surfaceOp === 'append'
+          ? { id: String(event.data.message.source.callId), role: 'update',
+            ...(event.data.meta?.pstackCollaboration === true ? { exclusive: true } : {}) } : null,
+      },
+      start: (_context, { event }) => event.type === 'assistant/live-chunk' ? { phase: 'preparing' } : collaborationCall(event),
+      update: (context, { event }) => {
+        if (['tool/call', 'tool/ptc-dispatch-start', 'tool/ptc-dispatch'].includes(event.type)) return collaborationCall(event)
+        if (!context.state?.block || event.type !== 'tool/result') return context.state
+        return { ...context.state, phase: 'result',
+          block: { call: { name: 'pstack_collaboration', argsRaw: context.state.block.argsRaw },
+            content: event.data.message.content, isError: event.data.message.isError === true } }
+      },
+      buildViewNode: context => !context.start || context.state?.action !== 'start' ? null : {
+        key: context.key, id: context.id, kind: COLLAB_NODE, target: 'chat',
+        anchorSeq: context.state.seq, location: context.start.location,
+        visibility: 'visible', groupTree: 'turn', data: context.state,
+      },
+    }
+
+    function collaborationMatch(event, exclusive) {
+      if (event.data.name !== 'pstack_collaboration') return null
+      try {
+        const args = typeof event.data.arguments === 'string' ? JSON.parse(event.data.arguments) : event.data.arguments
+        return ['start', 'finish'].includes(args?.action)
+          ? { id: String(event.data.callId ?? event.data.subCallId), role: 'start', ...(exclusive ? { exclusive: true } : {}) } : null
+      } catch { return null }
+    }
+
+    function collaborationCall(event) {
+      const argsRaw = typeof event.data.arguments === 'string' ? event.data.arguments : JSON.stringify(event.data.arguments)
+      const finished = event.type === 'tool/ptc-dispatch'
+      return { seq: event.seq, callId: String(event.data.callId ?? event.data.subCallId), action: JSON.parse(argsRaw).action,
+        phase: finished ? 'result' : 'start', block: finished
+          ? { call: { name: event.data.name, argsRaw }, content: event.data.content ?? [], isError: event.data.isError === true }
+          : { name: event.data.name, argsRaw } }
+    }
+
+    function CollaborationNode(props) {
+      return h(CollaborationPanel, { ...props, ...props.node.data })
+    }
+
+    function CollaborationTool(props) {
+      let args = {}
+      try { args = JSON.parse(props.block?.argsRaw ?? props.block?.call?.argsRaw ?? '{}') } catch { /* incomplete call */ }
+      const unprojectedError = props.phase === 'result' && props.block?.isError && args.action !== 'start'
+      return !standaloneCollaboration || unprojectedError ? h(CollaborationPanel, props) : null
+    }
+
     function CollaborationPanel(props) {
       let args = {}
       try { args = JSON.parse(props.block?.argsRaw ?? props.block?.call?.argsRaw ?? '{}') } catch { /* incomplete call */ }
@@ -898,9 +963,10 @@ window.__ModuleLoader__.load({
         style: { width: '100%', minWidth: 0, border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 10,
           overflow: 'hidden', color: 'var(--dsw-alias-label-primary)', margin: '10px 0' },
       },
-      h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 14px' } },
-        h('strong', { style: { fontSize: 13 } }, group?.title ?? args.title ?? '多 Agent 协作'),
-        h('span', { role: 'status', style: small }, group?.audit?.closeout?.verdict === 'VERIFIED_WITH_DEGRADATION'
+      h('details', { open: true, 'aria-label': '多 Agent 讨论' },
+      h('summary', { style: { padding: '12px 14px', cursor: 'pointer', overflowWrap: 'anywhere' } },
+        h('strong', { style: { fontSize: 13 } }, `多 Agent 讨论 · ${group?.title ?? args.title ?? '并行协作'}`),
+        h('span', { role: 'status', style: { ...small, float: 'right', marginLeft: 12 } }, group?.audit?.closeout?.verdict === 'VERIFIED_WITH_DEGRADATION'
           ? '已完成 · 编排降级' : group ? COLLAB_STATUS[group.status] ?? '状态待确认' : '正在建立面板')),
       current.error ? h('p', { role: 'status', style: { ...small, padding: '0 14px' } }, current.error) : null,
       !group || group.agents.length === 0
@@ -928,7 +994,7 @@ window.__ModuleLoader__.load({
         agent.conclusion ? h('div', { style: { marginTop: 12 } },
           h('div', { style: small }, agent.status === 'completed' ? '结论' : '已返回的部分结果'),
           h('p', { style: { ...body, maxHeight: 280, overflowY: 'auto' } }, agent.conclusion)) : null,
-        group.selected.includes(agent.id) ? h('div', { style: { ...small, marginTop: 10, color: 'var(--dsw-alias-brand-primary)' } }, '主 Agent 已选用') : null))),
+        group.selected.includes(agent.id) ? h('div', { style: { ...small, marginTop: 10, color: 'var(--dsw-alias-brand-primary)' } }, '主 Agent 已选用') : null)))),
       h('div', { style: { borderTop: '1px solid var(--dsw-alias-border-l1)', padding: '12px 14px' } },
         h('strong', { style: { fontSize: 13 } }, '主 Agent 汇总'),
         group?.audit?.issues?.length ? h('p', { role: 'status', style: { ...body, marginTop: 8 } },
@@ -962,12 +1028,14 @@ window.__ModuleLoader__.load({
       // No locale is registered, so none is claimed: a registration naming an
       // unregistered namespace is a lie the slot system may reject. And a seat
       // that throws must not take the others with it.
-      const seat = (slot, spec, component) => {
+      const seat = (slot, spec, component, owner = ctx) => {
         try {
-          ctx.slots.inject(slot, () => ctx.slots.register(spec, component))
+          owner.slots.inject(slot, () => owner.slots.register(spec, component))
           console.info('[dsh-pstack] seated ' + slot)
+          return true
         } catch (error) {
           console.error('[dsh-pstack] failed to seat ' + slot, error)
+          return false
         }
       }
 
@@ -984,7 +1052,25 @@ window.__ModuleLoader__.load({
         ModeMark)
       seat('tool.call.toolview',
         { name: 'tool.call.toolview', key: 'pstack_collaboration' },
-        CollaborationPanel)
+        CollaborationTool)
+      const registerDiscussion = scope => {
+        const events = scope.get?.('uiConversation')?.events
+        if (typeof events?.register !== 'function') return
+        try {
+          const dispose = events.register(collaborationNode)
+          if (!seat('conversation.chat.node', { name: 'conversation.chat.node', key: COLLAB_NODE }, CollaborationNode, scope)) {
+            dispose()
+            return
+          }
+          scope.effect(() => {
+            standaloneCollaboration = true
+            return () => { standaloneCollaboration = false }
+          })
+        } catch (error) {
+          console.error('[dsh-pstack] standalone discussion unavailable', error)
+        }
+      }
+      if (typeof ctx.inject === 'function') ctx.inject(['uiConversation'], registerDiscussion)
       for (const name of ['pstack_preflight', 'pstack_verify', 'pstack_closeout']) {
         seat('tool.call.toolview', { name: 'tool.call.toolview', key: name }, AuditTool)
       }

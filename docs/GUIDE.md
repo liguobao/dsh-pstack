@@ -44,7 +44,7 @@ Roles can also use `cli:<id>` with a discovered executable or explicit path over
 
 ## Collaboration and delivery
 
-The main agent frames work in ordinary text and opens `pstack_collaboration` before spawning real participants. Columns show public progress, model identities, tool activity and conclusions. The main agent explains selection in text and supplies the summary below the columns. Narrow panels scroll horizontally; unsupported hosts use attributed text. Hidden reasoning, tool arguments and raw results are excluded. Panels and audit state are memory-only and do not replay after plugin reload.
+The main agent frames work in ordinary text and opens `pstack_collaboration` before spawning real participants. An independent “多 Agent 讨论” title in the transcript folds the horizontal participant columns and defaults open; it sits outside the tool-call group. Columns show public progress, model identities, tool activity and conclusions, with bounded progress/conclusion areas. The main agent explains selection in text and supplies the summary below, which stays visible when discussion is folded. Narrow panels scroll horizontally; older hosts fall back to the tool panel and unsupported hosts use attributed text. Hidden reasoning, tool arguments and raw results are excluded. Panels and audit state are memory-only and do not replay after plugin reload.
 
 Call `pstack_preflight` with a role key or `pool:strong` before delegation. Failed explicit selection must not silently become inherited execution. A deliberate alternative needs a public `fallbackReason`.
 

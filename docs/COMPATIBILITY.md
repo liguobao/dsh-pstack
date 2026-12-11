@@ -8,6 +8,12 @@ Version 0.55.0 integration tests use the installed DSH **0.2.2-rc.5** modules. T
 
 These are offline host integration tests with deterministic catalogue/call-configuration responses. They do not claim a paid cross-provider model run, credential validity, or a newly reinstalled desktop UI check. The client fixture separately renders the unchanged browser module. Earlier installed-app checks established settings and mode-mark surfaces; they do not establish new authorization behavior in a live model run.
 
+## Standalone discussion — 0.56.0
+
+Independent discussion rows use `uiConversation.events.register`, exclusive Chat-target matches, the keyed `conversation.chat.node` slot and `groupTree=turn`. These contracts were checked with the installed 0.2.2-rc.5 assembler, tool projection and process-grouping sources. The test verifies that named streaming chunks and successful start/finish receipts do not create a duplicate tool panel, while ordinary tools keep their group. Fixtures supply observable plumbing. The rendered-component browser preview was clicked through expansion and collapse, confirming the summary stays visible; a restarted application window was not visually inspected. Hosts without the conversation service retain the existing tool-panel fallback.
+
+The row anchor can be reconstructed from ordinary tool events, but the live participant content remains memory-only as documented below; this change does not introduce durable panel replay after host restart.
+
 ## Model authorization dependency
 
 DSH records a log-only `subagent/model-selection-policy` event whose payload is **allowedModels**, an array of nonempty `{ provider, model }` pairs. It is a registered host event, unlike custom `pstack/*` types. The event does not enter model-facing history.

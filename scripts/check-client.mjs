@@ -127,7 +127,9 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
     snapshot: (select, value) => { react.useState(value); return select(value) },
     render: (component, props) => {
       hookIndex = 0
-      return component(props)
+      let node = component(props)
+      while (typeof node?.type === 'function') node = node.type(node.props)
+      return node
     },
     settle: () => new Promise((resolve) => setTimeout(resolve, 25)),
   }
@@ -327,7 +329,9 @@ if (card !== undefined) {
   for (const label of ['Agent A', 'Agent B', 'Agent C', '公开进展 a', '公开进展 b', '公开进展 c', '工具活动', '主 Agent 汇总']) {
     if (!json.includes(label)) failures.push(`panel did not render ${label}`)
   }
-  const participants = tree.children.find(node => node?.props?.['aria-label'] === '并行参与者')
+  const discussion = tree.children.find(node => node?.type === 'details')
+  if (!discussion || !discussion.props.open || discussion.children[0]?.type !== 'summary') failures.push('the discussion has no independent collapsible title')
+  const participants = discussion?.children.find(node => node?.props?.['aria-label'] === '并行参与者')
   if (participants?.props?.style?.gridAutoFlow !== 'column') failures.push('participants do not share a horizontal container')
   if (tree.children.at(-1)?.children?.[0]?.children?.[0] !== '主 Agent 汇总') failures.push('the main summary is not below the participant row')
   host.collaboration.agents[0].progress = '新进度：已验证接口'
