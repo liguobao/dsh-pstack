@@ -131,7 +131,7 @@
     },
     {
       "name": "interrogate",
-      "description": "Use for \\\"interrogate\\\", \\\"adversarial review\\\", \\\"multi-model review\\\", \\\"challenge this\\\", \\\"stress test this code\\\", \\\"find blind spots\\\", or \\\"tear this apart\\\". Adversaries try to break a change or design, and only findings proven by a run survive.",
+      "description": "Use for \\\"interrogate\\\", \\\"multi-model review\\\", \\\"challenge this\\\", \\\"stress test this code\\\", or \\\"find blind spots\\\". Independent reviewers identify defects in a change or design; only findings proven by a run survive.",
       "group": "skill",
       "body": "skills/interrogate/SKILL.md",
       "resourceBase": "skills/interrogate/",

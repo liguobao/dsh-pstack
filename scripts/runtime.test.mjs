@@ -104,6 +104,123 @@ test('host policy uses allowedModels, cannot be replaced by a global preference,
   assert.equal((await f.before({ provider: 'openai', model: 'code' })).kind, 'allow')
 })
 
+test('incomplete native selection is a usage error, not an authorization failure, even after tools/result', async t => {
+  const f = await fixture(t)
+  f.parent.append('subagent/model-selection-policy', { allowedModels: [{ provider: 'deepseek', model: 'pro' }] })
+  for (const args of [{ model: 'pro' }, { provider: 'deepseek' }, { reasoning_effort: 'high' }, { provider: '', model: 'pro' }, { provider: 'deepseek', model: 'pro', reasoning_effort: '' }]) {
+    const result = await f.before(args)
+    assert.equal(result.kind, 'deny')
+    assert.match(result.reason, /provider.*model/)
+    assert.doesNotMatch(result.reason, /授权阻止/)
+    f.emit('tools/result', { agent: f.agent, name: 'subagent', arguments: args }, { isError: true })
+  }
+  assert.ok(f.runtime.query('parent').issues.some(item => item.kind === 'usage'))
+  assert.ok(f.runtime.query('parent').issues.every(item => item.kind !== 'routing'))
+  assert.equal((await f.before({ provider: 'deepseek', model: 'pro' })).kind, 'allow')
+  assert.equal((await f.before({ provider: 'deepseek', model: 'nope' })).kind, 'deny')
+  assert.ok(f.runtime.query('parent').issues.some(item => item.kind === 'routing' && item.route === 'deepseek/nope'))
+})
+
+test('spawn observation requires a registered child output and survives new tasks without proving their participation', async t => {
+  const f = await fixture(t)
+  f.parent.append('subagent/model-selection-policy', { allowedModels: [{ provider: 'openai', model: 'code' }] })
+  let result = await f.call('pstack_preflight')
+  assert.equal(result.roles['feature-refactoring'].spawnVerified, false)
+  assert.match(result.roles['feature-refactoring'].spawnMessage, /尚未观测/)
+  f.parent.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
+  assert.equal((await f.call('pstack_preflight')).roles['feature-refactoring'].spawnVerified, false)
+  const child = f.session('real-coder', 'parent')
+  f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: 'real-run' })
+  assert.equal((await f.call('pstack_preflight')).roles['feature-refactoring'].spawnVerified, false)
+  child.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
+  result = await f.call('pstack_preflight')
+  const observation = result.roles['feature-refactoring'].spawnObservation
+  assert.equal(result.roles['feature-refactoring'].spawnVerified, true)
+  assert.equal(result.pools.strong.selected.spawnVerified, true)
+  assert.equal(observation.childSessionId, child.id)
+  assert.ok(Number.isFinite(Date.parse(observation.firstObservedAt)))
+  const messages = [{ source: { kind: 'user' } }]
+  await f.hooks.get('agent/pre-step')[0]({ agent: f.agent, signal: new AbortController().signal }, async () => ({ kind: 'enter', messages }))
+  assert.equal((await f.call('pstack_preflight')).roles['feature-refactoring'].spawnVerified, true)
+  assert.deepEqual(f.runtime.query('parent').actualRoutes, {})
+  assert.deepEqual(f.runtime.query('parent').writingRoutes, {})
+  assert.deepEqual((await f.call('pstack_preflight')).roles['feature-refactoring'].spawnObservation, observation)
+  f.emit('session/disposed', f.parent)
+  assert.equal((await f.call('pstack_preflight')).roles['feature-refactoring'].spawnVerified, false)
+})
+
+test('parent-only coding and a read-only configured coder cannot pass; a real scoped write repairs the participation gate', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight')
+  f.parent.append('assistant/message', { message: { source: { provider: 'deepseek', model: 'flash' } } })
+  const dispatch = f.hooks.get('tools/execute')[0]
+  await dispatch({ agent: f.agent, name: 'bash' }, async () => {
+    await writeFile(join(f.cwd, 'source.js'), 'parent implementation')
+    return { isError: false }
+  })
+  await f.call('pstack_verify', { scope: 'Review implementation' })
+  let result = await f.call('pstack_closeout')
+  assert.equal(result.verdict, 'NOT_VERIFIED')
+  assert.match(result.message, /编码路由未参与/)
+  assert.equal(result.writingRoutes['deepseek/flash'], 1)
+  const child = f.session('coder', 'parent'), coder = { session: child }
+  f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: 'coder-run' })
+  child.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
+  await dispatch({ agent: coder, name: 'bash' }, async () => ({ isError: false }))
+  assert.equal((await f.call('pstack_closeout')).verdict, 'NOT_VERIFIED')
+  // A review binding selected later must not replace the coding obligation.
+  await f.call('pstack_preflight', { binding: 'judgment-and-prose' })
+  assert.match((await f.call('pstack_closeout')).message, /feature-refactoring/)
+  await dispatch({ agent: coder, name: 'edit' }, async () => {
+    await writeFile(join(f.cwd, 'source.js'), 'implementation by configured coder')
+    return { isError: false }
+  })
+  await f.call('pstack_verify', { scope: 'Review coder implementation' })
+  result = await f.call('pstack_closeout')
+  assert.equal(result.verdict, 'VERIFIED')
+  assert.equal(result.writingRoutes['openai/code'], 1)
+  assert.ok(result.issues.every(item => item.kind !== 'participation'))
+})
+
+test('unrelated writes, failed tools and overlapping mutators do not invent coding participation', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight')
+  f.parent.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
+  const dispatch = f.hooks.get('tools/execute')[0]
+  const outside = await mkdtemp(join(tmpdir(), 'pstack-unrelated-'))
+  t.after(() => rm(outside, { recursive: true, force: true }))
+  await dispatch({ agent: f.agent, name: 'write' }, async () => {
+    await writeFile(join(outside, 'probe.txt'), 'not repository code')
+    return { isError: false }
+  })
+  await dispatch({ agent: f.agent, name: 'edit' }, async () => ({ isError: true }))
+  let entered, release
+  const ready = new Promise(resolve => { entered = resolve })
+  const pending = dispatch({ agent: f.agent, name: 'bash' }, async () => {
+    entered()
+    await new Promise(resolve => { release = resolve })
+    return { isError: false }
+  })
+  await ready
+  await dispatch({ agent: f.agent, name: 'edit' }, async () => {
+    await writeFile(join(f.cwd, 'source.js'), 'overlapping mutation')
+    return { isError: false }
+  })
+  release(); await pending
+  assert.deepEqual(f.runtime.query('parent').writingRoutes, {})
+  assert.equal(f.runtime.query('parent').codeChanged, true)
+})
+
+test('provider refusals in child turn/end become a readable branch failure without any successful spawn claim', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight')
+  const child = f.session('refused-reviewer', 'parent')
+  f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: 'refused-run' })
+  child.append('turn/end', { reason: { kind: 'error', error: { message: 'cyber_policy: This content was flagged for possible cybersecurity risk.' } } })
+  assert.match(f.runtime.query('parent').issues.find(item => item.kind === 'routing').message, /上游内容策略拒绝.*不自动改写重试/)
+  assert.deepEqual(f.runtime.query('parent').observedSpawns, {})
+})
+
 test('an authorized catalogue entry is still blocked when the adapter or native selection mechanism rejects it', async t => {
   const f = await fixture(t)
   f.parent.append('subagent/model-selection-policy', { allowedModels: [{ provider: 'openai', model: 'code' }] })
@@ -311,6 +428,13 @@ test('late output from a previous task cannot prove that a configured coder part
   await start({ kind: 'user' })
   child.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
   assert.equal(f.runtime.query('parent').actualRoutes['openai/code'], undefined)
+  const dispatch = f.hooks.get('tools/execute')[0]
+  await dispatch({ agent: { session: child }, name: 'edit' }, async () => {
+    await writeFile(join(f.cwd, 'source.js'), 'late old task change')
+    return { isError: false }
+  })
+  f.emit('tools/result', { agent: { session: child }, name: 'edit' }, { isError: false })
+  assert.deepEqual(f.runtime.query('parent').writingRoutes, {})
 })
 
 test('native host policy and runtime tools reproduce the missing-policy rejection without spending model tokens', { skip: !process.env.DSH_HOST_MODULE_ROOT }, async t => {
@@ -356,4 +480,27 @@ test('native host policy and runtime tools reproduce the missing-policy rejectio
   const nativeAssert = runInNewContext(`(${assertion})`)
   assert.throws(() => nativeAssert(undefined, agent.options, { provider: 'openai', model: 'code' }), /not allowed/)
   assert.doesNotThrow(() => nativeAssert({ routes: [{ provider: 'openai', model: 'code' }] }, agent.options, { provider: 'openai', model: 'code' }))
+  // Use the installed host implementation, not the report's assumption that
+  // model-only requests inherit the provider. The host requires the full pair.
+  const selection = source.match(/function requestedAgentOptions\([^]*?\n\}/)?.[0]
+  const hasRequest = source.match(/function hasDelegationModelRequest\([^]*?\n\}/)?.[0]
+  const nonEmpty = source.match(/function assertNonEmpty\([^]*?\n\}/)?.[0]
+  assert.ok(selection && hasRequest && nonEmpty)
+  const nativeRequest = runInNewContext(`(() => { ${assertion}; ${hasRequest}; ${nonEmpty}; return (${selection}) })()`)
+  assert.throws(() => nativeRequest(undefined, { model: 'code' }, true, { routes: [{ provider: 'openai', model: 'code' }] }, agent.options), /supplied together/)
+  assert.doesNotThrow(() => nativeRequest(undefined, { provider: 'openai', model: 'code' }, true, { routes: [{ provider: 'openai', model: 'code' }] }, agent.options))
+  const routingBeforeUsage = runtime.query(session.id).issues.filter(item => item.kind === 'routing').length
+  const incomplete = { agent, name: 'subagent', arguments: Object.freeze({ model: 'code' }) }
+  const denied = await agentEvents(ctx, agent).waterfall('tools/pre-execute', incomplete, async () => ({ kind: 'allow' }))
+  assert.match(denied.reason, /provider.*model/)
+  assert.equal(runtime.query(session.id).issues.filter(item => item.kind === 'routing').length, routingBeforeUsage)
+  session.append('assistant/message', { turn: 1, step: 1, stream: [], message: {
+    id: 'native-author', role: 'assistant', source: { provider: 'deepseek', model: 'flash' }, content: [{ type: 'text', text: 'Implement the scoped source change' }],
+  } }, { surfaceOp: 'append' })
+  const wrote = await agentEvents(ctx, agent).waterfall('tools/execute', { agent, name: 'edit' }, async () => {
+    await writeFile(join(f.cwd, 'source.js'), 'native scoped tool write')
+    return { isError: false, value: {}, content: [] }
+  })
+  assert.equal(wrote.isError, false)
+  assert.equal(runtime.query(session.id).writingRoutes['deepseek/flash'], 1)
 })
