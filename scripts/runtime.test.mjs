@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { normalizeConfig, renderSettings } from '../lib/settings.mjs'
 import { routeHealth, sessionAuthorization } from '../lib/model-catalog.mjs'
 import { preflightSession, registerSessionRuntime } from '../lib/session-runtime.mjs'
-import { projectChecks, projectFingerprint, nodeEnvironment } from '../lib/project-checks.mjs'
+import { projectChecks, projectFingerprint, projectFingerprintSync, nodeEnvironment } from '../lib/project-checks.mjs'
 import { verifyProject, runReviewer } from '../lib/verification.mjs'
 import { registerCollaboration } from '../lib/collaboration.mjs'
 import { registerConfigRoute } from '../lib/settings-route.mjs'
@@ -209,6 +209,110 @@ test('unrelated writes, failed tools and overlapping mutators do not invent codi
   release(); await pending
   assert.deepEqual(f.runtime.query('parent').writingRoutes, {})
   assert.equal(f.runtime.query('parent').codeChanged, true)
+})
+
+test('child lifecycle attributes a configured coder without any child tools/execute notification', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight')
+  const child = f.session('event-only-coder', 'parent')
+  f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: 'event-run' })
+  child.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
+  // Production-shaped: the file really changes, but no child tools hook runs.
+  await writeFile(join(f.cwd, 'probe-gpt.txt'), 'delegated implementation\n')
+  child.append('turn/end', { reason: { kind: 'completed' } })
+  f.emit('session/disposed', child) // Must not double count the completed run.
+  assert.equal(f.runtime.query('parent').writingRoutes['openai/code'], 1)
+  await f.call('pstack_verify', { scope: 'Review delegated change' })
+  const result = await f.call('pstack_closeout')
+  assert.ok(result.issues.every(item => !['participation', 'attribution'].includes(item.kind)))
+})
+
+test('parent mutation during an event-only child run reports attribution unobserved, not nonparticipation', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight')
+  const child = f.session('overlapped-coder', 'parent')
+  f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: 'overlap-run' })
+  child.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
+  await writeFile(join(f.cwd, 'probe-gpt.txt'), 'child change')
+  f.parent.append('assistant/message', { message: { source: { provider: 'deepseek', model: 'flash' } } })
+  await f.hooks.get('tools/execute')[0]({ agent: f.agent, name: 'bash' }, async () => {
+    await writeFile(join(f.cwd, 'probe-root.txt'), 'parent change')
+    return { isError: false }
+  })
+  child.append('turn/end', { reason: { kind: 'completed' } })
+  assert.deepEqual(f.runtime.query('parent').writingRoutes, {})
+  await f.call('pstack_verify', { scope: 'Review changes' })
+  const result = await f.call('pstack_closeout')
+  assert.equal(result.verdict, 'NOT_VERIFIED')
+  assert.ok(result.issues.some(item => item.kind === 'attribution' && /归因未观测.*overlapped-coder/.test(item.message)))
+  assert.ok(result.issues.every(item => item.kind !== 'participation'))
+})
+
+test('lifecycle fallback recovers a route learned after tool dispatch without double counting tool evidence', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight')
+  for (const lateRoute of [true, false]) {
+    const child = f.session(`late-route-${lateRoute}`, 'parent')
+    f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: child.id })
+    const output = () => child.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
+    if (!lateRoute) output()
+    await f.hooks.get('tools/execute')[0]({ agent: { session: child }, name: 'write' }, async () => {
+      await writeFile(join(f.cwd, 'source.js'), String(lateRoute))
+      return { isError: false }
+    })
+    if (lateRoute) output()
+    child.append('turn/end', { reason: { kind: 'completed' } })
+  }
+  assert.equal(f.runtime.query('parent').writingRoutes['openai/code'], 2)
+})
+
+test('lifecycle evidence excludes unchanged, outside, failed, interrupted and concurrent child writes', async t => {
+  for (const mode of ['unchanged', 'outside', 'failed-tool', 'failed-turn', 'disposed', 'concurrent', 'unknown-route']) {
+    await t.test(mode, async t => {
+      const f = await fixture(t)
+      await f.call('pstack_preflight')
+      const child = f.session('candidate', 'parent')
+      f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: mode })
+      if (mode !== 'unknown-route') child.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
+      if (mode === 'concurrent') {
+        const peer = f.session('peer', 'parent')
+        f.emit('subagent/start', { id: peer.id, parentSessionId: 'parent', runId: 'peer-run' })
+      }
+      if (mode === 'outside') {
+        const outside = await mkdtemp(join(tmpdir(), 'pstack-outside-'))
+        t.after(() => rm(outside, { recursive: true, force: true }))
+        await writeFile(join(outside, 'unrelated.txt'), 'outside project')
+      } else if (mode !== 'unchanged') await writeFile(join(f.cwd, 'source.js'), mode)
+      if (mode === 'failed-tool') child.append('tool/result', { message: { content: [{ type: 'tool-result', isError: true }] } })
+      if (mode === 'disposed') f.emit('session/disposed', child)
+      else child.append('turn/end', { reason: { kind: mode === 'failed-turn' ? 'error' : 'completed' } })
+      assert.deepEqual(f.runtime.query('parent').writingRoutes, {})
+      const result = await f.call('pstack_closeout')
+      assert.ok(result.issues.some(item => item.kind === (['unchanged', 'outside'].includes(mode) ? 'participation' : 'attribution')))
+    })
+  }
+})
+
+test('synchronous lifecycle fingerprints match asynchronous source fingerprints', async t => {
+  const f = await fixture(t)
+  assert.equal(projectFingerprintSync(f.cwd, f.settings.decisionLog), await projectFingerprint(f.cwd, f.settings.decisionLog))
+})
+
+test('child cwd outside the owner project cannot supply tool or lifecycle participation', async t => {
+  const f = await fixture(t)
+  await f.call('pstack_preflight')
+  const outside = await mkdtemp(join(tmpdir(), 'pstack-child-cwd-'))
+  t.after(() => rm(outside, { recursive: true, force: true }))
+  const child = f.session('outside-coder', 'parent')
+  child.header.cwd = outside
+  f.emit('subagent/start', { id: child.id, parentSessionId: 'parent', runId: 'outside-cwd-run' })
+  child.append('assistant/message', { message: { source: { provider: 'openai', model: 'code' } } })
+  await f.hooks.get('tools/execute')[0]({ agent: { session: child }, name: 'write' }, async () => {
+    await writeFile(join(outside, 'probe.txt'), 'not owner project')
+    return { isError: false }
+  })
+  child.append('turn/end', { reason: { kind: 'completed' } })
+  assert.deepEqual(f.runtime.query('parent').writingRoutes, {})
 })
 
 test('provider refusals in child turn/end become a readable branch failure without any successful spawn claim', async t => {
@@ -434,7 +538,9 @@ test('late output from a previous task cannot prove that a configured coder part
     return { isError: false }
   })
   f.emit('tools/result', { agent: { session: child }, name: 'edit' }, { isError: false })
+  child.append('turn/end', { reason: { kind: 'completed' } })
   assert.deepEqual(f.runtime.query('parent').writingRoutes, {})
+  assert.deepEqual(f.runtime.query('parent').attributionGaps, [])
 })
 
 test('native host policy and runtime tools reproduce the missing-policy rejection without spending model tokens', { skip: !process.env.DSH_HOST_MODULE_ROOT }, async t => {
