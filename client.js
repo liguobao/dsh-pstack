@@ -261,13 +261,34 @@ window.__ModuleLoader__.load({
         if (Array.isArray(entries)) note('useConversation.grouped', entries)
       }
 
+      if (typeof props.useTrajectory === 'function') {
+        let trajectory
+        try {
+          trajectory = props.useTrajectory((state) => state)
+        } catch {
+          trajectory = undefined
+        }
+        const events = toArray(trajectory?.eventNodes)
+        if (events.length > 0) note('useTrajectory.eventNodes', events)
+      }
+
       if (!REPORTED_SOURCES) {
         REPORTED_SOURCES = true
         try {
+          const shapes = typeof props.useChat === 'function'
+            ? (() => {
+              try {
+                const chat = props.useChat((state) => state)
+                return `chat.order=${shapeOf(chat?.order)} chat.nodes=${shapeOf(chat?.nodes)}`
+              } catch {
+                return 'chat=throw'
+              }
+            })()
+            : 'chat=absent'
           const detail = found.map(([name, rows]) => `${name}:${rows.length}`).join(' ') || 'no rows'
           const last = found.length === 0 ? undefined : found[0][1][found[0][1].length - 1]
           const keys = last !== undefined && typeof last === 'object' ? Object.keys(last).slice(0, 8).join('/') : typeof last
-          console.info(`[dsh-pstack] mark rows: ${detail} last{${keys}}`)
+          console.info(`[dsh-pstack] mark rows: ${detail} last{${keys}} | ${shapes}`)
         } catch {
           /* diagnostics must never break a render */
         }
@@ -276,17 +297,35 @@ window.__ModuleLoader__.load({
       return found.length === 0 ? [] : found[0][1]
     }
 
+    /** Anything list-shaped, as an array: array, Map, or a plain keyed object. */
+    function toArray(value) {
+      if (Array.isArray(value)) return value
+      if (value instanceof Map) return [...value.values()]
+      if (value !== null && typeof value === 'object') return Object.values(value)
+      return []
+    }
+
     /** A keyed node map joined with its order list into a plain array. */
     function rowsFromKeyedOrder(order, nodes) {
-      // A plain array is the older shape; the keyed map is what this build returns.
-      if (Array.isArray(nodes)) return nodes
-      if (!Array.isArray(order) || nodes === null || typeof nodes !== 'object') return []
-      const rows = []
-      for (const key of order) {
-        const node = nodes[key] ?? nodes[String(key)]
-        if (node !== undefined && node !== null) rows.push(node)
+      const read = (key) => {
+        if (nodes === null || typeof nodes !== 'object') return undefined
+        if (nodes instanceof Map) return nodes.get(key) ?? nodes.get(String(key))
+        return nodes[key] ?? nodes[String(key)]
       }
-      return rows
+      const ordered = toArray(order).map(read).filter((row) => row !== undefined && row !== null)
+      if (ordered.length > 0) return ordered
+      // Order and nodes disagree about their keys; the map is still the newer truth.
+      return toArray(nodes)
+    }
+
+    /** What a value really is, for the one diagnostic line. */
+    function shapeOf(value) {
+      if (Array.isArray(value)) return `array(${value.length})`
+      if (value instanceof Map) return `map(${value.size})`
+      if (value === null) return 'null'
+      if (value === undefined) return 'undefined'
+      if (typeof value === 'object') return `object(${Object.keys(value).length})`
+      return typeof value
     }
 
     /**
