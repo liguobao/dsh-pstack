@@ -1,6 +1,6 @@
 {
   "name": "dsh-pstack",
-  "version": "0.57.0",
+  "version": "0.57.1",
   "description": "pstack for DeepSeek Harness: five roles, three model pools and bundled workflows, with a settings card and native exit-time history compaction.",
   "type": "module",
   "license": "MIT",

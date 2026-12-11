@@ -267,6 +267,36 @@ window.__ModuleLoader__.load({
       }
     }
 
+    const MODEL_NAME_CSS = `
+      @keyframes pstack-model-name-scroll {
+        0%, 15% { transform: translateX(0); }
+        85%, 100% { transform: translateX(var(--pstack-name-offset)); }
+      }
+      .pstack-model-name-scroll { animation: pstack-model-name-scroll var(--pstack-name-duration) linear infinite alternate; }
+      .pstack-model-name:hover .pstack-model-name-scroll { animation-play-state: paused; }
+      @media (prefers-reduced-motion: reduce) { .pstack-model-name-scroll { animation: none; } }
+    `
+
+    function ModelName({ label, route }) {
+      const [node, setNode] = React.useState(null)
+      const [distance, setDistance] = React.useState(0)
+      React.useEffect(() => {
+        if (!node) return
+        let alive = true
+        const measure = () => { if (alive) setDistance(Math.max(0, node.firstElementChild.scrollWidth - node.clientWidth)) }
+        measure()
+        const observer = new ResizeObserver(measure)
+        observer.observe(node)
+        observer.observe(node.firstElementChild)
+        document.fonts?.ready.then(measure)
+        return () => { alive = false; observer.disconnect() }
+      }, [node, label])
+      return h('span', { ref: setNode, className: 'pstack-model-name', title: route,
+        style: { flex: 1, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' } },
+      h('span', { className: distance > 0 ? 'pstack-model-name-scroll' : undefined,
+        style: { display: 'inline-block', '--pstack-name-offset': `-${distance}px`, '--pstack-name-duration': `${Math.max(4, distance / 24)}s` } }, label))
+    }
+
     function SettingsCard(props) {
       const view = props?.view === 'summary' ? 'summary' : 'page'
       const [state, setState] = React.useState({ status: 'loading' })
@@ -336,6 +366,25 @@ window.__ModuleLoader__.load({
       const catalogue = Array.isArray(state.catalogue) ? state.catalogue : []
       const discoveryErrors = state.discoveryErrors ?? []
       const annotations = state.annotations ?? {}
+      const names = new Map()
+      const namedRoutes = [
+        ...(state.routes ?? []), ...catalogue.flatMap(entry => entry.models.map(model => `${entry.provider}/${model}`)),
+        ...Object.values(draft.models), ...Object.values(state.config?.additionalModels ?? {}), ...Object.values(draft.pools),
+      ]
+      for (const value of namedRoutes) {
+        for (const part of String(value).split(',')) {
+          const route = part.trim().split('@')[0]
+          if (route.startsWith('cli:') || !route.includes('/')) continue
+          const model = route.slice(route.indexOf('/') + 1)
+          if (!names.has(model)) names.set(model, new Set())
+          names.get(model).add(route)
+        }
+      }
+      const modelLabel = route => {
+        if (route.startsWith('cli:') || !route.includes('/')) return route
+        const model = route.slice(route.indexOf('/') + 1)
+        return names.get(model)?.size > 1 ? route : model
+      }
       const providers = catalogue.length > 0
         ? catalogue.map((entry) => entry.provider).sort()
         : [...new Set((state.routes ?? []).map((route) => split(route)[0]))].sort()
@@ -405,7 +454,7 @@ window.__ModuleLoader__.load({
         return h('div', {
           key: `${key}-column`,
           style: {
-            display: 'flex', flexDirection: 'column', gap: 8, minHeight: 120,
+            display: 'flex', flexDirection: 'column', gap: 8, minHeight: 120, minWidth: 0,
             padding: index === 0 ? '0 16px 0 0' : '0 16px',
             borderLeft: index === 0 ? 'none' : '1px solid var(--dsw-alias-border-l1)',
           },
@@ -426,7 +475,7 @@ window.__ModuleLoader__.load({
               return h('div', {
                 key: entry,
                 style: {
-                  display: 'flex', alignItems: 'stretch', height: 32, overflow: 'hidden',
+                  display: 'flex', alignItems: 'stretch', height: 32, overflow: 'hidden', minWidth: 0,
                   borderRadius: 8, background: 'var(--dsw-alias-bg-layer-2)',
                   border: '1px solid var(--dsw-alias-border-l1)', boxSizing: 'border-box',
                 },
@@ -437,15 +486,15 @@ window.__ModuleLoader__.load({
                   padding: '0 8px 0 10px', fontSize: 13,
                 },
               },
-              h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, route),
-              effort === '' ? null : h('span', { style: { ...S.muted, fontSize: 12 } }, effort),
+              h(ModelName, { label: modelLabel(route), route }),
+              effort === '' ? null : h('span', { style: { ...S.muted, fontSize: 12, flexShrink: 0 } }, effort),
               ),
               h('button', {
                 type: 'button',
                 title: '从该池移除',
                 style: {
                   border: 0, cursor: 'pointer', font: 'inherit', fontSize: 13, whiteSpace: 'nowrap',
-                  padding: '0 10px', color: 'var(--dsw-alias-bg-base)',
+                  padding: '0 10px', flexShrink: 0, color: 'var(--dsw-alias-bg-base)',
                   background: 'var(--dsw-alias-state-error-primary)',
                 },
                 onClick: () => remove(entry),
@@ -602,6 +651,7 @@ window.__ModuleLoader__.load({
       })
 
       return h('div', { style: S.grid },
+        h('style', null, MODEL_NAME_CSS),
         h('div', { style: { ...S.title, display: 'flex', alignItems: 'center', gap: 8 } },
           h('img', {
                 src: AVATAR,

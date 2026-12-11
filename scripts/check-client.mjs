@@ -56,6 +56,7 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
   let hookIndex = 0
   const timers = new Map()
   let timerId = 0
+  const observers = []
   const react = {
     createElement: (type, props, ...children) => ({ type, props, children }),
     useState: (initial) => {
@@ -104,10 +105,16 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
             { route: 'xiaomi/mimo-v2.6-flash', provider: 'xiaomi', model: 'mimo-v2.6-flash', contextWindow: 256000, maxTokens: 8000, efforts: ['off', 'high'] },
           ],
         }
-        : PAYLOAD),
+        : host.payload ?? PAYLOAD),
     }) },
     AbortSignal,
     AbortController,
+    ResizeObserver: class {
+      constructor(callback) { this.callback = callback; observers.push(this) }
+      observe() {}
+      disconnect() { this.disconnected = true }
+    },
+    document: {},
     setTimeout: callback => { timers.set(++timerId, callback); return timerId },
     clearTimeout: id => timers.delete(id),
   }
@@ -127,6 +134,7 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
   return {
     seats,
     notes,
+    observers,
     poll: () => { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(run => run()) },
     unmount: () => { store.forEach(slot => slot?.cleanup?.()); store.length = 0 },
     timerCount: () => timers.size,
@@ -426,6 +434,45 @@ if (card !== undefined) {
       findings: [{ title: '运行证据', evidence: '接口复现失败' }], actualRoutes: { 'deepseek/flash': 12 }, log: { ok: true, mode: 'format-only' },
     }) }] } })
     if (!JSON.stringify(tree).includes('NOT_VERIFIED') || !JSON.stringify(tree).includes('cli:codex')) failures.push(`${name} hid the real verdict or reviewer`)
+  }
+}
+
+{
+  const payload = JSON.parse(JSON.stringify(PAYLOAD))
+  payload.catalogue = [{ provider: 'first', models: ['shared', 'unique'] }, { provider: 'second', models: ['shared'] }]
+  payload.routes = ['first/shared', 'first/unique', 'second/shared']
+  payload.config.pools = { strong: 'first/shared@high,first/unique,cli:codex', medium: 'second/shared', weak: 'first/unique@low' }
+  const instance = loadClient({ host: { payload } })
+  const card = instance.seats['dsh-pstack']
+  instance.render(card, { view: 'page' }); await instance.settle()
+  const fields = []
+  const visit = node => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) { node.forEach(visit); return }
+    if (typeof node.type === 'function' && node.props?.route) fields.push(node)
+    node.children?.forEach(visit)
+  }
+  visit(instance.render(card, { view: 'page' }))
+  const labels = fields.map(field => field.props.label).join(',')
+  if (labels !== 'first/shared,unique,cli:codex,second/shared,unique') failures.push(`pool labels lost provider disambiguation: ${labels}`)
+  instance.unmount()
+  if (fields.length) {
+    const probe = instance, field = fields[0]
+    const node = { clientWidth: 160, firstElementChild: { scrollWidth: 100 } }
+    let tree = probe.render(field.type, field.props)
+    tree.props.ref(node)
+    probe.render(field.type, field.props)
+    tree = probe.render(field.type, field.props)
+    if (tree.children[0].props.className) failures.push('a fitting name started scrolling')
+    node.clientWidth = 60
+    probe.observers.at(-1).callback()
+    tree = probe.render(field.type, field.props)
+    if (tree.children[0].props.className !== 'pstack-model-name-scroll' || tree.children[0].props.style['--pstack-name-offset'] !== '-40px') failures.push('an overflowing name did not scroll its hidden width')
+    node.clientWidth = 200
+    probe.observers.at(-1).callback()
+    if (probe.render(field.type, field.props).children[0].props.className) failures.push('scrolling continued after the name fit')
+    probe.unmount()
+    if (!probe.observers.every(observer => observer.disconnected)) failures.push('model name leaked its resize observer')
   }
 }
 
