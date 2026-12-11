@@ -8,28 +8,39 @@ dsh-pstack 将 Lauren Tan 的 pstack 工程工作流程移植到 DeepSeek Harnes
 
 ## 安装
 
-在要使用的 DSH profile 中调用宿主工具：
+### 从 GitHub 安装
+
+在 Harness 的 **插件 → 添加插件** 中输入：
 
 ```text
-plugin_manager install_bundle target=/本仓库的绝对路径
+github:liguobao/dsh-pstack#main
 ```
 
-上述内容是 Harness 工具调用，不是 Shell 命令。请确认使用的是需要安装插件的 profile。
+确认安装并启用，按宿主提示重启。在 **插件 → dsh-pstack** 详情页配置模型与工作流程。安装不会配置模型凭据。
 
-也可以在目标 profile 的 `cordis.patch.yml` 中添加插件行；此方式要求宿主已能解析 `dsh-pstack` 包：
+本 fork 使用上述 GitHub 来源。npm 上的 `dsh-pstack` 同名包指向其他仓库；直接输入包名不会安装本 fork。CI 生成 `.tgz` 产物，不自动发布 npm。
 
-```yaml
-- id: skill-pstack
-  name: dsh-pstack
+### 命令行安装
+
+使用对应 Desktop 安装提供的官方 `dsh` 启动器执行：
+
+```sh
+dsh plugin --profile desktop add -w github:liguobao/dsh-pstack#main
 ```
 
-npm 包发布可用后，可使用 `plugin_manager install_bundle target=dsh-pstack`。本指南不以仓库版本号推断 npm 发布状态。
+独立 Web Host 使用它自己的 `dsh`、`DSH_HOME` 和 profile，将 `desktop` 改为实际使用的名称（通常为 `web`）。普通全局 CLI 不能代替 Desktop 启动器管理其保留的 `desktop` profile。
 
-### 更新本地链接安装
+### 本地开发与更新
 
-修改本地 checkout 后，在同一 profile 中先通过 `remove_bundle` 移除链接安装，再通过 `install_bundle` 安装该目录。
+用同一启动器安装本地源码目录：
 
-链接包改动后需要重新安装并重启应用，尤其是修改浏览器模块后；仅刷新页面不能保证载入新代码。安装不会替用户配置模型凭据。
+```sh
+dsh plugin --profile desktop add -w /absolute/path/to/dsh-pstack
+```
+
+也可将路径替换为构建出的 `.tgz` 文件。构建与安装包校验见[开发说明](DEVELOPMENT.md#npm-packaging-and-ci)。
+
+更新 GitHub 安装时重新执行相同的 GitHub 安装命令；更新本地代码后重新安装对应路径，按宿主提示重启。仅刷新页面不能保证载入新代码。不要通过手写插件行替代包安装。
 
 ## 进入、授权与退出
 

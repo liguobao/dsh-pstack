@@ -2,84 +2,40 @@
 
 **English** · [中文](README.zh.md) · [Documentation](docs/README.md)
 
-Bring Lauren Tan's pstack engineering workflow to DeepSeek Harness. Enter `/pstack <task>` in an existing conversation to load skills on demand, assign models to development, debugging, optimization and review, and check execution and verification evidence before delivery.
+A port of Lauren Tan's pstack workflow for DeepSeek Harness, with task-specific models, multi-agent discussion and delivery verification.
 
-## Features
-
-- **On-demand workflow**: enter with `/pstack`, exit with `/pstack-off`, and keep the same conversation. A mode mark appears beside the composer while typing the command.
-- **Roles and model pools**: five task roles and strong, medium and weak pools, with provider, model and reasoning-effort selection plus local CLI configuration.
-- **Multi-agent discussion**: side-by-side columns show real participants, public progress, models, tool activity and conclusions. Collapse the discussion while keeping the main-agent summary visible.
-- **Discussion controls**: choose 1–5 participants per round (default 3), with an optional user preference before continuation.
-- **Preflight and delivery**: check session authorization and route availability, record explicit fallbacks, and run independent Codex CLI review. Missing, failed or stale evidence is `NOT_VERIFIED`.
+- Five task roles and strong, medium and weak model pools, with reasoning-effort and local CLI configuration.
+- 1–5 agents per discussion, public progress and conclusions, and optional user selection before continuing.
+- Session route preflight and independent Codex CLI review; missing or stale evidence is marked `NOT_VERIFIED`.
 
 ## Install
 
-In a conversation using the target DSH profile, call the host's `plugin_manager` tool to install a local checkout:
+Open **Plugins → Add plugin** in Harness and enter this GitHub source:
 
 ```text
-plugin_manager install_bundle target=/absolute/path/to/this/checkout
+github:liguobao/dsh-pstack#main
 ```
 
-This is a Harness tool call, not a shell command. See [installation](docs/GUIDE.md#install) for alternatives and linked-checkout updates. Installation does not configure model credentials.
+Confirm installation, enable the plugin and restart if prompted. Configure it on the **Plugins → dsh-pstack** detail page.
 
-## Quick start
+The npm package with the same name does not identify this fork; use the repository above. See [installation](docs/GUIDE.md#install) for CLI, local installation and updates.
 
-1. Install the plugin and open **Settings → Plugins → dsh-pstack**.
-2. Configure roles and pools as needed; `inherit` follows the current session model.
-3. Enter a task in the conversation, for example:
+## Use
 
-   ```text
-   /pstack Fix this project's export bug. Reproduce it, implement the fix and verify it.
-   ```
+```text
+/pstack Fix this project's export bug. Reproduce it, implement the fix and verify it.
+```
 
-4. Check the entry authorization result and actual participants. If user confirmation is enabled, choose a proposal after the discussion finishes.
-5. Read the delivery result and verification evidence. Enter `/pstack-off` to return to ordinary conversation.
+Configure roles and pools as needed; `inherit` follows the session model. Role settings guide delegation and do not automatically launch workers.
 
-Committing `/pstack` also consents to writing catalogue-verified native child routes into the host policy when this top-level session has no policy. Existing policies remain unchanged; CLI and unavailable routes are excluded. See [entry, consent and exit](docs/GUIDE.md#entry-consent-and-exit).
-
-## Roles and workflow
-
-| Role | Purpose |
-| --- | --- |
-| Development and refactoring | Implement features and improve code structure |
-| Bug fixing | Reproduce, locate and fix defects |
-| Performance | Measure before optimizing |
-| Hillclimbing | Improve a metric iteratively |
-| Review and writing | Reviews, decisions and documentation |
-
-Role settings guide delegation; configuring a role does not automatically launch a worker. See [settings](docs/GUIDE.md#settings) for pools, CLI paths and health checks, and [delivery and verification](docs/GUIDE.md#delivery-and-verification) for participation evidence and independent review.
-
-## FAQ
-
-**Which Harness versions are tested?**
-
-Existing native integration verification uses DSH **0.2.2-rc.5**. See [compatibility](docs/COMPATIBILITY.md) for scope, optional services and fallback behavior; this is not a claim that every host version has been tested.
-
-**Why can a listed model still be blocked?**
-
-Catalogue metadata, credentials, session authorization and child-model selection support are separate checks. Editing settings does not expand an existing session policy. Read the reason reported by preflight.
-
-**Does a successful health check verify the task?**
-
-No. Health checks make small model requests and check CLI startup. Independent review also checks the report against the current source. The current review adapter supports Codex.
-
-**Will discussion panels return after a restart?**
-
-Panel and audit state are memory-only and clear on plugin reload. Original assistant messages remain in host history.
+When you commit `/pstack`, the plugin authorizes configured, catalogue-verified native child routes if the top-level session has no policy. Existing policies are not expanded. Enter `/pstack-off` to exit and continue in the same conversation.
 
 ## Documentation and development
 
-| Document | Contents |
-| --- | --- |
-| [Documentation index](docs/README.md) | User guides, development references and historical reports |
-| [User guide](docs/GUIDE.md) | Installation, settings, authorization, discussion and verification |
-| [Compatibility](docs/COMPATIBILITY.md) | Host dependencies, tested scope and limitations |
-| [Development](docs/DEVELOPMENT.md) | Repository structure, checks and implementation contracts |
+- [User guide](docs/GUIDE.md): settings, authorization, discussion and verification.
+- [Compatibility](docs/COMPATIBILITY.md): existing native integration verification uses DSH 0.2.2-rc.5; see the document for its scope.
+- [Development](docs/DEVELOPMENT.md): `npm run check` runs checks; `npm run check:pack` creates and validates an archive in `artifacts/`. CI checks and uploads artifacts without publishing to npm.
 
-Run `npm run check` from the repository root for development checks. The source version is recorded in [package.json](package.json).
+## License
 
-Packaging: `npm run check:pack` creates and validates an installable archive in `artifacts/`. [CI and release steps](docs/DEVELOPMENT.md#npm-packaging-and-ci).
-
-## License and credits
-
-This project uses the [MIT license](LICENSE). Upstream pstack is copyright Lauren Tan; see [NOTICE](NOTICE) and [LICENSES](LICENSES/) for attribution.
+[MIT](LICENSE). Upstream pstack is copyright Lauren Tan; see [NOTICE](NOTICE) for attribution.

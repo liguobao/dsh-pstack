@@ -8,28 +8,39 @@ Read in order: [install](#install) → [enter and exit](#entry-consent-and-exit)
 
 ## Install
 
-Use the host tool in the profile that should own the bundle:
+### Install from GitHub
+
+Open **Plugins → Add plugin** in Harness and enter:
 
 ```text
-plugin_manager install_bundle target=/absolute/path/to/this/checkout
+github:liguobao/dsh-pstack#main
 ```
 
-The example is a Harness tool call, not a shell command. Use the profile that should own the plugin.
+Confirm installation, enable the plugin and restart if prompted. Configure models and workflow options on the **Plugins → dsh-pstack** detail page. Installation does not configure model credentials.
 
-Alternatively, add a plugin row to that profile's `cordis.patch.yml`; the host must already be able to resolve the `dsh-pstack` package:
+Use the GitHub source above for this fork. The npm package named `dsh-pstack` points to another repository; entering the bare package name will not install this fork. CI produces `.tgz` artifacts without publishing to npm.
 
-```yaml
-- id: skill-pstack
-  name: dsh-pstack
+### CLI installation
+
+Use the official `dsh` launcher supplied by the intended Desktop installation:
+
+```sh
+dsh plugin --profile desktop add -w github:liguobao/dsh-pstack#main
 ```
 
-Once an npm package is published and available, use `plugin_manager install_bundle target=dsh-pstack`. A source version alone does not establish npm publication.
+For a standalone Web Host, use its own `dsh`, `DSH_HOME` and profile, replacing `desktop` with the actual name (usually `web`). A separate global CLI cannot manage Desktop's reserved `desktop` profile in place of its launcher.
 
-### Updating a linked checkout
+### Local development and updates
 
-After editing a local checkout, use `remove_bundle` in the same profile, then `install_bundle` with the checkout path.
+Install a local checkout using the same launcher:
 
-After changing a linked checkout, reinstall and restart the application, especially after browser-module changes. Reloading a page alone may not load new code. Installation does not configure model credentials.
+```sh
+dsh plugin --profile desktop add -w /absolute/path/to/dsh-pstack
+```
+
+You can also pass a built `.tgz` file. See [development](DEVELOPMENT.md#npm-packaging-and-ci) for building and validating archives.
+
+To update a GitHub installation, rerun the GitHub installation command. After local edits, reinstall the local path and restart if prompted; refreshing the page alone may not load new code. Adding a plugin row by hand does not install the package.
 
 ## Entry, consent and exit
 
