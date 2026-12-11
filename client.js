@@ -869,6 +869,98 @@ window.__ModuleLoader__.load({
       busy ? '协作中' : '空闲中')
     }
 
+    const COLLAB_STATUS = {
+      running: '执行中', pending: '等待启动', completed: '已完成', cancelled: '已取消',
+      error: '未完成', unknown: '状态待确认', 'awaiting-summary': '等待汇总',
+      interrupted: '本轮已中断', exited: '已退出',
+    }
+
+    function CollaborationPanel(props) {
+      let args = {}
+      try { args = JSON.parse(props.block?.argsRaw ?? props.block?.call?.argsRaw ?? '{}') } catch { /* incomplete call */ }
+      const finish = args.action === 'finish'
+      const groupId = props.callId
+      const session = props.sessionId
+      const key = `${session ?? ''}:${groupId ?? ''}`
+      const [answer, setAnswer] = React.useState({ key, group: null, error: '' })
+      const current = answer.key === key ? answer : { group: null, error: '' }
+      const failed = props.phase === 'result' && props.block?.isError
+      React.useEffect(() => {
+        if (!session || !groupId || finish || failed || props.phase === 'preparing') return
+        let alive = true
+        let timer
+        const controller = new AbortController()
+        const poll = async () => {
+          let done = false
+          try {
+            const response = await fetch(`${BASE}/collaboration?session=${encodeURIComponent(session)}&group=${encodeURIComponent(groupId)}`, {
+              credentials: 'same-origin', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+            })
+            if (!response.ok) throw new Error(response.status === 404 ? '等待协作记录，尚未读取到参与者。' : '暂时无法读取协作进度，正在重试。')
+            const data = await response.json()
+            if (!data.ok || data.group?.id !== groupId) throw new Error('协作记录暂不可用，正在重试。')
+            if (!alive) return
+            setAnswer({ key, group: data.group, error: '' })
+            done = ['completed', 'exited', 'interrupted'].includes(data.group.status)
+              && !data.group.agents.some(agent => ['running', 'pending'].includes(agent.status))
+          } catch (error) {
+            if (alive) setAnswer(previous => ({ key, group: previous.key === key ? previous.group : null,
+              error: error.name === 'AbortError' || error.name === 'TimeoutError' ? '连接超时，正在重试。' : error.message }))
+          } finally {
+            if (alive && !done) timer = setTimeout(poll, 1000)
+          }
+        }
+        poll()
+        return () => { alive = false; controller.abort(); clearTimeout(timer) }
+      }, [session, groupId, finish, failed, props.phase])
+      if (failed) return h('div', { role: 'status', style: S.muted },
+        '协作面板操作未完成：', (props.block.content ?? []).filter(block => block.type === 'text').map(block => block.text).join('\n'))
+      if (finish) return null // The original panel owns the summary, below its participants.
+      const group = current.group
+      const small = { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 }
+      const body = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.6, margin: 0, fontSize: 13 }
+      return h('section', {
+        'aria-label': group?.title ?? args.title ?? '多 Agent 协作',
+        style: { width: '100%', minWidth: 0, border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 10,
+          overflow: 'hidden', color: 'var(--dsw-alias-label-primary)', margin: '10px 0' },
+      },
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 14px' } },
+        h('strong', { style: { fontSize: 13 } }, group?.title ?? args.title ?? '多 Agent 协作'),
+        h('span', { role: 'status', style: small }, group ? COLLAB_STATUS[group.status] ?? '状态待确认' : '正在建立面板')),
+      current.error ? h('p', { role: 'status', style: { ...small, padding: '0 14px' } }, current.error) : null,
+      !group || group.agents.length === 0
+        ? h('p', { style: { ...small, padding: '0 14px 12px', margin: 0 } }, '等待 Agent 启动')
+        : h('div', { role: 'group', 'aria-label': '并行参与者', tabIndex: 0,
+          style: { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(240px, 1fr)', overflowX: 'auto', alignItems: 'stretch' } },
+        ...group.agents.map((agent, index) => h('article', { key: agent.id, 'aria-label': `Agent ${index + 1} ${agent.name}`,
+          style: { minWidth: 0, borderTop: '1px solid var(--dsw-alias-border-l1)',
+            borderLeft: index ? '1px solid var(--dsw-alias-border-l1)' : undefined, padding: 12 } },
+        h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 } },
+          h('strong', null, `Agent ${index < 26 ? String.fromCharCode(65 + index) : index + 1}`),
+          h('span', { style: small }, COLLAB_STATUS[agent.status] ?? '状态待确认')),
+        h('div', { style: { ...small, marginTop: 4, overflowWrap: 'anywhere' } }, agent.name,
+          agent.model ? ` · ${agent.model}` : ['running', 'pending'].includes(agent.status) ? ' · 等待模型信息' : ' · 宿主未提供模型信息'),
+        agent.stopReason && agent.stopReason !== 'completed' ? h('p', { style: small },
+          ({ aborted: '任务已取消', error: '执行失败', 'max-tokens': '输出达到上限', refusal: '任务被拒绝' })[agent.stopReason] ?? '执行未正常完成') : null,
+        agent.label ? h('p', { style: small }, agent.label) : null,
+        agent.progress ? h('div', { style: { marginTop: 12 } },
+          h('div', { style: small }, '公开进展'),
+          h('p', { style: { ...body, maxHeight: 220, overflowY: 'auto' } }, agent.progress)) : null,
+        agent.activity.length ? h('details', { style: { ...small, marginTop: 12 } },
+          h('summary', { style: { cursor: 'pointer' } }, '工具活动'),
+          ...agent.activity.map(item => h('div', { key: item.id, style: { paddingTop: 4 } },
+            `${item.name} · ${COLLAB_STATUS[item.status] ?? item.status}`))) : null,
+        agent.conclusion ? h('div', { style: { marginTop: 12 } },
+          h('div', { style: small }, agent.status === 'completed' ? '结论' : '已返回的部分结果'),
+          h('p', { style: { ...body, maxHeight: 280, overflowY: 'auto' } }, agent.conclusion)) : null,
+        group.selected.includes(agent.id) ? h('div', { style: { ...small, marginTop: 10, color: 'var(--dsw-alias-brand-primary)' } }, '主 Agent 已选用') : null))),
+      h('div', { style: { borderTop: '1px solid var(--dsw-alias-border-l1)', padding: '12px 14px' } },
+        h('strong', { style: { fontSize: 13 } }, '主 Agent 汇总'),
+        group?.selectionReason ? h('p', { style: { ...body, marginTop: 8 } }, `选择依据：${group.selectionReason}`) : null,
+        h('p', { style: { ...body, marginTop: 8, ...(!group?.summary ? small : {}) } },
+          group?.summary || (group?.status === 'interrupted' ? '本轮已中断，尚未形成汇总。' : '等待参与者返回，由主 Agent 汇总。'))))
+    }
+
     const inject = ['slots']
 
     function apply(ctx) {
@@ -895,6 +987,9 @@ window.__ModuleLoader__.load({
       seat('conversation.input.left',
         { name: 'conversation.input.left', id: 'dsh-pstack-mode-mark', order: 0 },
         ModeMark)
+      seat('tool.call.toolview',
+        { name: 'tool.call.toolview', key: 'pstack_collaboration' },
+        CollaborationPanel)
       console.info('[dsh-pstack] client half applied')
     }
 

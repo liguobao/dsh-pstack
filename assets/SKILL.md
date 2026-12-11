@@ -137,7 +137,16 @@ Delegate the work, own the result. You review every diff and write the summary.
 
 ## Show the collaboration
 
-When a task used more than one model, the reading has to see who said what. This is the visible half of the mode; without it the human only sees one voice and cannot tell whether the panel worked.
+Keep the task narrative separate from parallel work. The main agent writes public explanations in ordinary assistant text, even when the model also emits reasoning blocks. Hidden reasoning is never the presentation channel.
+
+1. **Before parallel work, write in the body.** State the goal, acceptance criteria, each participant's scope, and whether their outputs will be combined or compared. Use the actual number of participants; never create three merely to fill a layout.
+2. **Open the container when supported.** If Active settings says `pstack_collaboration` is available, call it with `action: "start"` and a short `title`, and retain its `groupId`. Do this before spawning the workers. It observes the normal subagent lifecycle; it does not launch workers. Keep one container open per main agent, and finish it before starting another parallel round.
+3. **Let participants report in their columns.** Include this in every brief: "Send concise public progress notes in assistant text at meaningful checkpoints, then return your conclusion and evidence. Do not expose hidden chain-of-thought." The host streams public text, tool activity, real model identity and terminal results into the columns. Do not repeatedly copy their updates into the main body. External providers may expose only a final result; do not invent intermediate updates.
+4. **Choose and explain in the body.** After the participants settle, compare their evidence. State the chosen result and why, or explain how independent slices combine. Verify the integrated result on its real surface. Do not silently discard failed or blocked participants.
+5. **Summarize below the columns.** Call `pstack_collaboration` with `action: "finish"`, the original `groupId`, a concise `summary`, optional `selected` child names or ids, and `selectionReason` when selecting a result. The main agent authors this public summary; the panel never guesses a winner. Wait or stop unfinished workers before finishing the container. A new reviewer round gets its own container after the preceding one finishes.
+6. **Close in the body.** State the delivered result, verification and remaining limits briefly. Finishing collaboration does not exit pstack; only explicit `/pstack-off` exits the mode. When panels are unavailable, use attributed progress and a compact in-body summary instead.
+
+For all presentations:
 
 - **Name each participant.** `judgment (deepseek-v4-pro)`, `verification (codex CLI)`, `swarm worker #2 (mimo)` - role and model, not "a subagent".
 - **Quote the dissent.** When two participants disagree, state both positions and what would settle it. A collapsed consensus hides the only useful signal.
@@ -145,7 +154,7 @@ When a task used more than one model, the reading has to see who said what. This
 - **Show the blocked ones.** A worker that returned `BLOCKED` or `ISSUES` appears in the summary with its reason. Never drop a failure to make the report read clean.
 - **The review panel answers in the open.** When the review panel ran, each member's verdict gets a line, even when they all agree.
 
-Put this in the reply, not in a tool card the reader has to expand.
+The container stays visible without expanding a tool card. The main body's selection and delivery explanations stay readable without opening worker sessions. Do not repeat a full worker transcript in either place.
 
 ## Autonomy
 

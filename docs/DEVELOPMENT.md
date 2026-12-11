@@ -17,6 +17,9 @@ Implementation boundaries:
   idle waiting and skill-instruction messages used by the exit command.
 - `lib/exit-mode.mjs`: native exit behavior and history compaction. `/pstack`
   entry is handled by the host's normal skill invocation path.
+- `lib/collaboration.mjs`: the optional `pstack_collaboration` tool, durable
+  presentation events and per-session live public subagent output. It never
+  stores reasoning deltas or raw tool arguments/results.
 - `lib/mode-state.mjs`: observes committed `skill-invocation` messages, restores
   live sessions on reload and answers only exact normalized session identities.
   Skill body discovery and previews never record entry.
@@ -41,3 +44,31 @@ The client render fixture checks code paths, not the installed application's
 appearance. Changes to host integration or visual layout also need an installed
 application check. Linked packages require reinstallation and an application
 restart to load changed browser code reliably.
+
+## Collaboration presentation
+
+The main agent explains the task and assignment in ordinary assistant text,
+opens `pstack_collaboration` before spawning participants, and finishes it with
+an evidenced public summary after they settle. The tool owns presentation only;
+ordinary subagent tools still own execution. One active round per parent session
+keeps membership unambiguous. New parallel/reviewer rounds use new containers.
+
+`client.js` registers `tool.call.toolview` with key `pstack_collaboration`.
+The start call anchors a visible container in the transcript. It polls the
+existing authenticated HTTP surface at `/api/dsh-pstack/collaboration`, scoped
+by exact session and group id. Real participants share equal horizontal columns;
+narrow containers scroll horizontally. The main-agent selection and summary sit
+below the columns. Finish calls update the original container rather than adding
+another panel. Unmount aborts polling; terminal settled panels stop polling.
+
+Presentation facts use log-only `pstack/collaboration` events. Transient public
+text arrives through `agent/assistant-stream`; `reasoning-delta`, tool argument
+fragments and tool-result bodies are excluded. Completed lifecycle snapshots
+keep results replayable without injecting worker transcripts into model context.
+Public text is capped to its latest 16000 characters per field; tool activity
+keeps the latest six calls. External providers may supply only a final result.
+After reload an unfinished worker is unknown until a real event confirms it.
+
+`node scripts/check-client.mjs --preview /tmp/pstack-preview.html` also writes an
+HTML layout snapshot from the actual component using clearly labeled fixture
+data. This is a browser layout check, separate from a live installed-app run.

@@ -1,6 +1,20 @@
 # Handoff
 
-## Current update — 0.52.0 (2026-12-11)
+## Current update — 0.53.0 (2026-12-11)
+
+Collaboration display is split between main-body narration and an optional
+`pstack_collaboration` tool panel. `lib/collaboration.mjs` captures real child
+lifecycle and public stream events; `client.js` renders parallel columns and a
+main-agent summary below. Start and finish calls delimit a round; the finish
+call updates the original panel. Selection is explicit, never inferred.
+Reasoning blocks, tool arguments and raw tool output are not exposed. See
+`docs/DEVELOPMENT.md` for event and replay details.
+
+Native integration and fixture tests pass against installed DSH 0.2.2-rc.5.
+The component snapshot was checked at desktop and narrow widths in a browser.
+This version has not been reinstalled or exercised with live model runs in DSH.
+
+## Previous update — 0.52.0 (2026-12-11)
 
 The original handover below records historical state. The current entry is the
 ordinary `/pstack` skill (supports an accompanying task); only `/pstack-off`

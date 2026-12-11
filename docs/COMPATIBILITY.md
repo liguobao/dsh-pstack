@@ -20,6 +20,19 @@ Newest first. Only combinations actually installed and exercised are listed.
 | `0.30.x` - `0.31.x` | `0.2.2-rc.5` | `poteto` preset removed; `/pstack` became the only entry |
 | `0.1.x` - `0.29.x` | `0.2.2-rc.5` | port from `cursor/plugins/pstack`; 59 skill bodies, decision log, checks |
 
+## 0.53.0 collaboration panels
+
+Optional host services `tools` and `sessions` enable `pstack_collaboration`.
+The client uses the installed DSH `tool.call.toolview` extension point. Participants
+are observed through `subagent/start`, `subagent/end`, `session/event` and
+`agent/assistant-stream`; only public assistant text and tool names/status enter
+the view. The main agent supplies the selection and summary explicitly.
+
+Native Tool registry, SessionStore, scoped stream dispatch and replay tests pass
+against DSH `0.2.2-rc.5`. A rendered component snapshot was visually checked at
+1000px and 375px, including horizontal scrolling. This does not claim a live
+multi-model run in a reinstalled DSH. Unsupported hosts use attributed text.
+
 ## 0.52.0 entry change
 
 `/pstack` is a user-invocable skill again; `/pstack-off` remains a native command.

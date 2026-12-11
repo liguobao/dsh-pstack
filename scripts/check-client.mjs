@@ -9,7 +9,7 @@
  * fake slot registry, and render both the loading pass and a pass against a
  * realistic payload of every value the host serves.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import vm from 'node:vm'
@@ -80,9 +80,11 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
     },
     console: { info: () => {}, error: () => {}, warn: () => {} },
     fetch: async (url) => ({
-      ok: true,
-      status: 200,
-      json: async () => (String(url).includes('/mode')
+      ok: !String(url).includes('/collaboration') || host.collaboration !== undefined,
+      status: String(url).includes('/collaboration') && host.collaboration === undefined ? 404 : 200,
+      json: async () => (String(url).includes('/collaboration')
+        ? { ok: true, group: JSON.parse(JSON.stringify(host.collaboration ?? null)) }
+        : String(url).includes('/mode')
         ? { ok: true, mode: host.mode ?? '', known: host.mode !== undefined, asked: 'fixture', onRecord: [] }
         : String(url).includes('/models')
         ? {
@@ -96,7 +98,8 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
         }
         : PAYLOAD),
     }),
-    AbortSignal: { timeout: () => undefined },
+    AbortSignal,
+    AbortController,
     setTimeout: callback => { timers.set(++timerId, callback); return timerId },
     clearTimeout: id => timers.delete(id),
   }
@@ -130,7 +133,7 @@ function loadClient({ gate = 'gated', host = {}, notes = new Map() } = {}) {
 const failures = []
 const { seats, render, settle } = loadClient()
 
-const expected = ['dsh-pstack#skill-pstack', 'dsh-pstack', 'dsh-pstack-mode-mark']
+const expected = ['dsh-pstack#skill-pstack', 'dsh-pstack', 'dsh-pstack-mode-mark', 'pstack_collaboration']
 for (const key of expected) {
   if (typeof seats[key] !== 'function') failures.push(`no component registered for ${key}`)
 }
@@ -277,8 +280,78 @@ if (card !== undefined) {
   enteredReload.unmount()
 }
 
+// Use the actual ToolCallOwnerProps shape, including settled call.argsRaw.
+{
+  const host = { collaboration: { id: 'round-1', title: '接口方案评审', status: 'running', selected: [], summary: '', selectionReason: '',
+    agents: ['a', 'b', 'c'].map((id, index) => ({ id, name: `agent-${id}`, label: `任务 ${id}`, model: `provider/model-${id}`, status: 'running',
+      progress: `公开进展 ${id}`, conclusion: '', activity: index ? [] : [{ id: 'read-1', name: 'read', status: 'completed' }] })) } }
+  const instance = loadClient({ host })
+  const panel = instance.seats.pstack_collaboration
+  const props = { sessionId: 'session-panel', callId: 'round-1', phase: 'result',
+    block: { call: { name: 'pstack_collaboration', argsRaw: JSON.stringify({ action: 'start', title: host.collaboration.title }) } } }
+  instance.render(panel, props)
+  await instance.settle()
+  let tree = instance.render(panel, props)
+  const json = JSON.stringify(tree)
+  for (const label of ['Agent A', 'Agent B', 'Agent C', '公开进展 a', '公开进展 b', '公开进展 c', '工具活动', '主 Agent 汇总']) {
+    if (!json.includes(label)) failures.push(`panel did not render ${label}`)
+  }
+  const participants = tree.children.find(node => node?.props?.['aria-label'] === '并行参与者')
+  if (participants?.props?.style?.gridAutoFlow !== 'column') failures.push('participants do not share a horizontal container')
+  if (tree.children.at(-1)?.children?.[0]?.children?.[0] !== '主 Agent 汇总') failures.push('the main summary is not below the participant row')
+  host.collaboration.agents[0].progress = '新进度：已验证接口'
+  instance.poll()
+  await instance.settle()
+  if (!JSON.stringify(instance.render(panel, props)).includes('新进度：已验证接口')) failures.push('panel missed a live progress update')
+  host.collaboration.status = 'completed'
+  host.collaboration.summary = '采用 B 的方案，并合入 A 的验证。'
+  host.collaboration.selectionReason = 'B 的边界清晰，验证已通过。'
+  host.collaboration.selected = ['b']
+  host.collaboration.agents.forEach(agent => { agent.status = agent.id === 'c' ? 'error' : 'completed'; agent.conclusion = `结论 ${agent.id}` })
+  instance.poll()
+  await instance.settle()
+  tree = instance.render(panel, props)
+  for (const label of ['采用 B 的方案', '选择依据', '主 Agent 已选用', '未完成', '结论 b']) {
+    if (!JSON.stringify(tree).includes(label)) failures.push(`finished panel did not render ${label}`)
+  }
+  if (instance.timerCount() !== 0) failures.push('completed panel kept polling')
+  const previewPath = process.argv[2] === '--preview' ? process.argv[3] : undefined
+  if (previewPath) {
+    const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+    const unitless = new Set(['fontWeight', 'lineHeight', 'flex', 'flexShrink', 'order', 'gridColumn'])
+    const html = node => {
+      if (node === null || node === undefined || typeof node === 'boolean') return ''
+      if (Array.isArray(node)) return node.map(html).join('')
+      if (typeof node !== 'object') return escape(node)
+      const attrs = Object.entries(node.props ?? {}).filter(([key, value]) => !['key', 'children'].includes(key) && value !== undefined)
+        .map(([key, value]) => key === 'style'
+          ? `style="${escape(Object.entries(value).filter(([, entry]) => entry !== undefined).map(([property, entry]) =>
+            `${property.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())}:${typeof entry === 'number' && entry !== 0 && !unitless.has(property) ? entry + 'px' : entry}`).join(';'))}"`
+          : `${key === 'tabIndex' ? 'tabindex' : key}="${escape(value)}"`).join(' ')
+      return `<${node.type} ${attrs}>${node.children.map(html).join('')}</${node.type}>`
+    }
+    writeFileSync(previewPath, `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>pstack 协作面板展示验证</title>
+      <style>:root{color-scheme:dark;--dsw-alias-label-primary:#eee;--dsw-alias-label-secondary:#a5a5a5;--dsw-alias-border-l1:#383838;--dsw-alias-brand-primary:#a8caff}*{box-sizing:border-box}body{margin:0;background:#171717;color:#eee;font:14px system-ui,sans-serif}main{max-width:1000px;padding:28px 20px;margin:auto}p{line-height:1.7}small{color:#a5a5a5}</style>
+      <main><small>演示数据 · 使用实际组件的渲染快照验证布局</small><p>任务开始：并行检查接口方案，三位参与者分别检查实现边界、数据结构和兼容性。</p>${html(tree)}<p>结果交付：整合选定方案，完成验证后结束本轮协作。</p></main></html>`)
+  }
+  // A session switch must not show the previous conversation's columns while loading.
+  const switched = instance.render(panel, { ...props, sessionId: 'other-session' })
+  if (JSON.stringify(switched).includes('结论 b')) failures.push('panel leaked results during a session switch')
+  instance.unmount()
+  if (instance.timerCount() !== 0) failures.push('unmount left a collaboration poll scheduled')
+  const finish = loadClient()
+  if (finish.render(finish.seats.pstack_collaboration, { ...props,
+    block: { call: { argsRaw: JSON.stringify({ action: 'finish', groupId: 'round-1' }) } } }) !== null) failures.push('finish call duplicated the original panel')
+  if (finish.timerCount() !== 0) failures.push('finish call polled a duplicate panel')
+  const missing = loadClient()
+  missing.render(missing.seats.pstack_collaboration, props)
+  await missing.settle()
+  if (!JSON.stringify(missing.render(missing.seats.pstack_collaboration, props)).includes('尚未读取到参与者')) failures.push('missing panel failed silently')
+  missing.unmount()
+}
+
 if (failures.length === 0) {
-  console.log('client half renders: card, pools, and enter/exit markers across all three gates')
+  console.log('client half renders: settings, mode marks, and live collaboration columns with a summary below')
 } else {
   for (const failure of failures) console.error(failure)
   process.exitCode = 1

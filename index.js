@@ -18,6 +18,7 @@ import {
 import { routeHealth } from './lib/model-catalog.mjs'
 import { registerConfigRoute } from './lib/settings-route.mjs'
 import { registerModeTracking } from './lib/mode-state.mjs'
+import { registerCollaboration } from './lib/collaboration.mjs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -196,7 +197,7 @@ function buildCandidates(entries, settings, nativeExit) {
   return byName
 }
 
-function createProvider(ctx, settings, nativeExit) {
+function createProvider(ctx, settings, nativeExit, collaboration) {
   let cachedNames = undefined
 
   async function candidates() {
@@ -225,7 +226,7 @@ function createProvider(ctx, settings, nativeExit) {
         source: known.source,
         resourceBase: known.resourceBase,
         path: known.path,
-        content: known.locator.mode ? `${body}${renderSettings(settings, await routeHealth(ctx, settings))}` : body,
+        content: known.locator.mode ? `${body}${renderSettings(settings, await routeHealth(ctx, settings), collaboration.enabled)}` : body,
       }
     },
   }
@@ -245,7 +246,8 @@ export const inject = ['skills']
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
   registerModeTracking(ctx, settings.aliases)
+  const collaboration = registerCollaboration(ctx, settings)
   const nativeExit = registerExitCommand(ctx, settings)
-  ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit))
-  registerConfigRoute(ctx, settings)
+  ctx.skills.registerProvider(() => createProvider(ctx, settings, nativeExit, collaboration))
+  registerConfigRoute(ctx, settings, collaboration)
 }

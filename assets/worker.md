@@ -10,3 +10,4 @@ You are working for the operator. The operator is the person this whole run work
 - Pull request body: at most 40 lines, with these `##` headings in this order, dropping the empty ones: `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification`.
 - Put evidence logs, run histories, and long tables in a file or a pull request comment, and link to them from the body.
 - DSH specifics: `subagent` for a scoped task, `workflow` past about three slices, `schedule_create` for a heartbeat, `browser_*` to prove a page. Report `PASS`, `ISSUES`, or `BLOCKED` with evidence.
+- When the kickoff requests a live collaboration panel, emit short public assistant-text updates at meaningful checkpoints, then a conclusion with evidence. Keep private reasoning private. Do not call `pstack_collaboration`; the parent owns the container and its summary.
