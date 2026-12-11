@@ -217,36 +217,65 @@ window.__ModuleLoader__.load({
     let REPORTED_SOURCES = false
 
     function conversationRows(props) {
-      const read = typeof props.useConversation === 'function'
-        ? props.useConversation
-        : typeof props.useChat === 'function' ? props.useChat : undefined
+      // Both hooks exist in this shell (useChat and useConversation). They do not
+      // carry the same thing, so read both, in a fixed order, and keep whichever
+      // yields rows. Picking one was the bug that made the mark lie.
+      const readers = []
+      if (typeof props.useConversation === 'function') readers.push(['useConversation', props.useConversation])
+      if (typeof props.useChat === 'function') readers.push(['useChat', props.useChat])
+
+      const found = []
+      for (const [name, read] of readers) {
+        let snapshot
+        try {
+          snapshot = read((state) => state)
+        } catch {
+          continue
+        }
+        const rows = rowsFromSnapshot(snapshot)
+        if (rows.length > 0) found.push([name, rows])
+      }
+
       if (!REPORTED_SOURCES) {
         REPORTED_SOURCES = true
         try {
-          const hooks = Object.keys(props).filter((key) => key.startsWith('use')).sort()
-          console.info('[dsh-pstack] mark sources:', hooks.join(', ') || '(none)')
+          const detail = found.map(([name, rows]) => `${name}:${rows.length}`).join(' ') || 'no rows'
+          console.info('[dsh-pstack] mark rows:', detail)
         } catch {
-          /* a frozen props object is not worth failing a render over */
+          /* a frozen snapshot is not worth failing a render over */
         }
       }
-      if (read === undefined) return []
-      let snapshot
-      try {
-        snapshot = read((state) => state)
-      } catch {
-        return []
-      }
+
+      return found.length === 0 ? [] : found[0][1]
+    }
+
+    /** Rows out of one snapshot, whichever shape this build uses. */
+    function rowsFromSnapshot(snapshot) {
       if (snapshot === undefined || snapshot === null) return []
       try {
         const grouped = snapshot?.views?.grouped?.('chat')
         const entries = grouped?.entries ?? grouped?.nodes ?? grouped?.rows
-        if (Array.isArray(entries)) return entries
+        if (Array.isArray(entries) && entries.length > 0) return entries
       } catch {
         /* a build without grouped views falls through to the flat guesses */
       }
-      const flat = snapshot.nodes ?? snapshot.rows ?? snapshot.items ?? snapshot.messages ?? snapshot.entries
-      return Array.isArray(flat) ? flat : []
+      for (const key of ['nodes', 'rows', 'items', 'messages', 'entries', 'byId']) {
+        const value = snapshot[key]
+        if (Array.isArray(value) && value.length > 0) return value
+      }
+      return []
     }
+
+    /** Field form, slash form, and the rendered echo this shell writes. */
+    const NEWEST_EXIT = new RegExp(
+      '"(?:name|command|id)"\\s*:\\s*"' + MODE_OFF_COMMAND + '"|/'
+      + MODE_OFF_COMMAND + '\\b|(?:^|[\\s>`])' + MODE_OFF_COMMAND + '\\s*[\u00b7:]',
+      'i',
+    )
+    const NEWEST_ENTER = new RegExp(
+      '"(?:name|command|id)"\\s*:\\s*"' + MODE_COMMAND + '"|/' + MODE_COMMAND + '(?![-\\w])',
+      'i',
+    )
 
     /** Which command the newest mode-bearing row carries, scanning newest first. */
     function commandFromRows(rows) {
@@ -259,8 +288,11 @@ window.__ModuleLoader__.load({
         }
         if (blob.length > 8000) continue
         // The exit prefix is a prefix of the entry command: test it first, always.
-        if (blob.includes(`/${MODE_OFF_COMMAND}`) || blob.includes(`"${MODE_OFF_COMMAND}"`)) return 'off'
-        if (blob.includes(`/${MODE_COMMAND}`) || blob.includes(`"${MODE_COMMAND}"`)) return 'on'
+        // A command row may carry the name as a field or as a rendered echo
+        // (`pstack-off · …`), so both are accepted; the bare word is not, because
+        // the mode body itself mentions the command and would read as an exit.
+        if (NEWEST_EXIT.test(blob)) return 'off'
+        if (NEWEST_ENTER.test(blob)) return 'on'
       }
       return ''
     }

@@ -279,6 +279,41 @@ if (card !== undefined) {
   }
 }
 
+
+// Both hooks exist in this shell. useConversation may come back without rows while
+// useChat carries them; the reader must not stop at the first empty snapshot.
+{
+  const instance = loadClient()
+  const component = instance.seats['dsh-pstack-mode-mark']
+  const tree = render(component, {
+    sessionId: 'both-hooks',
+    useInput: (select) => select({ draft: '' }),
+    useConversation: (select) => select({ views: { grouped: () => ({ entries: [] }) } }),
+    useChat: (select) => select({ nodes: [
+      { kind: 'command', data: { name: 'pstack' } },
+      { kind: 'command', data: { name: 'pstack-off' } },
+    ] }),
+    useSessions: (select) => select({ byId: { 'both-hooks': { status: 'idle' } } }),
+  })
+  if (tree !== null && tree !== undefined) failures.push('both hooks: an exit in useChat was ignored when useConversation was empty')
+}
+
+// The rendered echo this shell writes for a command is also an exit signal.
+{
+  const instance = loadClient()
+  const component = instance.seats['dsh-pstack-mode-mark']
+  const tree = render(component, {
+    sessionId: 'echo',
+    useInput: (select) => select({ draft: '' }),
+    useChat: (select) => select({ nodes: [
+      { kind: 'user', data: { text: 'hello' } },
+      { kind: 'command', data: { text: 'pstack-off · pstack 已关闭；未重复生成摘要。' } },
+    ] }),
+    useSessions: (select) => select({ byId: { echo: { status: 'idle' } } }),
+  })
+  if (tree !== null && tree !== undefined) failures.push('echo: a rendered pstack-off row did not close the mark')
+}
+
 if (failures.length === 0) {
   console.log('client half renders: card, pools, and enter/exit markers across all three gates')
 } else {
