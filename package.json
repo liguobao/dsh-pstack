@@ -40,7 +40,8 @@
     "docs/HANDOFF.md",
     "docs/COMPARISON.md",
     "docs/COMPATIBILITY.md",
-    "docs/DEVELOPMENT.md"
+    "docs/DEVELOPMENT.md",
+    "docs/REQUEST-authorize.md"
   ],
   "dsh": {
     "bundle": {
